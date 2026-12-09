@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import {
   JsonFormatterTool,
   Base64Tool,
@@ -43,6 +44,18 @@ import {
   WebpConverterTool,
   ImageMetadataTool,
 } from './impl/ImagePdfTools';
+
+const LazyImageConverterTool = dynamic(
+  () => import('./impl/ImageConverterTool').then(m => m.ImageConverterTool),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="p-8 rounded-xl border border-n1-border bg-n1-surface text-center text-xs text-n1-text-secondary">
+        Loading Universal Image Converter workspace...
+      </div>
+    ),
+  }
+);
 
 interface ToolRunnerProps {
   slug: string;
@@ -105,6 +118,8 @@ export function ToolRunner({ slug }: ToolRunnerProps) {
       return <AgeCalculatorTool />;
 
     // ── Image & PDF Tools ─────────────────────────────────
+    case 'image-converter':
+      return <LazyImageConverterTool />;
     case 'jpg-to-pdf':
       return <JpgToPdfTool />;
     case 'image-compressor':

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { TOOLS } from '../../lib/tools-data';
 
 const STORAGE_KEY = 'n1_onboarding_dismissed_v1';
 
@@ -104,7 +105,7 @@ export function FirstUseGuide() {
           >
             <div className="flex items-center gap-2 mb-1">
               <span className="text-base group-hover:scale-110 transition-transform">🛠️</span>
-              <span className="text-xs font-bold text-n1-text-primary">31 Browser Tools</span>
+              <span className="text-xs font-bold text-n1-text-primary">{TOOLS.length} Browser Tools</span>
             </div>
             <p className="text-[11px] text-n1-text-secondary leading-snug">
               Client-side formatters and utilities that never send data away.

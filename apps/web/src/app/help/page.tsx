@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Card, Badge, Button } from '../../components/ui';
+import { TOOLS } from '../../lib/tools-data';
 
 export const metadata = {
   title: 'Help & Documentation | N1 Platform',
@@ -60,7 +61,7 @@ export default function HelpPage() {
         >
           <div className="text-2xl mb-1 group-hover:scale-110 transition-transform">🛠️</div>
           <div className="text-xs font-bold text-n1-text-primary">Toolbox</div>
-          <div className="text-[10px] text-n1-text-muted">31 Utilities</div>
+          <div className="text-[10px] text-n1-text-muted">{TOOLS.length} Utilities</div>
         </a>
       </div>
 
@@ -201,14 +202,14 @@ export default function HelpPage() {
                 🛠️
               </div>
               <div>
-                <h2 className="text-xl font-bold text-n1-text-primary">4. Developer Toolbox — 31 Offline Utilities</h2>
+                <h2 className="text-xl font-bold text-n1-text-primary">4. Developer Toolbox — {TOOLS.length} Offline Utilities</h2>
                 <p className="text-xs text-n1-text-secondary">100% Client-side browser execution</p>
               </div>
             </div>
 
             <div className="space-y-3 text-sm text-n1-text-secondary leading-relaxed pt-2 border-t border-n1-border-subtle">
               <p>
-                The N1 Toolbox provides 31 essential developer and mathematical utilities running completely inside your browser runtime.
+                The N1 Toolbox provides {TOOLS.length} essential developer and mathematical utilities running completely inside your browser runtime.
               </p>
               <ul className="list-disc pl-5 space-y-2">
                 <li>
@@ -221,7 +222,7 @@ export default function HelpPage() {
                   <strong className="text-n1-text-primary">Calculators:</strong> Percentage Calculator, Scientific Calculator, Loan/EMI Calculator, Time Zone Converter, Unit Converter.
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Image &amp; Media:</strong> Image Compressor, Image Format Converter, SVG Optimizer, QR Code Generator, Color Palette Extractor.
+                  <strong className="text-n1-text-primary">Image &amp; Media:</strong> Universal Batch Image Converter (HEIC, HEIF, JPG, PNG, WebP, BMP, AVIF, TIFF, GIF &amp; Apple AAE), Image Compressor, Image Resizer, QR Code Generator, Image Metadata &amp; EXIF Viewer.
                 </li>
                 <li>
                   <strong className="text-n1-text-primary">Offline &amp; Private:</strong> No payload or text is ever sent to our servers. All calculations and transformations happen in local memory.
@@ -229,7 +230,7 @@ export default function HelpPage() {
               </ul>
               <div className="pt-2">
                 <Link href="/tools">
-                  <Button variant="secondary" size="sm">Browse 31 Tools →</Button>
+                  <Button variant="secondary" size="sm">Browse {TOOLS.length} Tools →</Button>
                 </Link>
               </div>
             </div>

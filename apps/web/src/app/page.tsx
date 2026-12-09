@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button, Badge, Card } from '../components/ui';
 import { FirstUseGuide } from '../components/onboarding/FirstUseGuide';
+import { TOOLS } from '../lib/tools-data';
 
 export default function HomePage() {
   const router = useRouter();
@@ -71,7 +72,7 @@ export default function HomePage() {
           </Link>
           <Link href="/tools" className="w-full sm:w-auto">
             <Button size="lg" variant="secondary" className="w-full sm:w-auto">
-              Developer Toolbox (31 Tools)
+              Developer Toolbox ({TOOLS.length} Tools)
             </Button>
           </Link>
         </div>
@@ -160,20 +161,20 @@ export default function HomePage() {
                     🛠
                   </div>
                   <Badge variant="gold" size="sm">
-                    31 Offline Tools
+                    {TOOLS.length} Offline Tools
                   </Badge>
                 </div>
                 <h3 className="text-lg font-bold text-n1-text-primary mb-2 group-hover:text-n1-gold transition-colors">
                   Developer Toolbox
                 </h3>
                 <p className="text-xs text-n1-text-secondary leading-relaxed mb-4">
-                  31 privacy-centric utilities running 100% inside your browser runtime. Format JSON,
+                  {TOOLS.length} privacy-centric utilities running 100% inside your browser runtime. Format JSON,
                   decode JWTs, test regular expressions, generate UUIDs, compute SHA-256 hashes, and
-                  compress images with zero server uploads.
+                  batch convert images with zero server uploads.
                 </p>
               </div>
               <div className="text-xs text-n1-gold font-semibold flex items-center gap-1 group-hover:translate-x-1 transition-transform pt-2 border-t border-n1-border-subtle">
-                <span>Browse All 31 Tools</span>
+                <span>Browse All {TOOLS.length} Tools</span>
                 <span>→</span>
               </div>
             </Card>
@@ -279,7 +280,7 @@ export default function HomePage() {
               </div>
               <h3 className="text-sm font-bold text-n1-text-primary mb-1">Pure Browser Execution</h3>
               <p className="text-xs text-n1-text-secondary leading-relaxed">
-                All 31 utilities in the Developer Toolbox run locally in your browser. No files or strings touch our servers.
+                All {TOOLS.length} utilities in the Developer Toolbox run locally in your browser. No files or strings touch our servers.
               </p>
             </div>
 

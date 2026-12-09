@@ -6,6 +6,7 @@ import { ToastContainer } from '../components/ui/Toast';
 import { Navbar } from '../components/ui/Navbar';
 import { CommandPalette } from '../components/ui/CommandPalette';
 import { BrandLogo } from '../components/brand/BrandLogo';
+import { TOOLS } from '../lib/tools-data';
 
 export const metadata: Metadata = {
   title: 'N1 — Privacy-First Temporary Sharing & Browser Utilities',
@@ -95,7 +96,7 @@ export default function RootLayout({
                       </li>
                       <li>
                         <a href="/tools" className="hover:text-n1-purple-light transition-colors">
-                          Developer Toolbox (31)
+                          Developer Toolbox ({TOOLS.length})
                         </a>
                       </li>
                       <li>

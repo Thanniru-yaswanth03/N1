@@ -271,7 +271,35 @@ export const TOOLS: ToolDefinition[] = [
     icon: 'user-check',
   },
 
-  // ── Image & PDF Tools (7) ─────────────────────────────────────────────────
+  // ── Image & PDF Tools (8) ─────────────────────────────────────────────────
+  {
+    slug: 'image-converter',
+    title: 'Image Converter',
+    shortDescription:
+      'Universal batch image converter for HEIC, HEIF, JPG, PNG, WebP, BMP, AVIF, TIFF, GIF & Apple AAE sidecars.',
+    description:
+      'Convert single photos or batches of 100–1,000+ images completely in your browser using Web Workers, OPFS caching, EXIF/GPS stripping, streaming ZIP archives, and intelligent Apple AAE sidecar matching.',
+    category: 'image',
+    tags: [
+      'image converter',
+      'batch converter',
+      'heic',
+      'heif',
+      'aae',
+      'apple photos',
+      'jpg',
+      'jpeg',
+      'png',
+      'webp',
+      'avif',
+      'tiff',
+      'bmp',
+      'gif',
+      'exif',
+    ],
+    badge: 'New',
+    icon: 'layers',
+  },
   {
     slug: 'jpg-to-pdf',
     title: 'JPG to PDF Converter',

@@ -116,7 +116,7 @@ function ToolsCatalogContent() {
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
           </svg>
-          <span>31 Offline-First Browser Tools</span>
+          <span>{TOOLS.length} Offline-First Browser Tools</span>
         </div>
 
         <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-n1-text-primary font-brand">

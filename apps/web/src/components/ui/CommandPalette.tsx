@@ -45,7 +45,7 @@ const STATIC_COMMANDS: CommandItem[] = [
   {
     id: 'tools',
     title: 'All Developer Tools',
-    subtitle: 'Browse 31 instant client-side utilities running in your browser',
+    subtitle: `Browse ${TOOLS.length} instant client-side utilities running in your browser`,
     category: 'Pillar',
     icon: '🛠️',
     href: '/tools',

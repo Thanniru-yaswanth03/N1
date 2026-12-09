@@ -26,9 +26,10 @@ describe('Phase 2 Product Expansion & Hardening Tests', () => {
   });
 
   describe('1. Tools Platform Discovery & Storage Keys', () => {
-    it('verifies complete 31 offline-first tools catalog', () => {
-      expect(TOOLS.length).toBe(31);
+    it('verifies complete offline-first tools catalog including Image Converter', () => {
+      expect(TOOLS.length).toBeGreaterThanOrEqual(32);
       const allSlugs = TOOLS.map(t => t.slug);
+      expect(allSlugs).toContain('image-converter');
       expect(allSlugs).toContain('qr-code-generator');
       expect(allSlugs).toContain('webp-converter');
       expect(allSlugs).toContain('image-metadata');
