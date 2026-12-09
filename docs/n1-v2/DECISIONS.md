@@ -1,0 +1,34 @@
+# N1 2.0 Architecture Decision Records (ADRs)
+
+## ADR-001: Dedicated `n1-v2` Branch & Immutable Production Baseline (`main`)
+- **Context:** Live production (`https://n1-pi-eight.vercel.app`) tracks `main` at commit `d559746`. Unfinished N1 2.0 refactors across 20 phases must never break production users.
+- **Decision:** Keep `main` frozen at verified v1.1 (`d559746`) until release sign-off. Perform all Phase 00–19 work on branch `n1-v2` pushed to GitHub (`origin/n1-v2`) to leverage Vercel Preview deployments (`https://n1-git-n1-v2-yash-529d.vercel.app` or Vercel commit preview link).
+- **Consequences:** Render backend (`render.yaml`) has no PR preview configuration and continues serving `main`; frontend N1 2.0 phases targeting API changes must remain backward-compatible until backend deployment or explicit promotion.
+
+## ADR-002: Adaptive 3D & Motion Library Evaluation (Zero Install in Phase 00)
+Evaluated free/open-source libraries against React `19.3.0`, Next.js `15.5.26`, bundle budget, tree-shaking, and license compatibility:
+
+| Candidate | Version / Notes | Bundle Estimate (Min/Gzip) | License | Verdict & Rationale |
+|---|---|---|---|---|
+| **`motion` (formerly Framer Motion v12+)** | Supports React 19; includes `MotionConfig reducedMotion="user"` & lazy `LazyMotion` | ~18–32 kB gzipped w/ `LazyMotion` | MIT | **Recommended** for UI layout springs, drawers, modals, and accessible reduced-motion orchestration. Avoid installing duplicate `gsap` unless timeline scrubbing is needed later. |
+| **`three` + `@react-three/fiber` v9 + `@react-three/drei`** | R3F v9 supports React 19; `@types/three` TS support | ~160–220 kB gzipped (must dynamic-import!) | MIT | **Recommended** strictly for lazy-loaded `next/dynamic({ ssr: false })` 3D scenes gated behind the `Ultra`/`High` Adaptive 3D Controller, leaving initial First Load JS unaffected (`~102 kB`). Avoid bundling heavyweight physics (`cannon`/`rapier`) or post-processing composer by default. |
+| **Native CSS View Transitions API + CSS `@keyframes`** | Zero runtime dependency | `0 kB` | Web Standard | **Adopt alongside `motion`** for route transitions and simple hover/focus micro-interactions with automatic `@media (prefers-reduced-motion: reduce)` guards. |
+| **GSAP** | Powerful imperative timelines, extra runtime | ~24–45 kB gzipped | Standard License (mostly free, non-OSS commercial edge clauses on some plugins) | **Skip for now** to keep 100% permissive MIT stack and avoid overlap with `motion` + WebGL shaders. |
+
+*(Per Phase 00 rules, none of these packages are installed during Phase 00; installation begins selectively in Phase 03.)*
+
+## ADR-003: Honest Cryptography Disclosure (`bcryptjs` vs Planned Argon2 Upgrade)
+- **Context:** Historical docs (`README.md`, homepage copy) claimed drops use `Argon2id`, whereas `apps/api/src/security/passwords.ts` actually uses `bcryptjs` (`3.0.3`, 12 salt rounds).
+- **Decision:** Immediately correct Phase 00 documentation and evaluate migrating or maintaining hardened `bcryptjs` / native `scrypt` / `argon2` during Phase 05 backend hardening without breaking existing stored `bcrypt` hashes (`$2a$`/`$2b$` verification fallback).
+
+## ADR-004: Zero-Cost Pure Client-Side Tools Execution Policy
+- **Context:** Image conversion (HEIC/AAE), compression, PDF manipulation, hashing, and formatting can incur heavy compute costs if hosted server-side.
+- **Decision:** Keep all 32+ utilities strictly inside browser Web Workers, Canvas/`OffscreenCanvas`, Web Crypto, and OPFS. Never introduce paid cloud APIs or external SaaS conversion endpoints. Offload remaining heavy main-thread work (`BeforeAfterModal` HEIC decoding, `JpgToPdfTool`, `RegexTesterTool`) to the Worker infrastructure in Phases 11–13.
+
+## ADR-005: Fix Root Monorepo `.env` Loading Asymmetric Between API & Web
+- **Context:** `apps/api/src/config/env.ts` reads `../../.env`, whereas `apps/web/next.config.mjs` did not load monorepo root `.env`. As a result, production-mode `next build && next start` locally baked in `https://n1-api.onrender.com`, breaking local DB assertions in `critical-file`/`critical-text` E2E specs and emitting `401` on `/admin/login`.
+- **Decision:** Schedule clean fix in Phase 01 in `apps/web/next.config.mjs` (or explicit Playwright test env wiring) while keeping production Vercel env vars strictly authoritative.
+
+## ADR-006: Event-Driven Canvas & Bounded WebSocket State
+- **Context:** `BoardCanvas` runs an unconditional 60fps `requestAnimationFrame` loop even when idle, and both `/ws/board` (`roomKickedUsers`) and `/ws/duel` (`activeRooms`) accumulate unbounded in-memory `Map` entries without process cleanup on room finish/expiry.
+- **Decision:** Move `BoardCanvas` to dirty-flag invalidation rendering and implement deterministic room teardown on `finishMatch` and `ExpirationService` ticks in Phases 07–09. Add Redis adapter interface notes if horizontal API scaling is ever required beyond Render free tier.

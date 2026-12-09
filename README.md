@@ -8,21 +8,24 @@
 
 <br/>
 
-![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-15.5-000000?style=flat-square&logo=next.js&logoColor=white)
-![React](https://img.shields.io/badge/React-19.0-61DAFB?style=flat-square&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-15.5.26-000000?style=flat-square&logo=next.js&logoColor=white)
+![React](https://img.shields.io/badge/React-19.3-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![Node.js](https://img.shields.io/badge/Node.js-22-339933?style=flat-square&logo=node.js&logoColor=white)
-![Express](https://img.shields.io/badge/Express-4.21-000000?style=flat-square&logo=express&logoColor=white)
-![MongoDB](https://img.shields.io/badge/MongoDB-Atlas_M0-47A248?style=flat-square&logo=mongodb&logoColor=white)
-![WebSockets](https://img.shields.io/badge/WebSockets-Native_ws-010101?style=flat-square&logo=socketdotio&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-273_Passed-success?style=flat-square)
+![Express](https://img.shields.io/badge/Express-4.22.3-000000?style=flat-square&logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_9.10-47A248?style=flat-square&logo=mongodb&logoColor=white)
+![WebSockets](https://img.shields.io/badge/WebSockets-ws_8.22-010101?style=flat-square&logo=socketdotio&logoColor=white)
+![Unit_Tests](https://img.shields.io/badge/Unit_&_Integration-373_Passed_(Sequential)-success?style=flat-square)
+![Branch](https://img.shields.io/badge/N1_2.0_Branch-Phase_00_Baseline-7C3AED?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blueviolet?style=flat-square)
 
 <br/>
 
 ### **Zero Accounts. Zero Tracking. Zero Permanent Retention. ₹0 Budget Guaranteed.**
 
-A production-grade, privacy-first web ecosystem combining self-destructing file & text drops, real-time collaborative whiteboards, competitive technical duels, and 30+ client-side developer utilities.
+A privacy-first web ecosystem combining self-destructing file & text drops, real-time collaborative whiteboards, competitive 1v1 technical duels, and **32 client-side developer & media utilities** (including a 100% local HEIC/AAE Universal Batch Image Converter).
+
+> **Development Status:** Production (`main`) serves N1 v1.1. **N1 2.0** development is initialized on branch `n1-v2` (**Phase 00 Complete** — full architecture/UI/security baseline audited; Phases 01–19 are planned in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
 
 [Explore Live Web App](https://n1-pi-eight.vercel.app) • [API Endpoint](https://n1-api.onrender.com/health) • [Deployment Guide](#-zero-cost-production-deployment) • [Documentation](#-documentation-index)
 
@@ -62,9 +65,9 @@ A production-grade, privacy-first web ecosystem combining self-destructing file 
 | :--- | :--- |
 | **🚫 Zero Accounts** | No email signups, no phone numbers, no Google OAuth, and zero persistent user profiles. Visitors use features immediately with 100% anonymity. |
 | **⏳ Strict Self-Destruction** | Every upload and room carries a mandatory lifecycle timer (15 mins to 7 days). An automated background worker irreversibly purges files from disk and wipes database metadata upon expiry. |
-| **🛡️ Deep-Defense Security** | Magic-byte binary verification, Argon2id + pepper password hashing, cryptographic owner deletion tokens, and salted SHA-256 IP hashing with zero plain-text IP logging. |
+| **🛡️ Deep-Defense Security** | Magic-byte binary verification, `bcryptjs` (`12` rounds) + HMAC unlock tokens, cryptographic owner deletion tokens, and salted SHA-256 IP hashing with zero raw IP persistence. |
 | **💸 ₹0 / $0 Free Architecture** | Engineered from ground up to deploy 100% free forever on Vercel Hobby, Render Web Services, and MongoDB Atlas M0 without paid third-party dependencies. |
-| **⚡ 100% Client-Side Privacy Tools** | 30+ developer utilities run purely inside the browser using Web APIs (Canvas, Web Crypto, Web Workers). Not a single byte of your data is ever transmitted to a server. |
+| **⚡ 100% Client-Side Privacy Tools** | **32 utilities** run inside the browser using Web APIs (Canvas, Web Crypto, Web Workers, OPFS). Not a single byte of user tool input is uploaded to servers. |
 
 ---
 
@@ -85,7 +88,7 @@ The flagship engine for exchanging sensitive files, credentials, logs, and code 
   - **Text Mode:** Share sensitive code snippets, keys, or Markdown notes (up to 10,000 characters) with syntax formatting and one-click copy.
 - **Strict Expiration Presets:** Choose lifespans of `15 Minutes`, `1 Hour`, `6 Hours`, `24 Hours`, or `7 Days` with live second-by-second countdown urgency cards.
 - **Burn-After-Reading:** Automatically deletes the drop and purges disk storage immediately after the recipient's first successful view.
-- **Argon2id Password Protection:** Optional password locks protected by Argon2id key derivation + server-side peppers. Unlocking issues a short-lived, scoped JWT token (`x-unlock-token`) to prevent unauthorized hotlinking.
+- **`bcryptjs` Password Protection:** Optional drop locks hashed with `bcryptjs` (`12` rounds). Unlocking issues a short-lived HMAC token (`x-unlock-token`) capped to drop expiration.
 - **Cryptographic Owner Deletion Token:** The drop creator receives a private secret token enabling instant voluntary purging from any device prior to scheduled expiration.
 - **Multi-File Streaming ZIP:** Recipients can download files individually or stream an on-the-fly multi-file `.zip` archive generated in memory via Node.js streams without consuming server disk.
 - **High-Contrast QR Code:** Instant scan-to-mobile QR codes for frictionless desktop-to-smartphone transfer.
@@ -183,44 +186,39 @@ A competitive, timed 1v1 quiz arena built over WebSockets (`/ws/duel`) to test t
 
 ---
 
-### 4. Developer & Productivity Toolbox (30+ Local Browser Tools)
+### 4. Developer & Productivity Toolbox (32 Local Browser Tools)
 
-A complete offline-first suite of **31 utilities** located at `/tools`. **100% runs inside the browser via client-side Web APIs — zero server data transmission.**
+An offline-first suite of **32 browser-local utilities** located at `/tools`, including the **Universal Batch Image Converter** (`/tools/image-converter`). **100% runs inside the browser via Web Workers, Canvas API, OPFS, and Web Crypto — zero server uploads.**
 
 <div align="center">
   <img src="docs/screenshots/tools-directory-desktop.png" alt="Developer Toolbox Directory" width="95%" style="border-radius: 10px;" />
-  <p><em>The full 30+ browser utilities suite — categorized, searchable, and running 100% locally on your machine.</em></p>
+  <p><em>The full 32 browser utilities suite — categorized, searchable, and running 100% locally on your machine.</em></p>
 </div>
 
 <div align="center">
   <table width="100%">
     <tr>
-      <td width="25%" align="center">
-        <img src="docs/screenshots/tool-json-desktop.png" alt="JSON Formatter" width="100%" />
-        <br/><strong>JSON Formatter & Validator</strong>
+      <td width="33%" align="center">
+        <img src="docs/screenshots/n1-v2-baseline/w1366__tools_image_converter.png" alt="Universal Batch Image Converter" width="100%" />
+        <br/><strong>Universal Batch Image Converter</strong>
       </td>
-      <td width="25%" align="center">
-        <img src="docs/screenshots/tool-qr-code-generator-working-desktop.png" alt="QR Code Tool" width="100%" />
-        <br/><strong>QR Code Generator & Scanner</strong>
+      <td width="33%" align="center">
+        <img src="docs/screenshots/n1-v2-baseline/w1920__home.png" alt="N1 2.0 Baseline Home" width="100%" />
+        <br/><strong>Portal Baseline (1920px Light)</strong>
       </td>
-      <td width="25%" align="center">
-        <img src="docs/screenshots/tool-base64-desktop.png" alt="Base64 Tool" width="100%" />
-        <br/><strong>Base64 String & File Encoder</strong>
-      </td>
-      <td width="25%" align="center">
-        <img src="docs/screenshots/tool-gst-desktop.png" alt="GST Calculator" width="100%" />
-        <br/><strong>Indian GST Tax Calculator</strong>
+      <td width="33%" align="center">
+        <img src="docs/screenshots/n1-v2-baseline/w390__board.png" alt="Study Board Mobile Hub" width="100%" />
+        <br/><strong>Mobile Layout Baseline (390px)</strong>
       </td>
     </tr>
   </table>
 </div>
 
-#### Available Tool Categories:
-- **Data & Code (8 Tools):** JSON Formatter/Validator, JSON ↔ CSV Converter, JSON ↔ YAML Converter, Base64 Encoder/Decoder, URL Encoder/Decoder, JWT Token Inspector, HTML Entity Encoder, SQL Formatter.
-- **Text & Content (7 Tools):** Regex Tester & Debugger, Live Markdown Editor & HTML Exporter, Word & Character Counter, Text Diff Comparator, Slug Generator, Case Converter (camelCase, snake_case, kebab-case), Lorem Ipsum Generator.
-- **Security & Cryptography (5 Tools):** Hash Generator (MD5, SHA-1, SHA-256, SHA-512), UUID v4 Generator, Cryptographic Password Generator, HMAC Signature Generator, Unix Timestamp Converter.
-- **Media & Images (6 Tools):** Image Compressor (lossy/lossless), Image Resizer & Scaler, Image Format Converter (PNG, JPEG, WebP), SVG to PNG Renderer, PDF Page Counter, Color Palette Generator.
-- **Calculators & Units (5 Tools):** Indian GST Calculator (CGST, SGST, IGST), Aspect Ratio Calculator, Color Code Converter (HEX, RGB, HSL), Unit Converter, High-Contrast QR Code Generator.
+#### Available Tool Categories (32 Tools Verified in `apps/web/src/lib/tools-data.ts`):
+- **Developer Tools (11):** JSON Formatter & Validator, Base64 Encoder/Decoder, URL Encoder/Decoder, JWT Debugger, UUID v4 Generator, Hash Generator, QR Code Generator, Regex Tester, HTML Entity Encoder/Decoder, Unix Timestamp Converter, Cron Expression Tool.
+- **Text Utilities (8):** Word & Character Counter, Text Case Converter, Diff Checker, Markdown Previewer, Lorem Ipsum Generator, URL Slug Generator, Line Sorter, String Escaper.
+- **Calculators (5):** Percentage Calculator, Unit Converter, Indian GST Calculator, Aspect Ratio Calculator, Age Calculator.
+- **Image & PDF (8):** **Universal Batch Image Converter** (HEIC/HEIF via `heic-to`, TIFF via `utif2`, verified 24/32-bit BMP, JPG/PNG/WebP/AVIF, Apple `.AAE` sidecar matching, Worker pool, OPFS cache, EXIF/GPS stripping, streaming split ZIP), Image Compressor, Image Resizer, JPG to PNG, SVG to PNG, JPG to PDF, Color Converter, Image Metadata Inspector.
 
 ---
 
@@ -304,14 +302,15 @@ Incoming Request
 ## 🛠️ Technology Stack
 
 ```
-Frontend:    Next.js 15.5 (App Router) + React 19 + TypeScript 5.8 + Tailwind CSS 3.4
-Backend:     Node.js 22 + Express 4.21 + TypeScript + WebSockets (ws 8.18)
-Database:    MongoDB Atlas (Mongoose 8.10) with automatic TTL indexing
-Storage:     Abstracted StorageService (Local container disk / S3 & R2 compatible)
-Validation:  Zod 3.24 (Unified monorepo validation schemas)
-Security:    Argon2id + Helmet + Crypto + Magic Byte Signature Inspection
-Testing:     Vitest 3 + Supertest + Playwright (273 Automated Tests Passed)
-Deployment:  Vercel (Frontend) + Render.com (Backend API & WS) + MongoDB Atlas (Database)
+Frontend:    Next.js 15.5.26 (App Router) + React 19.3.0 + TypeScript 5.9.3 + Tailwind CSS 3.4.19
+Backend:     Node.js 22 + Express 4.22.3 + TypeScript + WebSockets (ws 8.22.0)
+Database:    MongoDB (Mongoose 9.10.2)
+Storage:     Local disk streams (storage/drops/YYYY-MM); S3/R2 driver planned in N1 2.0 Phase 17
+Validation:  Zod 3.25.76 (Unified @n1/validation schemas)
+Security:    bcryptjs 3.0.3 + Helmet 8.3.0 + Crypto HMAC/SHA-256 + Magic-Byte Inspection
+Media/Zip:   heic-to 1.6.7 (libheif WASM) + fflate 0.8.4 + exifr 7.1.3 + utif2 4.1.0 + qrcode 1.5.4
+Testing:     Vitest (3.2.7 / 5.0.2) + Supertest 7.3.0 + Playwright 1.63.0
+Deployment:  Vercel (Frontend / Preview Branches) + Render.com (Backend API & WS) + MongoDB Atlas M0
 ```
 
 ---
@@ -395,20 +394,31 @@ PROJECT_N1/
 
 ---
 
-## 🧪 Running Automated Tests
-
-The codebase includes comprehensive unit, integration, and security test suites covering all packages:
+## 🧪 Running Automated Tests & Baseline Status
 
 ```bash
-# Run TypeScript compilation checks across all 6 packages
+# Run TypeScript compilation checks across all workspace packages
 pnpm typecheck
 
-# Run all 273 automated tests (35 web, 238 API)
-pnpm test
+# Run unit & integration suites sequentially (373 total tests: 43 validation, 77 web, 253 api)
+pnpm --filter @n1/validation test
+pnpm --filter @n1/web test
+pnpm --filter @n1/api test
 
 # Build production bundles for all packages and applications
 pnpm build
 ```
+
+> **Honest Phase 00 Baseline Notes (`docs/n1-v2/TEST_RESULTS.md`):** Running `pnpm -r test` in parallel currently risks a 5s cold-WASM timeout on the `IMG_1001.HEIC` test under CPU contention, root `pnpm lint` flags 2 pre-existing errors (`apps/api/src/services/drop.service.ts:562`, `apps/web/tests/board-canvas.test.ts:140`), and the full Playwright suite passes 45/61 tests locally until Phase 01 resolves `.env` loading in `next.config.mjs` and `BoardHeader` mobile clipping.
+
+## ⚙️ Environment Variables & Browser Compatibility
+
+- **Variables (configure in `.env` from `.env.example`, never commit secrets):**
+  - Core: `NODE_ENV`, `PORT`, `API_URL`, `CLIENT_URL`, `NEXT_PUBLIC_API_URL`, `MONGODB_URI`
+  - Storage & Limits: `STORAGE_DRIVER`, `LOCAL_STORAGE_PATH`, `MAX_FILE_SIZE_BYTES`, `MAX_TOTAL_DROP_SIZE_BYTES`, `MAX_FILES_PER_DROP`, `MAX_TEXT_CHARACTERS`, `CLEANUP_INTERVAL_SECONDS`, `TOMBSTONE_RETENTION_SECONDS`
+  - Security & Rate Limits: `JWT_SECRET`, `PASSWORD_PEPPER`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_API_KEY`, `RATE_LIMIT_*`, `UPLOAD_RATE_LIMIT_*`, `UNLOCK_RATE_LIMIT_*`
+- **Browser Compatibility & Known Limitations:**
+  - Verified in headless Chromium (`320px`–`3840px`); `AVIF` encoding activates only when supported by the browser Canvas encoder; large Image Converter batches without writable OPFS fall back to tab memory + split-ZIP archives. Physical iPhone Safari / Android device testing and multi-instance WS scaling are documented in [docs/n1-v2/KNOWN_LIMITATIONS.md](docs/n1-v2/KNOWN_LIMITATIONS.md).
 
 ---
 
@@ -440,6 +450,16 @@ Deploy the entire platform with **₹0 / $0 monthly cost** using **Vercel** + **
 
 ## 📚 Documentation Index
 
+### N1 2.0 Architecture & Baseline Governance (`docs/n1-v2/`)
+- [AGENTS.md](AGENTS.md) & [docs/n1-v2/MASTER_DIRECTIVE.md](docs/n1-v2/MASTER_DIRECTIVE.md) — Permanent N1 2.0 engineering, adaptive 3D, and delivery standards.
+- [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md) — 20 development phases (`Phase 00`–`19`) and 22 finalized N1 2.0 features.
+- [docs/n1-v2/ARCHITECTURE.md](docs/n1-v2/ARCHITECTURE.md) — Verified full-stack topology, routes, 32 tools, and WebSocket protocols.
+- [docs/n1-v2/DESIGN_SYSTEM.md](docs/n1-v2/DESIGN_SYSTEM.md) — UI/UX audit findings and Adaptive 3D & Motion Engine specification.
+- [docs/n1-v2/IMPLEMENTATION_STATUS.md](docs/n1-v2/IMPLEMENTATION_STATUS.md) — Module status census and P0–P2 defect backlog.
+- [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md) — Baseline build, unit/E2E results, and `320px`–`3840px` responsive/performance audit.
+- [docs/n1-v2/SECURITY.md](docs/n1-v2/SECURITY.md), [docs/n1-v2/KNOWN_LIMITATIONS.md](docs/n1-v2/KNOWN_LIMITATIONS.md), [docs/n1-v2/DECISIONS.md](docs/n1-v2/DECISIONS.md), and [CHANGELOG.md](CHANGELOG.md).
+
+### Original Specifications
 - [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) — Step-by-step free deployment blueprint for Vercel, Render, and MongoDB Atlas.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — System design, data flows, storage abstraction, and worker engine.
 - [PRODUCT_SPEC.md](PRODUCT_SPEC.md) — Comprehensive product specifications, UI/UX requirements, and module rules.

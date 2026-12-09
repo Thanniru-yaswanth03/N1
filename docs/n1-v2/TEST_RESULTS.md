@@ -1,0 +1,66 @@
+# Phase 00 Baseline Test, Build, UI & Performance Results
+
+> Recorded verbatim from actual tool runs executed on branch `n1-v2` (at `d559746`) on Windows (`Node 22` + `pnpm 10.13.1` + local `MongoDB` + Chromium Playwright). No failing checks were hidden or relaxed.
+
+---
+
+## 1. Typecheck, Lint, Unit/Integration & Build Gate
+
+| Check Command | Result | Exact Details |
+|---|---|---|
+| `pnpm typecheck` | **PASSED (`0`)** | All 5 TS packages (`@n1/shared`, `@n1/config`, `@n1/validation`, `@n1/api`, `@n1/web`) clean |
+| `pnpm lint` (root ESLint) | **FAILED (`1`)** | **2 errors, 20 warnings** (`apps/api/src/services/drop.service.ts:562` `no-extra-boolean-cast`; `apps/web/tests/board-canvas.test.ts:140` `prefer-const`) |
+| `pnpm --filter @n1/web lint` | **PASSED (`0`)** | 0 errors; 4 pre-existing `no-explicit-any` warnings (`ImagePdfTools.tsx`, `board-client.ts`, `duel-client.ts`) |
+| `pnpm test` *(parallel `pnpm -r`)* | **FAILED (`1`)** | **CPU-contention flake:** `apps/web` `image-converter.test.ts:324` (`decodes genuine IMG_1001.HEIC`) exceeded Vitest `5000ms` default while `apps/api` tests ran simultaneously |
+| `pnpm --filter @n1/validation test` *(sequential)* | **PASSED (`0`)** | **2 files, 43/43 tests passed** (`1.31s`) |
+| `pnpm --filter @n1/web test` *(sequential)* | **PASSED (`0`)** | **6 files, 77/77 tests passed** (`7.20s`; cold `IMG_1001.HEIC` `3727ms`, 500-image split-ZIP `1535ms`) |
+| `pnpm --filter @n1/api test` *(sequential)* | **PASSED (`0`)** | **15 files, 253/253 tests passed** (`51.00s`) |
+| **Total Sequential Unit/Integration** | **373 / 373** | Passing sequentially; requires fixing `image-converter.test.ts:324` timeout under parallel load in Phase 01 |
+| `pnpm build` | **PASSED (`0`)** | All 5 packages + Next.js `15.5.26` compiled (`3.9s`) -> 49 static/dynamic pages |
+
+---
+
+## 2. Production Bundle & Static Asset Audit (`pnpm build`)
+
+- **Shared JS (all routes):** `102 kB`
+- **Page First Load JS:** `/` `133 kB`, `/drop` `132 kB`, `/drop/success/[code]` `140 kB`, `/d/[code]` `136 kB`, `/board` `119 kB`, `/board/[code]` `160 kB`, `/duel` `118 kB`, `/duel/[code]` `132 kB`, `/tools` `118 kB`, `/tools/[slug]` `149 kB` (route JS `25.4 kB`), `/admin` `133 kB`, `/design-system` `131 kB`, `/help|privacy|terms` `124 kB`.
+- **Disk Static Chunks (`apps/web/.next/static`):** **`5,156.7 KB` total**, dominated by lazy-loaded dynamic chunk `f677a1b4.2c0c804051a45b9f.js` (`3,148.9 KB` — `heic-to/csp` `libheif` WASM bundle), followed by `framework` (`213.9 KB`), shared chunks (`169.2 KB` + `169.0 KB`), and `main` (`127.7 KB`).
+
+---
+
+## 3. Full Playwright E2E Suite Baseline (`npx playwright test --reporter=list`)
+
+Ran all **61 tests** against built local `@n1/api` (`:5000`, MongoDB connected) + built local `@n1/web` (`:3000`):
+- **Result:** **45 passed, 16 failed (`8.7m`)**
+- **Root Causes Verified From Error Context & Logs:**
+  1. **`admin.spec.ts` (1 fail), `critical-file.spec.ts` (1 fail), `critical-text.spec.ts` (1 fail), `features.spec.ts` View/Burn/Delete (3 fail), `responsive-audit.spec.ts` Drop 430px/768px (2 fail) — 8 failures:**  
+     `apps/web/next.config.mjs` did not read monorepo root `.env`, so the production `next build` baked in `https://n1-api.onrender.com` instead of `http://localhost:5000`. Consequently, E2E drop creation & admin login hit remote Render rather than local MongoDB (`getDropRecord` returned `null`; `forceExpireDrop` affected local DB only).
+  2. **`board-multiplayer.spec.ts` (1 fail):**  
+     Asserted `locator('text=Teacher').first()`, whereas live UI renders `👑 Host` after Study Board host-controls refactor (`test-results/.../error-context.md:38`).
+  3. **`mobile-pillars.spec.ts:32` (1 fail) & `responsive-audit.spec.ts:76-81` Board 320/375/390/414/430/768px (6 fails) — 7 failures:**  
+     `BoardHeader.tsx:706-716` applies `hidden sm:inline-flex` to `Share` (hidden `< 640px`), and at `768px` the non-shrinking `shrink-0` header pushes `Share` outside the right edge of the viewport (`element is outside of the viewport`).
+
+---
+
+## 4. 16-Viewport UI/UX, Accessibility & Performance Sweep (`252` Matrix Checks)
+
+Executed Chromium audit across **18 viewports** (`320, 360, 375, 390, 430, 480, 768, 820, 1024, 1280, 1366, 1440, 1920, 2560, 3440, 3840` px + `667×375` & `844×390` landscape) × **14 routes**, plus `390px` & `1366px` Light Theme audit (`75` PNGs saved to `docs/screenshots/n1-v2-baseline/`, `5.17 MB`):
+
+- **Document `scrollWidth > clientWidth`:** `0 / 252` *(masked by `html, body { overflow-x: hidden }` in `globals.css:60`!)*.
+- **Clipped Controls Extending Beyond Viewport:**
+  - `/tools/json-formatter` at `320px`: `"Minify JSON"` button (`right: 327px`).
+  - `/design-system` at `320px`: `"Audit Log"` tab (`right: 328px`).
+- **Accessibility Violations:**
+  - Nested `<main>` landmarks (`mainCount: 2`) on `/tools/*` (plus confirmed on live `/board/[code]` via E2E aria snapshot).
+  - Mobile controls `< 40px` detected on **all 14 routes** (`Navbar` brand `68×32`, search `36×28`, theme `34×34`).
+  - `loadedFontsCount: 0` on all 14 routes (`Inter`/`Satoshi`/`JetBrains Mono` falling back to system fonts).
+- **Console / Network Errors:**
+  - `16` console/network `401` errors on `/admin/login` (`GET https://n1-api.onrender.com/api/admin/auth/me` returning `401` unauthenticated).
+  - Visual inspection of `w320__home.png`, `w390_light__tools.png`, `w1366_light__duel_code_.png`, `w390_light__tools_image_converter.png`, `w3440__home.png` confirmed: `FirstUseGuide` `×` button overlaps `FIRST VISIT` pill at `320px`, Duel Arena stays pitch black in Light Mode under a white navbar, and `ImageConverterTool` renders lazy loading placeholder at `250ms`.
+- **Measured Local Page Load Timings (Chromium Navigation Timing API, avg across 18 viewports):**
+  - `/`: `51ms` DCL, `170ms` Load (`228ms` max), `168ms` FCP
+  - `/drop`: `33ms` DCL, `52ms` Load, `95ms` FCP
+  - `/tools`: `21ms` DCL, `22ms` Load, `44ms` FCP
+  - `/tools/image-converter`: `30ms` DCL, `36ms` Load, `70ms` FCP
+  - `/board` & `/duel`: `27–29ms` DCL, `30–31ms` Load, `71–76ms` FCP
+- **Hardware Coverage Caveat:** All measurements are headless Chromium desktop/mobile viewport emulations; physical iPhone iOS Safari / Android hardware testing was not run locally.
