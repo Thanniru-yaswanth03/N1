@@ -24,22 +24,49 @@ function bufferMatches(buffer: Buffer, pattern: number[], offset = 0): boolean {
 }
 
 /**
- * Checks if buffer has a text/plain structure (no null bytes, valid UTF-8).
+ * Checks if buffer has a valid UTF-8 text/plain structure (no executable headers, null bytes, or control binary).
  */
 function isValidTextBuffer(buffer: Buffer): boolean {
   if (buffer.length === 0) return true;
 
-  // Check for common executable binary magic bytes (MZ for Windows EXE/DLL, ELF for Linux)
-  if (bufferMatches(buffer, [0x4d, 0x5a]) || bufferMatches(buffer, [0x7f, 0x45, 0x4c, 0x46])) {
+  // Reject executable binary magic headers even on very short files
+  if (
+    bufferMatches(buffer, [0x4d, 0x5a]) || // MZ (DOS/PE EXE/DLL)
+    bufferMatches(buffer, [0x7f, 0x45, 0x4c, 0x46]) || // ELF
+    bufferMatches(buffer, [0xfe, 0xed, 0xfa, 0xce]) || // Mach-O 32 BE
+    bufferMatches(buffer, [0xfe, 0xed, 0xfa, 0xcf]) || // Mach-O 64 BE
+    bufferMatches(buffer, [0xce, 0xfa, 0xed, 0xfe]) || // Mach-O 32 LE
+    bufferMatches(buffer, [0xcf, 0xfa, 0xed, 0xfe]) || // Mach-O 64 LE
+    bufferMatches(buffer, [0xca, 0xfe, 0xba, 0xbe]) // Mach-O Universal
+  ) {
     return false;
   }
 
-  // Sample up to first 1024 bytes. Text files must not contain null bytes (0x00)
-  const sampleLength = Math.min(buffer.length, 1024);
+  const sampleLength = Math.min(buffer.length, 4096);
+  // Trim incomplete trailing UTF-8 continuation bytes if sampled mid-character
+  let checkEnd = sampleLength;
+  if (buffer.length > sampleLength) {
+    while (checkEnd > 0 && (buffer[checkEnd - 1]! & 0xc0) === 0x80) {
+      checkEnd--;
+    }
+    if (checkEnd > 0 && buffer[checkEnd - 1]! >= 0xc0) {
+      checkEnd--;
+    }
+  }
+
   for (let i = 0; i < sampleLength; i++) {
-    if (buffer[i] === 0x00) {
+    const byte = buffer[i]!;
+    // Reject null bytes and ASCII control characters (including DEL 0x7f) other than \t (9), \n (10), \r (13)
+    if (byte === 0x00 || byte === 0x7f || (byte < 0x20 && byte !== 0x09 && byte !== 0x0a && byte !== 0x0d)) {
       return false;
     }
+  }
+
+  try {
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    decoder.decode(buffer.subarray(0, checkEnd));
+  } catch {
+    return false;
   }
 
   return true;
@@ -111,20 +138,20 @@ export function validateMagicBytes(
 ): MagicByteInspectionResult {
   const ext = expectedExtension.replace(/^\./, '').toLowerCase().trim();
 
-  // If buffer is too small, allow if it's text, otherwise flag warning
-  if (buffer.length < 4) {
-    if (ext === 'txt') {
-      return { valid: true, detectedExtension: 'txt', detectedMime: 'text/plain' };
-    }
-    return { valid: false, error: 'File header is too small to verify binary signature' };
-  }
-
-  // Check for malicious executable binaries disguised as innocent files
+  // Reject malicious executable binaries even if total file size is very small
   if (bufferMatches(buffer, [0x4d, 0x5a])) {
     return { valid: false, error: 'Malicious executable header (MZ) detected' };
   }
   if (bufferMatches(buffer, [0x7f, 0x45, 0x4c, 0x46])) {
     return { valid: false, error: 'Malicious executable header (ELF) detected' };
+  }
+
+  // Validate small buffers safely instead of skipping text checks on < 4 bytes
+  if (buffer.length < 4) {
+    if (ext === 'txt' && isValidTextBuffer(buffer)) {
+      return { valid: true, detectedExtension: 'txt', detectedMime: 'text/plain' };
+    }
+    return { valid: false, error: 'File header is too small or invalid to verify signature' };
   }
 
   const detected = detectFormatFromBytes(buffer);

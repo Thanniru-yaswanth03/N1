@@ -1,23 +1,9 @@
 import { HealthCheckData } from '@n1/shared';
+import { resolvePublicApiUrl } from './env';
 
 function getApiBaseUrl(): string {
-  if (
-    process.env.NEXT_PUBLIC_API_URL &&
-    process.env.NEXT_PUBLIC_API_URL !== 'http://localhost:5000' &&
-    process.env.NEXT_PUBLIC_API_URL !== 'http://127.0.0.1:5000'
-  ) {
-    return process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, '');
-  }
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname;
-    if (host && host !== 'localhost' && host !== '127.0.0.1') {
-      return 'https://n1-api.onrender.com';
-    }
-  }
-  return (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+  return resolvePublicApiUrl();
 }
-
-const API_BASE_URL = getApiBaseUrl();
 
 export class ApiError extends Error {
   code: string;
@@ -105,7 +91,7 @@ export const apiClient = {
 
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
-      xhr.open('POST', `${API_BASE_URL}/api/drop`);
+      xhr.open('POST', `${getApiBaseUrl()}/api/drop`);
 
       if (onProgress && xhr.upload) {
         xhr.upload.onprogress = event => {
@@ -169,7 +155,7 @@ export const apiClient = {
    * Deletes a Drop using the owner deletion token.
    */
   async deleteDrop(code: string, deletionToken: string): Promise<boolean> {
-    const res = await fetch(`${API_BASE_URL}/api/drop/${code}`, {
+    const res = await fetch(`${getApiBaseUrl()}/api/drop/${code}`, {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
@@ -192,7 +178,7 @@ export const apiClient = {
    * Retrieves safe public metadata for a Drop without consuming views.
    */
   async getDropMetadata(code: string): Promise<Record<string, unknown>> {
-    const res = await fetch(`${API_BASE_URL}/api/drop/${code}/meta`, {
+    const res = await fetch(`${getApiBaseUrl()}/api/drop/${code}/meta`, {
       headers: { Accept: 'application/json' },
     });
     const json = await res.json().catch(() => null);

@@ -91,7 +91,10 @@ export function DuelArena({
   }, [isSubmitting, showFeedback, isFinished, currentQuestionIdx]);
 
   // Timer color calculation
-  const timerPercent = Math.max(0, Math.min(100, (secondsRemaining / 60) * 100));
+  const timerPercent = Math.max(
+    0,
+    Math.min(100, (secondsRemaining / Math.max(1, matchDurationSeconds)) * 100)
+  );
   const isTimerCritical = secondsRemaining <= 10;
   const isTimerWarning = secondsRemaining <= 25 && !isTimerCritical;
 

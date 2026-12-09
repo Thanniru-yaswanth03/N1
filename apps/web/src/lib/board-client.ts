@@ -7,21 +7,10 @@ import {
   ConnectedBoardUser,
   BoardChatMessage,
 } from '@n1/shared';
+import { resolvePublicApiUrl, resolvePublicWsUrl } from './env';
+
 export function getBoardApiBase(): string {
-  if (
-    process.env.NEXT_PUBLIC_API_URL &&
-    process.env.NEXT_PUBLIC_API_URL !== 'http://localhost:5000' &&
-    process.env.NEXT_PUBLIC_API_URL !== 'http://127.0.0.1:5000'
-  ) {
-    return process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, '');
-  }
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname;
-    if (host && host !== 'localhost' && host !== '127.0.0.1') {
-      return (process.env.NEXT_PUBLIC_API_URL || 'https://n1-api.onrender.com').replace(/\/+$/, '');
-    }
-  }
-  return (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+  return resolvePublicApiUrl();
 }
 
 export interface BoardRoomDetail {
@@ -228,11 +217,16 @@ export async function syncBoardElements(code: string, elements: BoardElement[]):
     const cleanCode = code.toUpperCase().trim();
     const clientId = getBoardClientId();
     const apiBase = getBoardApiBase();
+    const creatorToken = getStoredCreatorToken(cleanCode);
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (creatorToken) {
+      headers['x-creator-token'] = creatorToken;
+    }
     const res = await fetch(`${apiBase}/api/board/rooms/${cleanCode}/elements?clientId=${encodeURIComponent(clientId)}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify({ elements }),
     });
     return res.ok;
@@ -249,8 +243,14 @@ export async function clearBoardElements(code: string): Promise<boolean> {
     const cleanCode = code.toUpperCase().trim();
     const clientId = getBoardClientId();
     const apiBase = getBoardApiBase();
+    const creatorToken = getStoredCreatorToken(cleanCode);
+    const headers: Record<string, string> = {};
+    if (creatorToken) {
+      headers['x-creator-token'] = creatorToken;
+    }
     const res = await fetch(`${apiBase}/api/board/rooms/${cleanCode}/clear?clientId=${encodeURIComponent(clientId)}`, {
       method: 'POST',
+      headers,
     });
     return res.ok;
   } catch {
@@ -395,25 +395,15 @@ export function connectBoardSocket(
 
   const clientId = getBoardClientId();
   const resolvedToken = creatorToken || getStoredCreatorToken(roomCode);
-  const apiBase = getBoardApiBase();
 
   const wsUrl = (() => {
-    try {
-      const parsed = new URL(apiBase);
-      const isSecure = window.location.protocol === 'https:' || parsed.protocol === 'https:';
-      const protocol = isSecure ? 'wss:' : 'ws:';
-      const nameParam = userName ? `&name=${encodeURIComponent(userName)}` : '';
-      const tokenParam = resolvedToken ? `&token=${encodeURIComponent(resolvedToken)}` : '';
-      const clientParam = `&clientId=${encodeURIComponent(clientId)}`;
-      return `${protocol}//${parsed.host}/ws/board?room=${roomCode.toUpperCase().trim()}${nameParam}${tokenParam}${clientParam}`;
-    } catch {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const cleanHost = apiBase.replace(/^https?:\/\//, '').replace(/\/+$/, '');
-      const nameParam = userName ? `&name=${encodeURIComponent(userName)}` : '';
-      const tokenParam = resolvedToken ? `&token=${encodeURIComponent(resolvedToken)}` : '';
-      const clientParam = `&clientId=${encodeURIComponent(clientId)}`;
-      return `${protocol}//${cleanHost}/ws/board?room=${roomCode.toUpperCase().trim()}${nameParam}${tokenParam}${clientParam}`;
-    }
+    const baseWs = resolvePublicWsUrl('/ws/board');
+    const url = new URL(baseWs);
+    url.searchParams.set('room', roomCode.toUpperCase().trim());
+    if (userName) url.searchParams.set('name', userName);
+    if (resolvedToken) url.searchParams.set('token', resolvedToken);
+    url.searchParams.set('clientId', clientId);
+    return url.toString();
   })();
 
   const sendJoinPayload = () => {

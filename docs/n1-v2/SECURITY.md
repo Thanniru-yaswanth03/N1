@@ -1,37 +1,44 @@
-# N1 Security Posture & Phase 00 Vulnerability Register
+# N1 Security Posture & Vulnerability Register
 
-> Documents both verified existing defense-in-depth controls and confirmed Phase 00 vulnerabilities requiring remediation starting in Phase 01.
+> Updated for **Phase 01 (`n1-v2`)**. Documents verified defense-in-depth controls, Phase 01 security remediations (`SEC-01`–`SEC-09`), and remaining scheduled hardening (`SEC-09` partial / `SEC-10`).
 
 ---
 
 ## 1. Verified Implemented Controls
-- **HTTP Headers (`apps/api/src/security/middleware.ts`):** `helmet` (`nosniff`, `frameguard: deny`, `hidePoweredBy`, CSP), body size caps, and recursive `noSqlSanitizer` stripping `$`-prefixed & `.` keys across `body`, `query`, `params`.
+- **HTTP Headers & Proxy Trust (`apps/api/src/security/middleware.ts`, `app.ts`):** `helmet` (`nosniff`, `frameguard: deny`, `hidePoweredBy`, CSP), `trust proxy` enabled cleanly, CORS configured for explicit origins + `PATCH` + `x-admin-key`/`x-view-token`/`x-owner-token`/`x-creator-token`, and recursive `noSqlSanitizer`.
 - **Cryptography & Tokens (`apps/api/src/security/{tokens,passwords}.ts`):**
   - Cryptographically random 32-byte owner deletion tokens stored as SHA-256 (`timingSafeEqual` verify).
   - Unambiguous 32-char drop codes (`0x1f` bitmasking, zero modulo bias).
   - `bcryptjs` password hashing (`12` rounds); stateless HMAC unlock tokens capped to `min(1h, dropExpiresAt)`.
   - Salted SHA-256 IP hashing in rate limiters / blocklists / audit logs (raw IPs omitted from DB collections).
-- **Upload & Download Safety (`mime-whitelist.ts`, `magic-bytes.ts`, `sanitization.ts`):**
-  - Strict 13-extension whitelist, 31 dangerous double-extension blocklist, path traversal normalization, Windows reserved name stripping.
+- **Upload, Markdown & Client Safety (`mime-whitelist.ts`, `magic-bytes.ts`, `markdown-safe.ts`):**
+  - Strict 13-extension whitelist, 31 dangerous double-extension blocklist, `< 4`-byte `.txt` signature + `0x7f`/UTF-8 validation, path traversal normalization, early `200MB` cumulative upload abort guard, atomic multi-file burn cleanup.
   - Downloads served with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`.
-  - Universal Image Converter processes 100% client-side with zero network uploads, XML plist parsing without `DOMParser` XXE risks, optional TIFF GPS IFD zero-wipe, and `20000` px / `100` MP safeguards.
+  - `MarkdownFormatterTool` strictly sanitized via `marked` + `DOMPurify` (stripping inline JS schemes, `<script>`, event handlers).
+  - Universal Image Converter processes 100% client-side with zero network uploads.
 
 ---
 
-## 2. Confirmed Vulnerabilities & Security Gaps (Phase 00 Findings)
+## 2. Vulnerability Register & Phase 01 Remediation Status
 
-| ID | Severity | Location | Verified Issue & Impact | Target Fix |
+| ID | Severity | Location | Issue & Verification | Status |
 |---|---|---|---|---|
-| **SEC-01** | **Critical (P0)** | `apps/api/src/routes/duel.router.ts:104-116`, `apps/api/src/websocket/duel.socket.ts:308-375` | `GET /duel/rooms/:code` and WS `LOBBY_STATE` / `OPPONENT_JOINED` leak secret `hostToken` / `playerToken` as `host.id` / `opponent.id`; WS `handleJoin` lets anonymous attackers hijack host or overwrite connected opponent. | Phase 01 |
-| **SEC-02** | **High (P0)** | `apps/web/src/components/tools/impl/TextTools.tsx:619-630` | `MarkdownFormatterTool` injects raw user markdown directly into `dangerouslySetInnerHTML` without HTML escaping/sanitization (XSS risk on pasted content). | Phase 01 |
-| **SEC-03** | **High (P0)** | `apps/api/src/routes/board.router.ts:183-310`, `apps/api/src/websocket/board.socket.ts:829-894` | `PUT /board/rooms/:code/elements` & `POST /clear` allow unauthenticated overwrites ignoring `allowParticipantEditing`; WS `STOP_PRESENTING` & `VIEWPORT_SYNC` lack role verification. | Phase 01 / 08 |
-| **SEC-04** | **High (P0)** | `apps/api/src/config/env.ts:34-37` | Hardcoded fallback `JWT_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_API_KEY` remain active even if omitted in `NODE_ENV=production`. | Phase 01 |
-| **SEC-05** | **Medium (P0)** | `apps/api/src/routes/health.router.ts:38-47` | `GET /metrics` exposes heap, CPU, WS & active drop telemetry publicly without `requireAdminAuth`. | Phase 01 |
-| **SEC-06** | **Medium (P1)** | `apps/api/src/security/magic-bytes.ts:115-118` | `.txt` files `< 4` bytes return `valid: true` before checking `MZ` (`4d 5a`) or `0x00` null bytes; `isValidTextBuffer` ignores HTML/UTF-8 checks. | Phase 01 |
-| **SEC-07** | **Medium (P1)** | `apps/api/src/app.ts` & `drop.router.ts:178-183` | `app.set('trust proxy', ...)` missing; `x-forwarded-for` parsed manually in `drop`/`checkBlockedSource`, enabling rate-limit/blocklist header spoofing if directly exposed. | Phase 05 |
-| **SEC-08** | **Medium (P1)** | `apps/api/src/routes/drop.router.ts:25-45` & `128-142` | Multer stages up to `10 × 50MB = 500MB` to disk before `200MB` service limit runs; URL query `token`/`password`/`owner_token` accepted (server log/Referer leak). | Phase 05 |
-| **SEC-09** | **Medium (P1)** | `apps/api/src/services/admin.service.ts:129-132`, `admin.router.ts:311-325` | `listDrops` passes unescaped user `search` into `$regex` (ReDoS risk); invalid ObjectId on `PATCH /reports/:id` causes `CastError`; admin JWTs non-revocable on logout; `CORS` omits `PATCH` & custom auth headers (`middleware.ts:75-86`). | Phase 05 / 16 |
-| **SEC-10** | **Low/Med (P2)** | `board.socket.ts:115, 424` | Kicks rely on self-reported `clientId`, trivially bypassed by clearing storage. | Phase 08 |
+| **SEC-01** | **Critical (P0)** | `duel.router.ts`, `duel.socket.ts`, `duel-room.service.ts` | Separated public `hostId`/`opponentId` from secret `hostToken`/`sessionToken` (hashed at rest); added WS reconnect validation & `SUBMIT_ANSWER` serialization. Verified by `phase01-security.test.ts`. | **Remediated (Phase 01)** |
+| **SEC-02** | **High (P0)** | `apps/web/src/lib/markdown-safe.ts`, `TextTools.tsx` | Replaced unsanitized HTML regexes with `marked` + `DOMPurify` sanitizer (`ALLOWED_URI_REGEXP`). Verified by unit & E2E XSS tests. | **Remediated (Phase 01)** |
+| **SEC-03** | **High (P0)** | `board.router.ts`, `board.socket.ts`, `board.schema.ts` | Enforced creator tokens on REST `PUT`/`clear` (synced to WS), role checks on `STOP_PRESENTING`/`VIEWPORT_SYNC`, & `CLAIM_HOST` Zod schema. Verified by `phase01-security.test.ts`. | **Remediated (Phase 01)** |
+| **SEC-04** | **High (P0)** | `apps/api/src/config/env.ts`, `.env.example`, `next.config.mjs` | Exported `buildApiEnv()` throwing on missing/default secrets when `NODE_ENV === 'production'`; isolated `apps/web` from private server env vars. | **Remediated (Phase 01)** |
+| **SEC-05** | **Medium (P0)** | `apps/api/src/routes/health.router.ts` | Guarded `/metrics` / `/api/health/metrics` with `requireAdminAuth`, keeping `GET /health` minimal for uptime monitors. Verified in `health.test.ts`. | **Remediated (Phase 01)** |
+| **SEC-06** | **Medium (P1)** | `apps/api/src/security/magic-bytes.ts` | Fixed `< 4`-byte `.txt` signature/null/DEL (`0x7f`)/UTF-8 validation bypass. Verified in `phase01-security.test.ts`. | **Remediated (Phase 01)** |
+| **SEC-07** | **Medium (P1)** | `apps/api/src/app.ts`, `drop.router.ts` | Configured Express `trust proxy` consistently before rate limiters & IP extraction. | **Remediated (Phase 01)** |
+| **SEC-08** | **Medium (P1)** | `apps/api/src/routes/drop.router.ts`, `storage.service.ts`, `drop.service.ts` | Enforced cumulative `200MB` cap early during multipart handling, swept `tmp/` orphans, & finalized burned multi-file cleanup. *Query-param token deprecation (`?token=`) remains planned for Phase 05.* | **Mostly Remediated (Phase 01)** |
+| **SEC-09** | **Medium (P1)** | `admin.service.ts`, `admin.router.ts`, `middleware.ts` | Escaped `$regex` in `listDrops`, validated ObjectId on `PATCH /reports/:id`, added CORS `PATCH` + headers. *Server-side admin JWT revocation on logout remains scheduled for Phase 16.* | **Mostly Remediated (Phase 01)** |
+| **SEC-10** | **Low/Med (P2)** | `board.socket.ts` | Study Board kicks still identify participants by self-reported `clientId` (bypassable if browser storage is cleared). | **Open (Planned Phase 08)** |
+
+---
+
+## 3. Production Operational Note (Historical SEC-01 & Secret Env Vars)
+- Before deploying `n1-v2` to production (`main` / Render), ensure Render environment variables set non-default, strong values for `JWT_SECRET`, `ADMIN_PASSWORD`, `ADMIN_API_KEY`, and `PASSWORD_PEPPER` (production startup now refuses insecure defaults under `SEC-04`).
+- Duel rooms have ephemeral TTLs (`duel_rooms`), so rotating server secrets / waiting out room TTL cleanly invalidates any pre-Phase 01 exposed Duel session tokens without breaking existing persistent drops if `JWT_SECRET` rotation is planned carefully.
 
 ---
 

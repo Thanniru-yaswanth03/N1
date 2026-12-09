@@ -23,7 +23,9 @@ import {
   Select,
 } from '../../components/ui';
 import {
+  clearAdminSession,
   getAdminSession,
+  getStoredAdminToken,
   adminLogout,
   listAdminDrops,
   getAdminDrop,
@@ -103,14 +105,27 @@ export default function AdminDashboardPage() {
 
   // 1. Initial Authentication Check
   useEffect(() => {
+    const token = getStoredAdminToken();
+    if (!token) {
+      router.replace('/admin/login');
+      return;
+    }
+
+    let active = true;
     getAdminSession()
       .then(res => {
+        if (!active) return;
         setAdminUser(res.username);
         setIsVerifying(false);
       })
       .catch(() => {
-        router.push('/admin/login');
+        clearAdminSession();
+        if (active) router.replace('/admin/login');
       });
+
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   // 2. Fetch Tab Data
@@ -418,8 +433,8 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Main Tab Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+      {/* Main Tab Content (outer RootLayout provides single <main> landmark) */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
         {/* ====================================================
             TAB 1: DROPS MODERATION
         ==================================================== */}
@@ -983,7 +998,7 @@ export default function AdminDashboardPage() {
             </Card>
           </div>
         )}
-      </main>
+      </div>
 
       {/* ====================================================
           MODAL 1: INSPECT DROP (STRICTLY REDACTED SECRETS)

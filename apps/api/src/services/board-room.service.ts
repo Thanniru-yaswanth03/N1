@@ -22,6 +22,14 @@ export interface BoardRoomDetailResult {
   creatorToken?: string;
 }
 
+function tokensMatch(a?: string | null, b?: string | null): boolean {
+  if (!a || !b) return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 export class BoardRoomService {
   constructor(private readonly repo: IBoardRoomRepository = boardRoomRepository) {}
 
@@ -104,9 +112,7 @@ export class BoardRoomService {
       Math.floor((room.expiresAt.getTime() - now.getTime()) / 1000)
     );
 
-    const isCreator = Boolean(
-      room.creatorToken && providedToken && room.creatorToken === providedToken
-    );
+    const isCreator = tokensMatch(room.creatorToken, providedToken);
 
     return {
       code: room.code,
@@ -145,8 +151,8 @@ export class BoardRoomService {
       return { isCreator: true, token: newToken };
     }
 
-    const isMatch = Boolean(providedToken && providedToken === room.creatorToken);
-    return { isCreator: isMatch, token: room.creatorToken };
+    const isMatch = tokensMatch(room.creatorToken, providedToken);
+    return { isCreator: isMatch, token: isMatch ? room.creatorToken : '' };
   }
 
   /**

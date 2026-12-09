@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 // ── 1. GST Calculator ───────────────────────────────────────────────────────
 export function GstCalculatorTool() {
@@ -465,11 +465,16 @@ export function DiscountCalculatorTool() {
 // ── 5. Age & Milestone Calculator ───────────────────────────────────────────
 export function AgeCalculatorTool() {
   const [birthDate, setBirthDate] = useState('2000-01-15');
+  const [referenceNow, setReferenceNow] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setReferenceNow(new Date());
+  }, []);
 
   const ageData = useMemo(() => {
-    if (!birthDate) return null;
+    if (!birthDate || !referenceNow) return null;
     const b = new Date(birthDate);
-    const now = new Date();
+    const now = referenceNow;
     if (isNaN(b.getTime()) || b > now) return null;
 
     let years = now.getFullYear() - b.getFullYear();
@@ -504,7 +509,7 @@ export function AgeCalculatorTool() {
       totalHours,
       daysUntilNext,
     };
-  }, [birthDate]);
+  }, [birthDate, referenceNow]);
 
   return (
     <div className="space-y-6">

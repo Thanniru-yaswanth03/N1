@@ -50,6 +50,7 @@ export interface BoardElement {
   fillColor?: string;
   strokeWidth: number;
   strokeType?: 'solid' | 'dashed';
+  isHighlighter?: boolean;
   content?: string;
   fontSize?: number;
   fontFamily?: 'sans' | 'mono' | 'handwritten';

@@ -1,6 +1,6 @@
 # N1 2.0 Master Roadmap — 20 Development Phases & 22 Selected Features
 
-> **Status Discipline:** Only **Phase 00** is complete on branch `n1-v2`. Phases **01–19** and the **22 finalized N1 2.0 features** below are *planned architecture specifications*—none of the planned N1 2.0 upgrades are advertised as shipped in production.
+> **Status Discipline:** **Phase 00** and **Phase 01** are complete on branch `n1-v2`. Phases **02–19** and unstarted N1 2.0 feature scopes below remain *planned architecture specifications*—none are advertised as shipped in production (`main`).
 
 ---
 
@@ -38,7 +38,7 @@
 | Phase | Title | Primary Deliverables | Linked Features | Status |
 |---|---|---|---|---|
 | **Phase 00** | Repository Audit, Safety, Architecture & GitHub Baseline | Dedicated `n1-v2` branch, baseline tests/build, 16-viewport screenshot census, complete architecture & security docs, ROADMAP | — | **COMPLETE** |
-| **Phase 01** | Baseline Critical Defect & P0 Security Remediation | Fix root ESLint errors, monorepo `.env` loading, Duel token leak & WS hijack, Markdown XSS, Regex hang, `magic-bytes` `<4B` gap, `env.ts` prod fail-fast | F01, F13, F16, F20 | Planned |
+| **Phase 01** | Baseline Critical Defect & P0 Security Remediation | Fix root ESLint errors, monorepo `.env` loading, Duel token leak & WS hijack, Markdown XSS, Regex hang, `magic-bytes` `<4B` gap, `env.ts` prod fail-fast, Board responsive/sync, Cron/PDF/URL leaks | F01, F13, F16, F20 | **COMPLETE** |
 | **Phase 02** | Unified Design System, Fonts, Theme Parity & Responsive Shell | Bundle `Inter`/`Satoshi`/`JetBrains Mono` fonts, Light/Dark contrast fixes, remove nested `<main>`, fix `FirstUseGuide` & `>= 44px` touch targets, accessible dialogs | F03, F04, F05, F07 | Planned |
 | **Phase 03** | Adaptive 3D & Motion Engine Architecture | Install evaluated OSS stack (`motion` + `three` / R3F or lightweight WebGL layer), build `QualityContext` (`Ultra..Reduced Motion`), tab/offscreen pause & cleanup manager | F02 | Planned |
 | **Phase 04** | Portal (`/`) 3D Spatial Experience & Information Architecture | Redesign `/` with custom spatial hero scene, non-generic typographic hierarchy, accurate copy (`bcryptjs` honesty), instant Drop launcher | F02, F06 | Planned |

@@ -76,6 +76,8 @@ export interface IDuelRoom {
   status: DuelRoomStatus;
   host: DuelPlayer;
   opponent: DuelPlayer | null;
+  hostTokenHash?: string | null;
+  opponentTokenHash?: string | null;
   questions: DuelQuestion[];
   matchDurationSeconds: number;
   startedAt?: Date;
@@ -145,6 +147,7 @@ export type DuelSocketServerMessage =
       room: DuelRoomSummary;
       players: DuelPlayer[];
       currentUser: DuelPlayer;
+      sessionToken?: string;
     }
   | { type: 'QUEUE_JOINED'; category: DuelCategory; position: number }
   | { type: 'MATCH_FOUND'; roomCode: string; token: string; opponent: { name: string } }

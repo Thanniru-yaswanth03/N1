@@ -48,8 +48,10 @@ async function bootstrap() {
     }, 5000);
 
     try {
-      // Stop background expiration worker
+      // Stop background expiration worker and close WebSockets cleanly
       expirationService.stop();
+      duelWebSocketManager.closeAll();
+      await boardWebSocketManager.closeAll();
 
       server.close(async () => {
         console.log('[N1 API] HTTP server closed.');

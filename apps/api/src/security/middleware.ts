@@ -8,6 +8,11 @@ import { env } from '../config/env.js';
  * Applies hardened Helmet headers.
  */
 export function configureHelmet(app: Express): void {
+  const connectOrigins = (env.CLIENT_URL || '')
+    .split(',')
+    .map(u => u.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
   app.use(
     helmet({
       contentSecurityPolicy: {
@@ -16,7 +21,7 @@ export function configureHelmet(app: Express): void {
           scriptSrc: ["'self'"],
           styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: ["'self'", 'data:', 'blob:'],
-          connectSrc: ["'self'", env.CLIENT_URL],
+          connectSrc: ["'self'", ...connectOrigins],
           fontSrc: ["'self'", 'data:'],
           objectSrc: ["'none'"],
           mediaSrc: ["'self'"],
@@ -72,15 +77,19 @@ export function configureCors(app: Express): void {
         // Return false to reject unauthorized origins without throwing 500 server errors
         return callback(null, false);
       },
-      methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: [
         'Content-Type',
         'Authorization',
         'X-Requested-With',
         'Accept',
+        'x-admin-key',
         'x-deletion-token',
         'x-unlock-token',
+        'x-view-token',
+        'x-owner-token',
         'x-drop-password',
+        'x-creator-token',
         'x-test-rate-limit',
         'x-client-id',
       ],

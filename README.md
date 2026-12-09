@@ -15,8 +15,9 @@
 ![Express](https://img.shields.io/badge/Express-4.22.3-000000?style=flat-square&logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_9.10-47A248?style=flat-square&logo=mongodb&logoColor=white)
 ![WebSockets](https://img.shields.io/badge/WebSockets-ws_8.22-010101?style=flat-square&logo=socketdotio&logoColor=white)
-![Unit_Tests](https://img.shields.io/badge/Unit_&_Integration-373_Passed_(Sequential)-success?style=flat-square)
-![Branch](https://img.shields.io/badge/N1_2.0_Branch-Phase_00_Baseline-7C3AED?style=flat-square)
+![Unit_Tests](https://img.shields.io/badge/Unit_&_Integration-390_Passed_(Sequential)-success?style=flat-square)
+![E2E_Tests](https://img.shields.io/badge/Playwright_E2E-68%2F68_Passed-success?style=flat-square)
+![Branch](https://img.shields.io/badge/N1_2.0_Branch-Phase_01_Complete-7C3AED?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blueviolet?style=flat-square)
 
 <br/>
@@ -25,7 +26,7 @@
 
 A privacy-first web ecosystem combining self-destructing file & text drops, real-time collaborative whiteboards, competitive 1v1 technical duels, and **32 client-side developer & media utilities** (including a 100% local HEIC/AAE Universal Batch Image Converter).
 
-> **Development Status:** Production (`main`) serves N1 v1.1. **N1 2.0** development is initialized on branch `n1-v2` (**Phase 00 Complete** — full architecture/UI/security baseline audited; Phases 01–19 are planned in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
+> **Development Status:** Production (`main`) serves N1 v1.1. **N1 2.0** development is active on branch `n1-v2` (**Phase 01 Complete** — P0/P1 security hardening, monorepo `.env` routing, responsive Study Board fixes, Duel/Board sync remediation, and verified tool engines; Phases 02–19 remain planned in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
 
 [Explore Live Web App](https://n1-pi-eight.vercel.app) • [API Endpoint](https://n1-api.onrender.com/health) • [Deployment Guide](#-zero-cost-production-deployment) • [Documentation](#-documentation-index)
 
@@ -199,16 +200,16 @@ An offline-first suite of **32 browser-local utilities** located at `/tools`, in
   <table width="100%">
     <tr>
       <td width="33%" align="center">
-        <img src="docs/screenshots/n1-v2-baseline/w1366__tools_image_converter.png" alt="Universal Batch Image Converter" width="100%" />
-        <br/><strong>Universal Batch Image Converter</strong>
+        <img src="docs/screenshots/n1-v2-phase01/w320__board_code.png" alt="Study Board 320px Mobile" width="100%" />
+        <br/><strong>Study Board (320px Mobile)</strong>
       </td>
       <td width="33%" align="center">
-        <img src="docs/screenshots/n1-v2-baseline/w1920__home.png" alt="N1 2.0 Baseline Home" width="100%" />
-        <br/><strong>Portal Baseline (1920px Light)</strong>
+        <img src="docs/screenshots/n1-v2-phase01/w768__board_code.png" alt="Study Board 768px Tablet" width="100%" />
+        <br/><strong>Study Board (768px Tablet)</strong>
       </td>
       <td width="33%" align="center">
-        <img src="docs/screenshots/n1-v2-baseline/w390__board.png" alt="Study Board Mobile Hub" width="100%" />
-        <br/><strong>Mobile Layout Baseline (390px)</strong>
+        <img src="docs/screenshots/n1-v2-phase01/w1440__tools_cron_parser.png" alt="Real Cron Parser & Explainer" width="100%" />
+        <br/><strong>Cron Parser & Explainer (1440px)</strong>
       </td>
     </tr>
   </table>
@@ -307,8 +308,8 @@ Backend:     Node.js 22 + Express 4.22.3 + TypeScript + WebSockets (ws 8.22.0)
 Database:    MongoDB (Mongoose 9.10.2)
 Storage:     Local disk streams (storage/drops/YYYY-MM); S3/R2 driver planned in N1 2.0 Phase 17
 Validation:  Zod 3.25.76 (Unified @n1/validation schemas)
-Security:    bcryptjs 3.0.3 + Helmet 8.3.0 + Crypto HMAC/SHA-256 + Magic-Byte Inspection
-Media/Zip:   heic-to 1.6.7 (libheif WASM) + fflate 0.8.4 + exifr 7.1.3 + utif2 4.1.0 + qrcode 1.5.4
+Security:    bcryptjs 3.0.3 + Helmet 8.3.0 + DOMPurify 3.5.1 + Crypto HMAC/SHA-256 + Magic-Byte Inspection
+Media/Tools: heic-to 1.6.7 + fflate 0.8.4 + exifr 7.1.3 + utif2 4.1.0 + pdf-lib 1.17.1 + marked 18.4.1 + cron-parser 5.10.7 + cronstrue 3.66.0 + qrcode 1.5.4
 Testing:     Vitest (3.2.7 / 5.0.2) + Supertest 7.3.0 + Playwright 1.63.0
 Deployment:  Vercel (Frontend / Preview Branches) + Render.com (Backend API & WS) + MongoDB Atlas M0
 ```
@@ -394,22 +395,27 @@ PROJECT_N1/
 
 ---
 
-## 🧪 Running Automated Tests & Baseline Status
+## 🧪 Running Automated Tests & Phase 01 Verification Status
 
 ```bash
-# Run TypeScript compilation checks across all workspace packages
+# Run TypeScript compilation checks across all workspace packages (0 errors)
 pnpm typecheck
 
-# Run unit & integration suites sequentially (373 total tests: 43 validation, 77 web, 253 api)
-pnpm --filter @n1/validation test
-pnpm --filter @n1/web test
-pnpm --filter @n1/api test
+# Run ESLint across monorepo & Next.js (0 errors)
+pnpm lint
+pnpm --filter @n1/web lint
 
-# Build production bundles for all packages and applications
+# Run unit & integration suites sequentially (390 total tests: 43 validation, 260 api, 87 web)
+pnpm test
+
+# Build production bundles for all packages and Next.js (49 static/dynamic routes)
 pnpm build
+
+# Run full Playwright E2E suite against built local servers (68 / 68 passed)
+npx playwright test
 ```
 
-> **Honest Phase 00 Baseline Notes (`docs/n1-v2/TEST_RESULTS.md`):** Running `pnpm -r test` in parallel currently risks a 5s cold-WASM timeout on the `IMG_1001.HEIC` test under CPU contention, root `pnpm lint` flags 2 pre-existing errors (`apps/api/src/services/drop.service.ts:562`, `apps/web/tests/board-canvas.test.ts:140`), and the full Playwright suite passes 45/61 tests locally until Phase 01 resolves `.env` loading in `next.config.mjs` and `BoardHeader` mobile clipping.
+> **Verified Phase 01 Gate (`n1-v2`):** `pnpm test` runs workspaces sequentially (`390/390` passing across two consecutive runs), root/web `pnpm lint` and `pnpm typecheck` report `0` errors, `pnpm build` compiles `49/49` routes (`103 kB` shared First Load JS), and all `68/68` Playwright E2E specs plus `132` multi-viewport checks (`320px`–`3840px`, portrait/landscape, Dark/Light) pass cleanly. Detailed evidence in [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md) and [docs/n1-v2/PHASE_01_REPORT.md](docs/n1-v2/PHASE_01_REPORT.md).
 
 ## ⚙️ Environment Variables & Browser Compatibility
 
@@ -455,8 +461,9 @@ Deploy the entire platform with **₹0 / $0 monthly cost** using **Vercel** + **
 - [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md) — 20 development phases (`Phase 00`–`19`) and 22 finalized N1 2.0 features.
 - [docs/n1-v2/ARCHITECTURE.md](docs/n1-v2/ARCHITECTURE.md) — Verified full-stack topology, routes, 32 tools, and WebSocket protocols.
 - [docs/n1-v2/DESIGN_SYSTEM.md](docs/n1-v2/DESIGN_SYSTEM.md) — UI/UX audit findings and Adaptive 3D & Motion Engine specification.
-- [docs/n1-v2/IMPLEMENTATION_STATUS.md](docs/n1-v2/IMPLEMENTATION_STATUS.md) — Module status census and P0–P2 defect backlog.
-- [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md) — Baseline build, unit/E2E results, and `320px`–`3840px` responsive/performance audit.
+- [docs/n1-v2/IMPLEMENTATION_STATUS.md](docs/n1-v2/IMPLEMENTATION_STATUS.md) — Module status census, Phase 01 completions, and remaining backlog.
+- [docs/n1-v2/PHASE_01_REPORT.md](docs/n1-v2/PHASE_01_REPORT.md) — Phase 01 remediation matrix, root causes, and verification summary.
+- [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md) — Phase 00 baseline + verified Phase 01 build, unit/E2E, and `320px`–`3840px` responsive results.
 - [docs/n1-v2/SECURITY.md](docs/n1-v2/SECURITY.md), [docs/n1-v2/KNOWN_LIMITATIONS.md](docs/n1-v2/KNOWN_LIMITATIONS.md), [docs/n1-v2/DECISIONS.md](docs/n1-v2/DECISIONS.md), and [CHANGELOG.md](CHANGELOG.md).
 
 ### Original Specifications

@@ -52,6 +52,7 @@ interface ClientSession {
   messageCount: number;
   windowStart: number;
   handRaised?: boolean;
+  joinPromise?: Promise<void> | null;
 }
 
 interface SessionWebSocket extends WebSocket {
@@ -60,6 +61,7 @@ interface SessionWebSocket extends WebSocket {
 
 export class BoardWebSocketManager {
   private wss: WebSocketServer | null = null;
+  private pingInterval: NodeJS.Timeout | null = null;
   private roomClients = new Map<string, Set<ClientSession>>();
   private roomPermissions = new Map<string, boolean>();
   private roomAdmins = new Map<string, Set<string>>();
@@ -86,7 +88,7 @@ export class BoardWebSocketManager {
     });
 
     // Heartbeat check every 30 seconds
-    const pingInterval = setInterval(() => {
+    this.pingInterval = setInterval(() => {
       if (!this.wss) return;
       this.wss.clients.forEach(client => {
         const session = (client as SessionWebSocket).__session;
@@ -99,8 +101,15 @@ export class BoardWebSocketManager {
       });
     }, 30000);
 
+    if (typeof this.pingInterval.unref === 'function') {
+      this.pingInterval.unref();
+    }
+
     this.wss.on('close', () => {
-      clearInterval(pingInterval);
+      if (this.pingInterval) {
+        clearInterval(this.pingInterval);
+        this.pingInterval = null;
+      }
     });
 
     return this.wss;
@@ -125,13 +134,14 @@ export class BoardWebSocketManager {
         queryName || ANONYMOUS_NAMES[Math.floor(Math.random() * ANONYMOUS_NAMES.length)]!,
       userColor:
         ANONYMOUS_COLORS[Math.floor(Math.random() * ANONYMOUS_COLORS.length)]!,
-      roomCode: validQueryRoom,
+      roomCode: null,
       isCreator: false,
       role: 'participant',
       creatorToken: queryToken,
       isAlive: true,
       messageCount: 0,
       windowStart: Date.now(),
+      joinPromise: null,
     };
 
     (ws as SessionWebSocket).__session = session;
@@ -141,6 +151,12 @@ export class BoardWebSocketManager {
     });
 
     ws.on('message', async (data: Buffer | string) => {
+      // Wait for initial handshake joinRoom() to finish before processing messages
+      if (session.joinPromise) {
+        await session.joinPromise;
+        session.joinPromise = null;
+      }
+
       // 1. Rate limiting: Max 120 messages per second per client for silky smooth live drawing
       const now = Date.now();
       if (now - session.windowStart > 1000) {
@@ -205,9 +221,17 @@ export class BoardWebSocketManager {
       this.handleDisconnect(session);
     });
 
-    // If query room was provided in handshake URL, join immediately
+    ws.on('error', () => {
+      this.handleDisconnect(session);
+    });
+
+    // If query room was provided in handshake URL, track the async join promise cleanly
     if (validQueryRoom) {
-      this.joinRoom(session, validQueryRoom, queryToken, queryClientId);
+      session.joinPromise = this.joinRoom(session, validQueryRoom, queryToken, queryClientId).finally(
+        () => {
+          session.joinPromise = null;
+        }
+      );
     }
   }
 
@@ -221,7 +245,6 @@ export class BoardWebSocketManager {
     if (session.roomCode && session.roomCode !== roomCode) {
       this.leaveRoom(session);
     }
-    session.roomCode = roomCode;
 
     if (clientPassedId) {
       session.clientId = clientPassedId;
@@ -234,15 +257,24 @@ export class BoardWebSocketManager {
         type: 'ERROR',
         message: 'Study room not found',
       });
-      session.ws.close(4004, 'Room not found');
+      try {
+        session.ws.close(4004, 'Room not found');
+      } catch {
+        // ignore close error
+      }
       return;
     }
 
     if (roomDetail.isExpired) {
+      session.roomCode = null;
       this.send(session.ws, {
         type: 'ROOM_EXPIRED',
       });
-      session.ws.close(4010, 'Room expired');
+      try {
+        session.ws.close(4010, 'Room expired');
+      } catch {
+        // ignore close error
+      }
       return;
     }
 
@@ -252,6 +284,7 @@ export class BoardWebSocketManager {
     }
     const kickedSet = this.roomKickedUsers.get(roomCode)!;
     if (kickedSet.has(session.clientId) || kickedSet.has(session.userId)) {
+      session.roomCode = null;
       this.send(session.ws, {
         type: 'KICKED',
         reason: 'You have been removed from this study room by an admin.',
@@ -264,16 +297,19 @@ export class BoardWebSocketManager {
       return;
     }
 
-    // Populate in-memory message cache from persistent DB if not already loaded
+    // Populate in-memory caches from persistent DB if not already loaded
     if (!this.roomMessages.has(roomCode)) {
       this.roomMessages.set(roomCode, roomDetail.messages || []);
     }
+    if (!this.pendingElements.has(roomCode)) {
+      this.pendingElements.set(roomCode, roomDetail.elements || []);
+    }
 
-    // Verify creator status
+    // Verify creator status cleanly (never store secret creatorToken on non-creator sessions)
     const tokenToTest = providedCreatorToken || session.creatorToken;
     const { isCreator, token } = await boardRoomService.verifyOrClaimCreator(roomCode, tokenToTest);
     session.isCreator = isCreator;
-    session.creatorToken = token;
+    session.creatorToken = isCreator ? token : null;
 
     if (!this.roomAdmins.has(roomCode)) {
       this.roomAdmins.set(roomCode, new Set());
@@ -379,6 +415,7 @@ export class BoardWebSocketManager {
         this.roomAdmins.delete(roomCode);
         this.roomPresenters.delete(roomCode);
         this.roomMessages.delete(roomCode);
+        this.roomKickedUsers.delete(roomCode);
         // Flush any pending elements to database
         this.flushPendingElements(roomCode);
       } else {
@@ -828,6 +865,15 @@ export class BoardWebSocketManager {
 
       case 'STOP_PRESENTING': {
         if (!roomCode) return;
+        const isAdmin = session.role === 'admin' || session.isCreator;
+        const isCurrentPresenter = this.roomPresenters.get(roomCode) === session.userId;
+        if (!isAdmin && !isCurrentPresenter) {
+          this.send(session.ws, {
+            type: 'ERROR',
+            message: 'Only a Room Admin or the active presenter can end presentation mode.',
+          });
+          return;
+        }
         this.roomPresenters.set(roomCode, null);
         this.broadcastToRoom(roomCode, {
           type: 'PRESENTATION_STATE',
@@ -878,6 +924,15 @@ export class BoardWebSocketManager {
 
       case 'VIEWPORT_SYNC': {
         if (!roomCode) return;
+        const isAdmin = session.role === 'admin' || session.isCreator;
+        const isCurrentPresenter = this.roomPresenters.get(roomCode) === session.userId;
+        if (!isAdmin && !isCurrentPresenter) {
+          this.send(session.ws, {
+            type: 'ERROR',
+            message: 'Only a Room Admin or active presenter can broadcast viewport sync.',
+          });
+          return;
+        }
         // Viewport sync from Admin/Presenter to participants
         this.broadcastToRoom(
           roomCode,
@@ -973,11 +1028,33 @@ export class BoardWebSocketManager {
           return;
         }
 
+        // Apply incremental change to canonical room elements and schedule DB persistence
+        let currentElements = this.pendingElements.get(roomCode);
+        if (!currentElements) {
+          const roomDoc = await boardRoomService.getRoom(roomCode);
+          currentElements = roomDoc?.elements || [];
+        }
+        const incoming = msg.element as BoardElement;
+        let nextElements: BoardElement[];
+        if (msg.action === 'delete') {
+          nextElements = currentElements.filter(el => el.id !== incoming.id);
+        } else {
+          const idx = currentElements.findIndex(el => el.id === incoming.id);
+          if (idx >= 0) {
+            nextElements = [...currentElements];
+            nextElements[idx] = incoming;
+          } else {
+            nextElements = [...currentElements, incoming];
+          }
+        }
+        this.pendingElements.set(roomCode, nextElements);
+        this.scheduleDebouncedSave(roomCode, nextElements);
+
         this.broadcastToRoom(
           roomCode,
           {
             type: 'ELEMENT_SYNC',
-            element: msg.element as BoardElement,
+            element: incoming,
             action: msg.action,
           },
           session.userId
@@ -1070,6 +1147,81 @@ export class BoardWebSocketManager {
   private send(ws: WebSocket, message: BoardSocketServerMessage) {
     if (ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify(message));
+    }
+  }
+
+  public syncElementsFromRest(roomCode: string, elements: BoardElement[]): void {
+    const timer = this.saveDebounceTimers.get(roomCode);
+    if (timer) {
+      clearTimeout(timer);
+      this.saveDebounceTimers.delete(roomCode);
+    }
+    this.pendingElements.set(roomCode, elements);
+    this.broadcastToRoom(roomCode, {
+      type: 'ELEMENTS_SYNC',
+      elements,
+    });
+  }
+
+  public syncClearFromRest(roomCode: string): void {
+    const timer = this.saveDebounceTimers.get(roomCode);
+    if (timer) {
+      clearTimeout(timer);
+      this.saveDebounceTimers.delete(roomCode);
+    }
+    this.pendingElements.set(roomCode, []);
+    this.broadcastToRoom(roomCode, {
+      type: 'BOARD_CLEARED',
+    });
+  }
+
+  public closeExpiredRooms(roomCodes: string[]): void {
+    for (const code of roomCodes) {
+      const timer = this.saveDebounceTimers.get(code);
+      if (timer) {
+        clearTimeout(timer);
+        this.saveDebounceTimers.delete(code);
+      }
+      this.pendingElements.delete(code);
+      const clients = this.roomClients.get(code);
+      if (clients) {
+        for (const client of Array.from(clients)) {
+          this.send(client.ws, { type: 'ROOM_EXPIRED' });
+          try {
+            client.ws.close(4010, 'Room expired');
+          } catch {
+            // ignore close error
+          }
+        }
+      }
+      this.roomClients.delete(code);
+      this.roomPermissions.delete(code);
+      this.roomAdmins.delete(code);
+      this.roomPresenters.delete(code);
+      this.roomMessages.delete(code);
+      this.roomKickedUsers.delete(code);
+    }
+  }
+
+  public async closeAll(): Promise<void> {
+    if (this.pingInterval) {
+      clearInterval(this.pingInterval);
+      this.pingInterval = null;
+    }
+    const flushPromises: Promise<void>[] = [];
+    for (const code of Array.from(this.pendingElements.keys())) {
+      flushPromises.push(this.flushPendingElements(code));
+    }
+    await Promise.allSettled(flushPromises);
+    if (this.wss) {
+      this.wss.clients.forEach(c => {
+        try {
+          c.terminate();
+        } catch {
+          // ignore terminate error
+        }
+      });
+      this.wss.close();
     }
   }
 

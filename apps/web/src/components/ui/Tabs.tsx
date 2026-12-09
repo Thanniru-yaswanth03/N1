@@ -37,7 +37,7 @@ export function TabsList({ className, children, ...props }: TabsListProps) {
     <div
       role="tablist"
       className={cn(
-        'inline-flex items-center gap-1 p-1 bg-n1-surface-raised border border-n1-border rounded-xl select-none',
+        'inline-flex flex-wrap max-w-full items-center gap-1 p-1 bg-n1-surface-raised border border-n1-border rounded-xl select-none',
         className
       )}
       {...props}

@@ -96,6 +96,7 @@ export class BlockedSourceService {
   async listBlocked(): Promise<IBlockedSource[]> {
     const docs = await BlockedSource.find({ isActive: true })
       .sort({ blockedAt: -1 })
+      .limit(500)
       .lean()
       .exec();
 

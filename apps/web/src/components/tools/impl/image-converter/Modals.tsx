@@ -6,7 +6,7 @@ import { Button } from '../../../ui/Button';
 import { Badge } from '../../../ui/Badge';
 import { formatBytes } from '../../../../lib/utils';
 import { buildAaeMetadataExportJson } from '../../../../lib/image-converter/aae-matcher';
-import { decodeImageFile } from '../../../../lib/image-converter/decoder';
+import { ImageWorkerPool } from '../../../../lib/image-converter/worker-pool';
 import {
   exportConversionReportFile,
   getConvertedBlobForItem,
@@ -40,6 +40,7 @@ export function BeforeAfterModal({
     if (!item) return;
     let cancelled = false;
     const urlsToRevoke: string[] = [];
+    const previewWorkerPool = new ImageWorkerPool(1);
 
     async function loadPreviews() {
       if (!item) return;
@@ -57,7 +58,7 @@ export function BeforeAfterModal({
           setAfterUrl(outUrl);
         }
 
-        // Load original image URL (decoding HEIC/TIFF cleanly for Chrome/Firefox preview if needed)
+        // Load original image URL (offloading non-native HEIC/TIFF decode to disposable Web Worker)
         const fmt = item.detection.detectedFormat;
         if (
           fmt === 'jpg' ||
@@ -73,38 +74,39 @@ export function BeforeAfterModal({
           urlsToRevoke.push(srcUrl);
           if (!cancelled) setBeforeUrl(srcUrl);
         } else {
-          const decoded = await decodeImageFile({
-            blob: item.file,
-            format: fmt,
+          const previewResult = await previewWorkerPool.runJob({
+            jobId: `preview_${item.id}_${Date.now()}`,
+            file: item.file,
+            sourceFormat: fmt,
+            lowMemoryMode: true,
             nativeHeicSupported,
+            settings: {
+              outputFormat: 'png',
+              quality: 90,
+              resizeMode: 'custom',
+              targetWidth: 1400,
+              targetHeight: 1400,
+              scalePercent: 100,
+              maintainAspectRatio: true,
+              fitMode: 'fit-within',
+              rotation: 0,
+              flipHorizontal: false,
+              flipVertical: false,
+              preserveTransparency: true,
+              backgroundColor: '#ffffff',
+              preserveOriginalFilename: true,
+              filenamePrefix: '',
+              filenameSuffix: '',
+              sequentialNaming: false,
+              sequentialStart: 1,
+              metadataMode: 'strip-all',
+              applyExperimentalAaeAdjustments: false,
+            },
           });
-          const canvas = document.createElement('canvas');
-          const maxPreview = 1400;
-          const scale = Math.min(1, maxPreview / Math.max(decoded.width, decoded.height));
-          canvas.width = Math.max(1, Math.round(decoded.width * scale));
-          canvas.height = Math.max(1, Math.round(decoded.height * scale));
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            if (decoded.bitmap) {
-              ctx.drawImage(decoded.bitmap, 0, 0, canvas.width, canvas.height);
-              decoded.bitmap.close();
-            } else if (decoded.imageData) {
-              const tmp = document.createElement('canvas');
-              tmp.width = decoded.width;
-              tmp.height = decoded.height;
-              tmp.getContext('2d')?.putImageData(decoded.imageData, 0, 0);
-              ctx.drawImage(tmp, 0, 0, canvas.width, canvas.height);
-              tmp.width = 0;
-              tmp.height = 0;
-            }
-            const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/png'));
-            canvas.width = 0;
-            canvas.height = 0;
-            if (blob && !cancelled) {
-              const srcUrl = URL.createObjectURL(blob);
-              urlsToRevoke.push(srcUrl);
-              setBeforeUrl(srcUrl);
-            }
+          if (previewResult.blob && !cancelled) {
+            const srcUrl = URL.createObjectURL(previewResult.blob);
+            urlsToRevoke.push(srcUrl);
+            setBeforeUrl(srcUrl);
           }
         }
       } catch (err) {
@@ -114,6 +116,7 @@ export function BeforeAfterModal({
           );
         }
       } finally {
+        previewWorkerPool.dispose();
         if (!cancelled) setLoading(false);
       }
     }
@@ -122,6 +125,7 @@ export function BeforeAfterModal({
 
     return () => {
       cancelled = true;
+      previewWorkerPool.dispose();
       for (const u of urlsToRevoke) {
         URL.revokeObjectURL(u);
       }

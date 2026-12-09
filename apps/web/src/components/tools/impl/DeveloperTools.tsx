@@ -1,8 +1,17 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Button } from '../../ui/Button';
 import { Badge } from '../../ui/Badge';
+import {
+  DEFAULT_REGEX_TIMEOUT_MS,
+  RegexMatchItem,
+  runRegexWithWorker,
+} from '../../../lib/regex-runner';
+import {
+  CRON_TIMEZONE_OPTIONS,
+  evaluateCronExpression,
+} from '../../../lib/cron-helper';
 
 // ── MD5 Pure Client-Side Implementation ──────────────────────────────────────
 function md5(string: string): string {
@@ -190,7 +199,7 @@ export function JsonFormatterTool() {
     <div className="space-y-4">
       {/* Controls Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)]">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <span className="text-xs font-medium text-[var(--color-text-secondary)]">Indentation:</span>
           {[2, 4].map(n => (
             <button
@@ -210,7 +219,7 @@ export function JsonFormatterTool() {
           </Button>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {input.trim() && (
             <Badge variant={isValid ? 'success' : 'error'}>
               {isValid ? 'Valid JSON' : 'Syntax Error'}
@@ -737,60 +746,81 @@ export function JwtDecoderTool() {
 // ── 6. Regex Tester & Matcher ───────────────────────────────────────────────
 export function RegexTesterTool() {
   const [pattern, setPattern] = useState('[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+');
-  const [flags, setFlags] = useState({ g: true, i: true, m: false, s: false });
+  const [flags, setFlags] = useState({ g: true, i: true, m: false, s: false, u: false, y: false });
   const [testString, setTestString] = useState(
     'Contact support at support@n1.io or security@company.org. You can also reach hello@example.com for inquiries.'
   );
+  const [matches, setMatches] = useState<RegexMatchItem[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [truncated, setTruncated] = useState<boolean>(false);
+  const [isEvaluating, setIsEvaluating] = useState<boolean>(false);
+  const [elapsedMs, setElapsedMs] = useState<number>(0);
+  const cancelRunRef = useRef<(() => void) | null>(null);
 
   const activeFlags = Object.entries(flags)
     .filter(([_, v]) => v)
     .map(([k]) => k)
     .join('');
 
-  const { matches, error } = useMemo(() => {
-    if (!pattern) return { matches: [], error: null };
-    try {
-      const reg = new RegExp(pattern, activeFlags);
-      const mList: Array<{ match: string; index: number; groups: Record<string, string> | undefined }> = [];
-      if (flags.g) {
-        let match;
-        while ((match = reg.exec(testString)) !== null) {
-          mList.push({ match: match[0], index: match.index, groups: match.groups });
-          if (!reg.global) break;
-        }
-      } else {
-        const match = reg.exec(testString);
-        if (match) mList.push({ match: match[0], index: match.index, groups: match.groups });
-      }
-      return { matches: mList, error: null };
-    } catch (err: unknown) {
-      return { matches: [], error: (err as Error).message };
+  useEffect(() => {
+    cancelRunRef.current?.();
+    if (!pattern) {
+      setMatches([]);
+      setError(null);
+      setTruncated(false);
+      setIsEvaluating(false);
+      setElapsedMs(0);
+      return;
     }
-  }, [pattern, activeFlags, testString, flags.g]);
+
+    let cancelled = false;
+    setIsEvaluating(true);
+
+    const { promise, cancel } = runRegexWithWorker(pattern, activeFlags, testString, {
+      timeoutMs: DEFAULT_REGEX_TIMEOUT_MS,
+      maxMatches: 1000,
+    });
+    cancelRunRef.current = cancel;
+
+    promise.then(res => {
+      if (cancelled) return;
+      setMatches(res.matches);
+      setError(res.error);
+      setTruncated(Boolean(res.truncated));
+      setElapsedMs(res.elapsedMs);
+      setIsEvaluating(false);
+    });
+
+    return () => {
+      cancelled = true;
+      cancel();
+    };
+  }, [pattern, activeFlags, testString]);
 
   return (
     <div className="space-y-6">
       {/* Pattern & Flags */}
       <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4">
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-2">
+          <label htmlFor="regex-pattern-input" className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-2">
             Regular Expression Pattern
           </label>
           <div className="flex items-center rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] overflow-hidden font-mono text-sm">
             <span className="px-3 text-[var(--color-text-muted)]">/</span>
             <input
+              id="regex-pattern-input"
               type="text"
               value={pattern}
               onChange={e => setPattern(e.target.value)}
-              className="flex-1 py-2 bg-transparent text-purple-300 focus:outline-none"
+              className="flex-1 min-w-0 py-2 bg-transparent text-purple-300 focus:outline-none"
               placeholder="Enter regex pattern..."
             />
-            <span className="px-3 text-[var(--color-text-muted)]">/{activeFlags}</span>
+            <span className="px-3 text-[var(--color-text-muted)] shrink-0">/{activeFlags}</span>
           </div>
         </div>
 
         {/* Flags Checkboxes */}
-        <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-[var(--color-text-secondary)]">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs font-mono text-[var(--color-text-secondary)]">
           <label className="flex items-center gap-1.5 cursor-pointer">
             <input
               type="checkbox"
@@ -827,12 +857,43 @@ export function RegexTesterTool() {
             />
             <span>dotAll (s)</span>
           </label>
+          <label className="flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={flags.u}
+              onChange={e => setFlags(f => ({ ...f, u: e.target.checked }))}
+              className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
+            />
+            <span>unicode (u)</span>
+          </label>
+          <label className="flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={flags.y}
+              onChange={e => setFlags(f => ({ ...f, y: e.target.checked }))}
+              className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
+            />
+            <span>sticky (y)</span>
+          </label>
+          {isEvaluating && (
+            <button
+              type="button"
+              onClick={() => {
+                cancelRunRef.current?.();
+                setIsEvaluating(false);
+                setError('Regex evaluation cancelled by user.');
+              }}
+              className="px-2.5 py-1 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25"
+            >
+              Cancel Execution
+            </button>
+          )}
         </div>
       </div>
 
       {error ? (
-        <div className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 text-xs font-mono">
-          Regex Syntax Error: {error}
+        <div role="alert" className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 text-xs font-mono">
+          Regex Error: {error}
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -841,6 +902,7 @@ export function RegexTesterTool() {
               TEST STRING
             </div>
             <textarea
+              aria-label="Regex test string"
               value={testString}
               onChange={e => setTestString(e.target.value)}
               className="w-full h-64 p-4 bg-transparent text-sm font-mono text-[var(--color-text-primary)] resize-none focus:outline-none"
@@ -850,23 +912,31 @@ export function RegexTesterTool() {
           </div>
 
           <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-            <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] flex items-center justify-between text-xs font-semibold text-[var(--color-text-secondary)]">
-              <span>MATCHES FOUND</span>
-              <Badge variant="primary">{matches.length} matches</Badge>
+            <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] flex items-center justify-between gap-2 flex-wrap text-xs font-semibold text-[var(--color-text-secondary)]">
+              <span>
+                MATCHES FOUND {elapsedMs > 0 ? `(${elapsedMs}ms)` : ''}
+              </span>
+              <div className="flex items-center gap-2">
+                {truncated && <Badge variant="error">Capped at 1,000 matches</Badge>}
+                <Badge variant="primary">{matches.length} matches</Badge>
+              </div>
             </div>
             <div className="p-4 space-y-2 h-64 overflow-y-auto font-mono text-xs">
               {matches.length === 0 ? (
                 <div className="text-[var(--color-text-muted)] text-center py-12">No matches found.</div>
               ) : (
                 matches.map((m, idx) => (
-                  <div key={idx} className="p-2.5 rounded-lg bg-[var(--color-surface-raised)] flex items-center justify-between">
-                    <div>
+                  <div key={idx} className="p-2.5 rounded-lg bg-[var(--color-surface-raised)] flex items-center justify-between gap-2">
+                    <div className="min-w-0 truncate">
                       <span className="text-[11px] text-[var(--color-text-muted)] mr-2">#{idx + 1} at index {m.index}:</span>
-                      <span className="text-emerald-400 font-semibold">{m.match}</span>
+                      <span className="text-emerald-400 font-semibold">
+                        {m.match === '' ? '(zero-width match)' : m.match}
+                      </span>
                     </div>
                     <button
+                      type="button"
                       onClick={() => navigator.clipboard.writeText(m.match)}
-                      className="text-[11px] text-[var(--color-text-secondary)] hover:text-white px-2 py-0.5 rounded bg-[var(--color-surface)]"
+                      className="text-[11px] text-[var(--color-text-secondary)] hover:text-white px-2 py-0.5 rounded bg-[var(--color-surface)] shrink-0"
                     >
                       Copy
                     </button>
@@ -962,11 +1032,16 @@ export function HashGeneratorTool() {
 
 // ── 8. Timestamp Converter ──────────────────────────────────────────────────
 export function TimestampConverterTool() {
-  const [nowSec, setNowSec] = useState(Math.floor(Date.now() / 1000));
-  const [epochInput, setEpochInput] = useState(String(Math.floor(Date.now() / 1000)));
-  const [dateInput, setDateInput] = useState(new Date().toISOString().slice(0, 16));
+  const [nowSec, setNowSec] = useState<number | null>(null);
+  const [epochInput, setEpochInput] = useState('');
+  const [dateInput, setDateInput] = useState('');
 
   useEffect(() => {
+    const now = Date.now();
+    const initialSec = Math.floor(now / 1000);
+    setNowSec(initialSec);
+    setEpochInput((prev) => prev || String(initialSec));
+    setDateInput((prev) => prev || new Date(now).toISOString().slice(0, 16));
     const timer = setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), 1000);
     return () => clearInterval(timer);
   }, []);
@@ -998,14 +1073,16 @@ export function TimestampConverterTool() {
             Current Unix Epoch Timestamp
           </span>
           <div className="text-3xl sm:text-4xl font-mono font-bold text-white tracking-tight">
-            {nowSec}
+            {nowSec ?? '—'}
           </div>
         </div>
         <Button
           variant="primary"
           size="sm"
           onClick={() => {
-            navigator.clipboard.writeText(String(nowSec));
+            if (nowSec !== null) {
+              navigator.clipboard.writeText(String(nowSec));
+            }
           }}
         >
           Copy Current Epoch
@@ -1151,30 +1228,28 @@ export function SqlFormatterTool() {
 // ── 10. Cron Parser & Explainer ─────────────────────────────────────────────
 export function CronParserTool() {
   const [cron, setCron] = useState('*/15 9-17 * * 1-5');
+  const [timezone, setTimezone] = useState<string>('UTC');
+  const [runCount, setRunCount] = useState<number>(5);
+  const [mounted, setMounted] = useState(false);
 
-  const { description, nextRuns, error } = useMemo(() => {
-    const parts = cron.trim().split(/\s+/);
-    if (parts.length !== 5) {
-      return { description: '', nextRuns: [], error: 'Cron expression must have exactly 5 parts (min hour day-of-month month day-of-week).' };
-    }
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-    // Simplified humanizer
-    const [min, hour, dom, mon, dow] = parts;
-    const desc = `Runs at minute ${min}, hour ${hour}, on day-of-month ${dom}, month ${mon}, and day-of-week ${dow}.`;
-
-    // Calculate approximate next 5 runs
-    const runs: string[] = [];
-    const now = new Date();
-    for (let i = 1; i <= 5; i++) {
-      const future = new Date(now.getTime() + i * 15 * 60 * 1000);
-      runs.push(future.toUTCString());
-    }
-
-    return { description: desc, nextRuns: runs, error: null };
-  }, [cron]);
+  const evaluation = useMemo(
+    () =>
+      mounted
+        ? evaluateCronExpression(cron, {
+            timezone,
+            count: runCount,
+          })
+        : null,
+    [cron, timezone, runCount, mounted]
+  );
 
   const presets = [
     { label: 'Every 15 mins', val: '*/15 * * * *' },
+    { label: 'Every 30s (6-field)', val: '*/30 * * * * *' },
     { label: 'Every hour', val: '0 * * * *' },
     { label: 'Daily at midnight', val: '0 0 * * *' },
     { label: 'Weekdays at 9am', val: '0 9 * * 1-5' },
@@ -1184,21 +1259,64 @@ export function CronParserTool() {
   return (
     <div className="space-y-6">
       <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4">
-        <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
-          5-Field Cron Expression (Minute Hour Day Month Weekday)
-        </label>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <label htmlFor="cron-expression-input" className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+            Cron Expression (5-Field Standard or 6-Field with Leading Seconds)
+          </label>
+          <span className="text-[11px] font-mono text-[var(--color-text-muted)]">
+            Supports * , - / ranges · Extended ?, L, W, # rejected
+          </span>
+        </div>
         <input
+          id="cron-expression-input"
           type="text"
           value={cron}
           onChange={e => setCron(e.target.value)}
           className="w-full p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-purple-300 focus:outline-none focus:border-purple-500"
         />
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label htmlFor="cron-tz-select" className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1">
+              Evaluation Timezone
+            </label>
+            <select
+              id="cron-tz-select"
+              value={timezone}
+              onChange={e => setTimezone(e.target.value)}
+              className="w-full p-2.5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-xs font-mono text-[var(--color-text-primary)]"
+            >
+              {CRON_TIMEZONE_OPTIONS.map(tz => (
+                <option key={tz.id} value={tz.id}>
+                  {tz.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="cron-count-select" className="block text-xs font-medium text-[var(--color-text-secondary)] mb-1">
+              Upcoming Executions
+            </label>
+            <select
+              id="cron-count-select"
+              value={runCount}
+              onChange={e => setRunCount(Number(e.target.value))}
+              className="w-full p-2.5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-xs font-mono text-[var(--color-text-primary)]"
+            >
+              <option value={5}>Next 5 runs</option>
+              <option value={10}>Next 10 runs</option>
+              <option value={20}>Next 20 runs</option>
+            </select>
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2 pt-2">
-          <span className="text-xs text-[var(--color-text-muted)] mr-2">Presets:</span>
+          <span className="text-xs text-[var(--color-text-muted)] mr-1">Presets:</span>
           {presets.map(p => (
             <button
               key={p.val}
+              type="button"
               onClick={() => setCron(p.val)}
               className="px-2.5 py-1 text-xs rounded-md bg-[var(--color-surface-raised)] hover:bg-purple-500/20 hover:text-purple-300 border border-[var(--color-border-subtle)] transition-colors text-[var(--color-text-secondary)]"
             >
@@ -1208,29 +1326,39 @@ export function CronParserTool() {
         </div>
       </div>
 
-      {error ? (
-        <div className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 text-xs font-mono">
-          {error}
+      {!evaluation ? (
+        <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-xs font-mono text-[var(--color-text-muted)]">
+          Calculating upcoming executions...
+        </div>
+      ) : evaluation.error ? (
+        <div role="alert" className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 text-xs font-mono">
+          {evaluation.error}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-3">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
-              Plain English Schedule
+              Plain English Schedule ({evaluation.fieldCount}-Field)
             </h4>
             <p className="text-sm font-medium text-emerald-400 font-mono leading-relaxed">
-              {description}
+              {evaluation.description}
+            </p>
+            <p className="text-[11px] font-mono text-[var(--color-text-muted)]">
+              Active Zone: {evaluation.timezoneUsed}
             </p>
           </div>
 
           <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-3">
             <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
-              Next 5 Upcoming Execution Times (UTC)
+              Next {evaluation.nextRuns.length} Real Executions ({evaluation.timezoneUsed} &amp; UTC)
             </h4>
-            <div className="space-y-1.5 font-mono text-xs text-purple-300">
-              {nextRuns.map((r, idx) => (
-                <div key={idx} className="p-2 rounded bg-[var(--color-surface-raised)]">
-                  {r}
+            <div className="space-y-1.5 font-mono text-xs text-purple-300 max-h-72 overflow-y-auto">
+              {evaluation.nextRuns.map((r, idx) => (
+                <div key={idx} className="p-2 rounded bg-[var(--color-surface-raised)] flex flex-col gap-0.5">
+                  <span className="text-emerald-300">{r.formattedInZone}</span>
+                  <span className="text-[10px] text-[var(--color-text-muted)]">
+                    UTC: {r.isoUtc} · Local: {r.formattedLocal}
+                  </span>
                 </div>
               ))}
             </div>

@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { Button } from '../../ui/Button';
+import { renderSafeMarkdown } from '../../../lib/markdown-safe';
 
 // ── 1. Word Counter ─────────────────────────────────────────────────────────
 export function WordCounterTool() {
@@ -598,6 +599,8 @@ export function MarkdownFormatterTool() {
     '# N1 Privacy Platform\n\n> Zero cost, privacy-first temporary text and file sharing.\n\n## Core Features\n\n- **Client-Side Encryption**\n- *Ephemeral Drops*\n- Reusable ToolCard & ToolLayout components\n\n```json\n{\n  "status": "ready",\n  "tools": 31\n}\n```\n'
   );
 
+  const safeHtml = useMemo(() => renderSafeMarkdown(md), [md]);
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
@@ -607,27 +610,17 @@ export function MarkdownFormatterTool() {
         <textarea
           value={md}
           onChange={e => setMd(e.target.value)}
+          aria-label="Markdown source input"
           className="w-full h-96 p-4 bg-transparent text-xs font-mono text-[var(--color-text-primary)] resize-none focus:outline-none"
         />
       </div>
 
       <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
         <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-purple-400">
-          RENDERED HTML PREVIEW
+          SANITIZED HTML PREVIEW
         </div>
-        <div className="w-full h-96 p-6 overflow-auto text-sm text-[var(--color-text-primary)] space-y-3 prose prose-invert">
-          <div dangerouslySetInnerHTML={{
-            __html: md
-              .replace(/^# (.*$)/gim, '<h1 class="text-2xl font-bold text-white mb-2">$1</h1>')
-              .replace(/^## (.*$)/gim, '<h2 class="text-xl font-semibold text-purple-300 mt-4 mb-2">$1</h2>')
-              .replace(/^### (.*$)/gim, '<h3 class="text-lg font-medium text-white mb-2">$1</h3>')
-              .replace(/^> (.*$)/gim, '<blockquote class="border-l-4 border-purple-500 pl-3 italic text-[var(--color-text-secondary)]">$1</blockquote>')
-              .replace(/\*\*(.*?)\*\*/gim, '<strong class="font-bold text-white">$1</strong>')
-              .replace(/\*(.*?)\*/gim, '<em class="italic">$1</em>')
-              .replace(/^- (.*$)/gim, '<li class="ml-4 list-disc text-xs text-[var(--color-text-secondary)]">$1</li>')
-              .replace(/```([\s\S]*?)```/gim, '<pre class="p-3 rounded-lg bg-[var(--color-surface-raised)] font-mono text-xs text-purple-300 overflow-auto">$1</pre>')
-              .replace(/\n$/gim, '<br />')
-          }} />
+        <div className="w-full h-96 p-6 overflow-auto text-sm text-[var(--color-text-primary)] space-y-3 prose prose-invert max-w-none [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-purple-300 [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-medium [&_blockquote]:border-l-4 [&_blockquote]:border-purple-500 [&_blockquote]:pl-3 [&_blockquote]:italic [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:bg-[var(--color-surface-raised)] [&_pre]:font-mono [&_pre]:text-xs [&_pre]:overflow-auto [&_ul]:list-disc [&_ul]:ml-5 [&_ol]:list-decimal [&_ol]:ml-5 [&_a]:text-cyan-400 [&_a]:underline">
+          <div dangerouslySetInnerHTML={{ __html: safeHtml }} />
         </div>
       </div>
     </div>

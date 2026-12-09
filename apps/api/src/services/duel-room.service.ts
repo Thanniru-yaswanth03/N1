@@ -10,7 +10,7 @@ import {
 import { IDuelRoomDocument } from '../models/duel-room.model.js';
 import { DuelRoomRepository, IDuelRoomRepository } from '../repositories/duel-room.repository.js';
 import { sampleDuelQuestions } from './duel-question-bank.js';
-import { generateDropCode } from '../security/tokens.js';
+import { generateDropCode, hashToken } from '../security/tokens.js';
 
 export interface CreateDuelParams {
   category: DuelCategory;
@@ -23,7 +23,22 @@ export class DuelRoomService {
   constructor(private readonly roomRepo: IDuelRoomRepository = new DuelRoomRepository()) {}
 
   /**
-   * Creates a new multiplayer duel room.
+   * Verifies a candidate duel player token against a stored SHA-256 hash using timingSafeEqual.
+   */
+  public verifyPlayerToken(
+    candidateToken: string | null | undefined,
+    storedTokenHash: string | null | undefined
+  ): boolean {
+    if (!candidateToken || !storedTokenHash) return false;
+    const candidateHash = hashToken(candidateToken);
+    const bufA = Buffer.from(candidateHash, 'utf8');
+    const bufB = Buffer.from(storedTokenHash, 'utf8');
+    if (bufA.length !== bufB.length) return false;
+    return crypto.timingSafeEqual(bufA, bufB);
+  }
+
+  /**
+   * Creates a new multiplayer duel room with strictly separated public IDs and private auth credentials.
    */
   async createRoom(params: CreateDuelParams): Promise<{ room: IDuelRoomDocument; hostToken: string }> {
     let code = generateDropCode();
@@ -36,9 +51,12 @@ export class DuelRoomService {
       code = generateDropCode();
     }
 
-    const hostToken = crypto.randomUUID();
+    const hostPublicId = `host_${crypto.randomBytes(8).toString('hex')}`;
+    const hostToken = `dt_${crypto.randomBytes(24).toString('hex')}`;
+    const hostTokenHash = hashToken(hostToken);
+
     const hostPlayer: DuelPlayer = {
-      id: hostToken,
+      id: hostPublicId,
       name: (params.hostName || 'Challenger').trim().slice(0, 24) || 'Challenger',
       color: '#6366f1', // Indigo
       isHost: true,
@@ -62,6 +80,8 @@ export class DuelRoomService {
       status: 'WAITING_FOR_OPPONENT',
       host: hostPlayer,
       opponent: null,
+      hostTokenHash,
+      opponentTokenHash: null,
       questions,
       matchDurationSeconds: 60,
       createdAt: now,
@@ -73,10 +93,17 @@ export class DuelRoomService {
   }
 
   /**
-   * Retrieves a room by short code.
+   * Retrieves a room by short code (excluding stored token hashes).
    */
   async getRoom(code: string): Promise<IDuelRoomDocument | null> {
     return this.roomRepo.findByCode(code);
+  }
+
+  /**
+   * Retrieves a room with stored SHA-256 auth hashes for server-side WebSocket verification only.
+   */
+  async getRoomWithSecrets(code: string): Promise<IDuelRoomDocument | null> {
+    return this.roomRepo.findByCodeWithSecrets(code);
   }
 
   /**
@@ -94,7 +121,7 @@ export class DuelRoomService {
   }
 
   /**
-   * Formats a room summary for lobby listing and public views.
+   * Formats a room summary for lobby listing and public views (no credentials).
    */
   toRoomSummary(room: IDuelRoomDocument): DuelRoomSummary {
     return {
@@ -111,7 +138,7 @@ export class DuelRoomService {
   }
 
   /**
-   * Joins an opponent to a waiting room.
+   * Atomically joins an opponent to a waiting room and mints a private bearer credential.
    */
   async joinRoom(
     code: string,
@@ -130,9 +157,12 @@ export class DuelRoomService {
       throw new Error('Room match is already in progress or completed');
     }
 
-    const token = crypto.randomUUID();
+    const oppPublicId = `opp_${crypto.randomBytes(8).toString('hex')}`;
+    const token = `dt_${crypto.randomBytes(24).toString('hex')}`;
+    const opponentTokenHash = hashToken(token);
+
     const opponent: DuelPlayer = {
-      id: token,
+      id: oppPublicId,
       name: (playerName || 'Rival').trim().slice(0, 24) || 'Rival',
       color: '#ec4899', // Pink
       isHost: false,
@@ -143,18 +173,16 @@ export class DuelRoomService {
       connected: true,
     };
 
-    const updated = await this.roomRepo.setOpponent(code, opponent);
+    const updated = await this.roomRepo.setOpponent(code, opponent, opponentTokenHash);
     if (!updated) {
-      throw new Error('Failed to join room');
+      throw new Error('Room match is already in progress or completed');
     }
 
     return { room: updated, opponent, token };
   }
 
   /**
-   * Authoritative answer validation and scoring.
-   * Base points: 100 per correct answer.
-   * Speed bonus: Up to 50 points based on remaining seconds (e.g. 50 * remaining / 60).
+   * Authoritative answer validation and scoring scaled to room.matchDurationSeconds.
    */
   async evaluateAnswer(
     room: IDuelRoomDocument,
@@ -186,16 +214,18 @@ export class DuelRoomService {
       throw new Error('Invalid question index');
     }
 
+    const duration = Math.max(1, room.matchDurationSeconds || 60);
+    const boundedRemaining = Math.max(0, Math.min(duration, secondsRemaining));
     const isCorrect = question.correctOption === selectedOption;
     let scoreEarned = 0;
 
     if (isCorrect) {
       const basePoints = 100;
-      const speedBonus = Math.max(0, Math.floor((secondsRemaining / 60) * 50));
+      const speedBonus = Math.max(0, Math.floor((boundedRemaining / duration) * 50));
       scoreEarned = basePoints + speedBonus;
     }
 
-    const timeSpent = Math.max(1, 60 - secondsRemaining);
+    const timeSpent = Math.max(1, duration - boundedRemaining);
     const answerRecord = {
       questionId: question.id,
       selectedOption,
@@ -229,9 +259,9 @@ export class DuelRoomService {
   }
 
   /**
-   * Compiles comprehensive match results with head-to-head breakdown and explanation review.
+   * Compiles comprehensive match results with optional authoritative forfeit winner override.
    */
-  compileMatchResults(room: IDuelRoomDocument): DuelMatchResults {
+  compileMatchResults(room: IDuelRoomDocument, forfeitWinnerId?: string | null): DuelMatchResults {
     const host = room.host;
     const opponent = room.opponent || {
       id: 'none',
@@ -251,7 +281,10 @@ export class DuelRoomService {
     let winnerId: string | null = null;
     let isDraw = false;
 
-    if (host.score > opponent.score) {
+    if (forfeitWinnerId && (forfeitWinnerId === host.id || forfeitWinnerId === opponent.id)) {
+      winnerId = forfeitWinnerId;
+      isDraw = false;
+    } else if (host.score > opponent.score) {
       winnerId = host.id;
     } else if (opponent.score > host.score) {
       winnerId = opponent.id;

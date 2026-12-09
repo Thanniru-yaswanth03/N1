@@ -358,7 +358,7 @@ describe('N1 Universal Batch Image Converter — Core Engine Suite', () => {
       );
       expect(displayed.data[3]).toBe(255);
       expect(displayed.data[0]).toBeGreaterThan(0);
-    });
+    }, 15000);
 
     it('decodes TIFF bytes via utif2 and preserves pixel geometry', () => {
       const rgba = new Uint8Array([

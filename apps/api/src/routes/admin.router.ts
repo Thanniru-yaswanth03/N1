@@ -1,4 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import { Types } from 'mongoose';
 import {
   adminLoginSchema,
   updateAbuseReportSchema,
@@ -309,10 +310,10 @@ adminRouter.patch(
       }
 
       const reportId = req.params.id;
-      if (!reportId) {
+      if (!reportId || !Types.ObjectId.isValid(reportId)) {
         res.status(400).json({
           success: false,
-          error: { code: 'INVALID_ID', message: 'Report ID is required' },
+          error: { code: 'INVALID_ID', message: 'Valid Report ID is required' },
           timestamp: new Date().toISOString(),
         });
         return;

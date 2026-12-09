@@ -4,7 +4,12 @@ import { ZipArchive } from 'archiver';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { MAX_FILE_SIZE_BYTES, MAX_FILES_PER_DROP, ApiErrorResponse } from '@n1/shared';
+import {
+  MAX_FILE_SIZE_BYTES,
+  MAX_TOTAL_DROP_SIZE_BYTES,
+  MAX_FILES_PER_DROP,
+  ApiErrorResponse,
+} from '@n1/shared';
 import { createAbuseReportSchema } from '@n1/validation';
 import {
   uploadRateLimiter,
@@ -50,6 +55,28 @@ const upload = multer({
  */
 function handleUpload(req: Request, res: Response, next: NextFunction): void {
   if (req.is('multipart/form-data')) {
+    // Reject requests whose declared Content-Length exceeds aggregate drop limit + multipart boundary margin
+    const contentLengthHeader = req.headers['content-length'];
+    if (contentLengthHeader) {
+      const declaredBytes = Number(contentLengthHeader);
+      const multipartOverheadAllowance = 4 * 1024 * 1024;
+      if (
+        Number.isFinite(declaredBytes) &&
+        declaredBytes > MAX_TOTAL_DROP_SIZE_BYTES + multipartOverheadAllowance
+      ) {
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          error: {
+            code: 'TOTAL_SIZE_EXCEEDED',
+            message: 'Total upload payload exceeds the 200 MB maximum drop limit.',
+          },
+          timestamp: new Date().toISOString(),
+        };
+        res.status(413).json(errorResponse);
+        return;
+      }
+    }
+
     // Clean up staging files if client terminates connection prematurely
     req.on('close', () => {
       if (!res.writableEnded) {
@@ -61,9 +88,8 @@ function handleUpload(req: Request, res: Response, next: NextFunction): void {
     });
 
     upload.any()(req, res, err => {
+      const files = (req.files as Express.Multer.File[]) || [];
       if (err) {
-        // Clean up any files that were already written to disk
-        const files = (req.files as Express.Multer.File[]) || [];
         if (files.length > 0) {
           storageService.cleanupFiles(files.map(f => f.path)).catch(() => {});
         }
@@ -106,6 +132,25 @@ function handleUpload(req: Request, res: Response, next: NextFunction): void {
         next(err);
         return;
       }
+
+      // Immediately enforce aggregate drop size before downstream processing
+      const totalUploadedBytes = files.reduce((acc, f) => acc + f.size, 0);
+      if (totalUploadedBytes > MAX_TOTAL_DROP_SIZE_BYTES) {
+        if (files.length > 0) {
+          storageService.cleanupFiles(files.map(f => f.path)).catch(() => {});
+        }
+        const errorResponse: ApiErrorResponse = {
+          success: false,
+          error: {
+            code: 'TOTAL_SIZE_EXCEEDED',
+            message: 'Total files size exceeds the 200 MB aggregate drop limit.',
+          },
+          timestamp: new Date().toISOString(),
+        };
+        res.status(413).json(errorResponse);
+        return;
+      }
+
       next();
     });
   } else {
@@ -257,6 +302,12 @@ dropRouter.get(
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
 
+      if (drop.burnAfterReading) {
+        res.once('finish', () => {
+          dropService.finalizeBurnedDrop(drop._id.toString()).catch(() => {});
+        });
+      }
+
       const fileStream = fs.createReadStream(absolutePath);
       fileStream.on('error', (err: Error) => next(err));
       fileStream.pipe(res);
@@ -266,12 +317,6 @@ dropRouter.get(
           fileStream.destroy();
         }
       });
-
-      if (drop.burnAfterReading) {
-        res.on('finish', () => {
-          storageService.deleteFile(fileDoc.filePath).catch(() => {});
-        });
-      }
     } catch (err: unknown) {
       handleServiceError(err, res, next);
     }
@@ -294,6 +339,12 @@ async function handleZipDownload(req: Request, res: Response, next: NextFunction
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
 
+    if (drop.burnAfterReading) {
+      res.once('finish', () => {
+        dropService.finalizeBurnedDrop(drop._id.toString()).catch(() => {});
+      });
+    }
+
     const archive = new ZipArchive({ zlib: { level: 6 } });
     archive.on('error', (err: Error) => next(err));
     archive.pipe(res);
@@ -305,19 +356,22 @@ async function handleZipDownload(req: Request, res: Response, next: NextFunction
       }
     });
 
+    const usedEntryNames = new Set<string>();
     for (const f of files) {
-      // Prevent Zip Slip by ensuring file name is fully sanitized without traversal sequences
-      const safeEntryName = sanitizeFilename(f.fileDoc.originalName);
-      archive.file(f.absolutePath, { name: safeEntryName });
+      // Prevent Zip Slip and colliding entry names
+      const baseSafe = sanitizeFilename(f.fileDoc.originalName);
+      let candidate = baseSafe;
+      let suffix = 1;
+      while (usedEntryNames.has(candidate.toLowerCase())) {
+        const ext = path.extname(baseSafe);
+        const stem = ext ? baseSafe.slice(0, -ext.length) : baseSafe;
+        candidate = `${stem} (${suffix++})${ext}`;
+      }
+      usedEntryNames.add(candidate.toLowerCase());
+      archive.file(f.absolutePath, { name: candidate });
     }
 
     await archive.finalize();
-
-    if (drop.burnAfterReading) {
-      res.on('finish', () => {
-        storageService.cleanupFiles(files.map(f => f.fileDoc.filePath)).catch(() => {});
-      });
-    }
   } catch (err: unknown) {
     handleServiceError(err, res, next);
   }
@@ -433,10 +487,10 @@ dropRouter.post(
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const code = req.params['code']?.toUpperCase().trim();
-      if (!code) {
+      if (!code || !/^[A-Z0-9]{6}$/.test(code)) {
         res.status(400).json({
           success: false,
-          error: { code: 'INVALID_CODE', message: 'Drop code is required' },
+          error: { code: 'INVALID_CODE', message: 'Valid 6-character Drop code is required' },
           timestamp: new Date().toISOString(),
         });
         return;

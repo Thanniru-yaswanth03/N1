@@ -105,10 +105,10 @@ export function ToolLayout({ tool, actions, children }: ToolLayoutProps) {
         </div>
       </div>
 
-      {/* ── Main Tool Workspace ── */}
-      <main className="mb-14">
+      {/* ── Main Tool Workspace (outer RootLayout provides single <main> landmark) ── */}
+      <section aria-label="Tool workspace" className="mb-14">
         {children}
-      </main>
+      </section>
 
       {/* ── Privacy Reassurance Footer ── */}
       <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)]/60 p-4 sm:p-5 mb-12 flex flex-col sm:flex-row items-center gap-4 text-xs text-[var(--color-text-secondary)]">

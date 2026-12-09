@@ -2,6 +2,26 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase01] — 2026-12-09 (Branch: `n1-v2`)
+### Security
+- **SEC-01 (Quably Duel Token Separation & Hijack Defense):** Separated public `playerId`/`opponentId` from bearer `sessionToken`, excluded secrets from public REST/WS snapshots and logs, validated reconnects and host/opponent actions server-side, and serialized `SUBMIT_ANSWER` per room.
+- **SEC-02 (Markdown XSS Remediation):** Replaced regex HTML injection in `MarkdownFormatterTool` with `marked` + `DOMPurify` strict sanitization (`apps/web/src/lib/markdown-safe.ts`).
+- **SEC-03 (Study Board Authorization):** Enforced creator-token / participant editing checks on `PUT /api/board/rooms/:code/elements`, `POST /api/board/rooms/:code/clear`, and WebSocket `STOP_PRESENTING`/`VIEWPORT_SYNC`, synchronizing REST mutations to connected WS peers.
+- **SEC-04 (Production Environment Fail-Fast):** Removed hardcoded insecure secret fallbacks in `NODE_ENV=production` (`apps/api/src/config/env.ts`) and updated `.env.example`.
+- **SEC-05 (Protected Metrics):** Required `requireAdminAuth` on `/health/metrics` while preserving public `GET /health` liveness probes.
+- **SEC-06 & SEC-07–09 (Uploads, Proxy Trust, Admin ReDoS & CORS):** Closed `< 4`-byte `.txt` signature/control/UTF-8 bypass in `magic-bytes.ts`, enabled Express `trust proxy`, escaped `$regex` filters in `listDrops`, validated ObjectIds on report status updates, fixed `totalBytesStored` drift on admin delete, and added `PATCH` + `x-admin-key`/`x-view-token`/`x-owner-token`/`x-creator-token` to CORS.
+
+### Fixed
+- **Monorepo Environment Routing:** Updated `apps/web/next.config.mjs` and `apps/web/src/lib/env.ts` to resolve root `.env*` deterministically across `next dev`, `next build && next start`, and Vercel deployments; eliminated unnecessary unauthenticated `/api/admin/auth/me` probes on `/admin/login`.
+- **Study Board Responsive & Canvas Sync:** Kept `Share` visible across `320px–3840px` (`BoardHeader.tsx`), stacked mobile/tablet Zoom dock cleanly (`BoardToolbar.tsx`), fixed `"View Only"` badge visibility, added `CLAIM_HOST` Zod validation, persisted `ELEMENT_CHANGE`, replaced idle 60fps rAF loop with event-driven dirty rendering (`BoardCanvas.tsx`), exported freehand strokes & arrows in SVG (`board-export.ts`), and replaced `alert()`/`confirm()` with non-blocking React dialogs/toasts.
+- **Quably Duel Reliability:** Added `activeRooms` cleanup, disconnect/reconnect/timer grace handling, single-settlement finality guard against duplicate/conflicting forfeit events, and accessible `<button aria-expanded>` accordions.
+- **Tools Correctness, Hydration & Cleanup:** Added isolated Worker `regex-runner.ts` (zero-width advance + 500ms timeout + 1,000-match cap), genuine `cron-parser` + `cronstrue` timezone/DST schedules (`cron-helper.ts`), accurate `pdf-lib` XObject natural dimensions & page sizes (`pdf-builder.ts`), URL revocation across image tools, worker offload in `BeforeAfterModal`, loop cleanup in `QueueList`, and SSR hydration fixes in `TimestampConverterTool`, `AgeCalculatorTool`, and `CronParserTool`.
+- **Drop Staging & Burn Cleanup:** Enforced early `200MB` cumulative upload abort guard before staging exhaustion, fixed `res.once('finish', finalizeBurnedDrop)` race before piping multi-file burn-after-reading downloads, added `tmp/` cleanup sweep & `EXDEV` move fallback.
+- **Responsive Shell & A11y:** Removed nested `<main>` landmarks, fixed `320px` clipping on `FirstUseGuide`, `JsonFormatterTool`, and `design-system` `Tabs`, enlarged Navbar touch targets, and added `prefers-reduced-motion` guards and Escape/focus restoration in `Modal`/`CommandPalette`.
+
+### Verification
+- Verified `390/390` sequential unit/integration tests across 2 consecutive runs, `0` typecheck/lint errors, `49/49` built routes, `68/68` Playwright E2E specs, `132` multi-viewport checks (`320px–3840px` + Dark/Light + landscape), and captured 12 screenshots in `docs/screenshots/n1-v2-phase01/`.
+
 ## [2.0.0-phase00] — 2026-12-09 (Branch: `n1-v2`)
 ### Added
 - Created dedicated `n1-v2` development branch from verified baseline commit `d559746` (`main` untouched).

@@ -221,11 +221,12 @@ describe('N1 Phase 13: Quably Duel API & Service Tests', () => {
 
       const firstQuestion = room.questions[0]!;
       const correctOption = firstQuestion.correctOption;
+      expect(room.host.id).not.toBe(hostToken);
 
-      // Submit correct answer with 50 seconds remaining
+      // Submit correct answer with 50 seconds remaining using public player ID
       const evalCorrect = await duelRoomService.evaluateAnswer(
         room,
-        hostToken,
+        room.host.id,
         0,
         correctOption,
         50
@@ -239,7 +240,7 @@ describe('N1 Phase 13: Quably Duel API & Service Tests', () => {
     });
 
     it('awards 0 points for incorrect answers', async () => {
-      const { room, hostToken } = await duelRoomService.createRoom({
+      const { room } = await duelRoomService.createRoom({
         category: 'python',
         difficulty: 'easy',
         questionCount: 3,
@@ -251,7 +252,7 @@ describe('N1 Phase 13: Quably Duel API & Service Tests', () => {
 
       const evalWrong = await duelRoomService.evaluateAnswer(
         room,
-        hostToken,
+        room.host.id,
         0,
         wrongOption,
         55
@@ -272,12 +273,12 @@ describe('N1 Phase 13: Quably Duel API & Service Tests', () => {
       });
 
       const joinRes = await duelRoomService.joinRoom(room.code, 'Watson');
-      const opponentToken = joinRes.token;
+      expect(joinRes.opponent.id).not.toBe(joinRes.token);
 
       // Host answers question 0 correctly
       await duelRoomService.evaluateAnswer(
         joinRes.room,
-        hostToken,
+        room.host.id,
         0,
         room.questions[0]!.correctOption,
         45
@@ -287,7 +288,7 @@ describe('N1 Phase 13: Quably Duel API & Service Tests', () => {
       const updatedRoom = (await duelRoomService.getRoom(room.code))!;
       await duelRoomService.evaluateAnswer(
         updatedRoom,
-        opponentToken,
+        joinRes.opponent.id,
         0,
         (room.questions[0]!.correctOption + 1) % 4,
         40
@@ -296,7 +297,8 @@ describe('N1 Phase 13: Quably Duel API & Service Tests', () => {
       const finalRoom = (await duelRoomService.getRoom(room.code))!;
       const results = duelRoomService.compileMatchResults(finalRoom);
 
-      expect(results.winnerId).toBe(hostToken);
+      expect(results.winnerId).toBe(room.host.id);
+      expect(results.winnerId).not.toBe(hostToken);
       expect(results.isDraw).toBe(false);
       expect(results.host.name).toBe('Sherlock');
       expect(results.host.correctCount).toBe(1);

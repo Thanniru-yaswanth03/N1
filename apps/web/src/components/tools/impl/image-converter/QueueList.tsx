@@ -147,7 +147,7 @@ export function QueueList({
         // Avoid spawning expensive WASM HEIC thumbnail decodes automatically on Chrome/Firefox during large scrolling
         if ((fmt === 'heic' || fmt === 'heif') && !nativeHeicSupported) continue;
         if (fmt === 'tiff') continue;
-        if (thumbMap[item.id] || loadingThumbsRef.current.has(item.id)) continue;
+        if (thumbMapRef.current[item.id] || loadingThumbsRef.current.has(item.id)) continue;
 
         loadingThumbsRef.current.add(item.id);
         const url = await createThumbnailUrl(item.file, 96);
@@ -179,7 +179,7 @@ export function QueueList({
     return () => {
       cancelled = true;
     };
-  }, [visibleItems, lowMemoryMode, nativeHeicSupported, thumbMap]);
+  }, [visibleItems, lowMemoryMode, nativeHeicSupported]);
 
   const toggleExpand = async (item: QueueItem) => {
     setExpandedIds(prev => {

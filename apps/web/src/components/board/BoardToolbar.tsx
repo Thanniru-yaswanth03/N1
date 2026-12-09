@@ -122,7 +122,7 @@ export function BoardToolbar({
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
-            <span className="hidden xs:inline">View Only</span>
+            <span className="inline">View Only</span>
           </div>
 
           <div className="w-[1px] h-5 bg-white/10 shrink-0" />
@@ -309,15 +309,15 @@ export function BoardToolbar({
           </div>
         )}
 
-        {/* ── MOBILE TOOLBAR (< sm screens): Compact 6-tool + Undo/Redo dock with NO horizontal overflow ── */}
-        <div className="flex sm:hidden items-center gap-1 p-1 rounded-2xl border border-cyan-500/25 bg-[#10101c]/95 backdrop-blur-xl shadow-2xl">
+        {/* ── MOBILE TOOLBAR (< sm screens): Compact 6-tool + Undo/Redo dock with zero 320px overflow ── */}
+        <div className="flex sm:hidden items-center gap-0.5 min-[360px]:gap-1 p-1 rounded-2xl border border-cyan-500/25 bg-[#10101c]/95 backdrop-blur-xl shadow-2xl max-w-[calc(100vw-0.75rem)] overflow-x-auto">
           {/* 1. Navigate / Select Toggle */}
           <button
             type="button"
             onClick={() => setActiveTool(activeTool === 'select' ? 'hand' : 'select')}
             title={activeTool === 'select' ? 'Select Mode active (Tap to switch to Pan)' : 'Pan Mode active (Tap to switch to Select)'}
             aria-label="Toggle Select or Pan"
-            className={`w-10 h-10 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
+            className={`w-[34px] min-[375px]:w-10 h-10 shrink-0 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
               activeTool === 'select' || activeTool === 'hand'
                 ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 shadow-sm shadow-cyan-500/20'
                 : 'text-zinc-400 hover:text-white hover:bg-white/5'
@@ -339,7 +339,7 @@ export function BoardToolbar({
             }}
             title={activeTool === 'pen' ? 'Pen active (Tap for Highlighter)' : 'Draw (Tap for Pen)'}
             aria-label="Toggle Draw Pen or Highlighter"
-            className={`w-10 h-10 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
+            className={`w-[34px] min-[375px]:w-10 h-10 shrink-0 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
               activeTool === 'pen' || activeTool === 'highlighter'
                 ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 shadow-sm shadow-cyan-500/20'
                 : 'text-zinc-400 hover:text-white hover:bg-white/5'
@@ -359,7 +359,7 @@ export function BoardToolbar({
               }}
               title="Shapes & Lines"
               aria-label="Open shapes menu"
-              className={`w-10 h-10 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
+              className={`w-[34px] min-[375px]:w-10 h-10 shrink-0 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
                 activeTool === 'shape' || activeTool === 'arrow' || shapeMenuOpen
                   ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 shadow-sm shadow-cyan-500/20'
                   : 'text-zinc-400 hover:text-white hover:bg-white/5'
@@ -370,7 +370,7 @@ export function BoardToolbar({
             </button>
 
             {shapeMenuOpen && (
-              <div className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 p-2.5 rounded-2xl border border-cyan-500/30 bg-[#12121e]/98 shadow-2xl w-[260px] z-50 animate-in fade-in zoom-in-95 duration-100">
+              <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 p-2.5 rounded-2xl border border-cyan-500/30 bg-[#12121e]/98 shadow-2xl w-[min(270px,calc(100vw-1rem))] z-50 animate-in fade-in zoom-in-95 duration-100">
                 <div className="text-[10px] font-mono uppercase text-zinc-400 font-bold px-1 mb-1.5 flex items-center justify-between">
                   <span>Shapes & Connectors</span>
                   <button
@@ -436,7 +436,7 @@ export function BoardToolbar({
             }}
             title={activeTool === 'text' ? 'Text active (Tap for Sticky Note)' : 'Text & Sticky Notes'}
             aria-label="Toggle Text or Sticky Note"
-            className={`w-10 h-10 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
+            className={`w-[34px] min-[375px]:w-10 h-10 shrink-0 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
               activeTool === 'text'
                 ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 shadow-sm shadow-cyan-500/20'
                 : activeTool === 'sticky'
@@ -454,7 +454,7 @@ export function BoardToolbar({
             onClick={() => setActiveTool('eraser')}
             title="Eraser & Area Delete"
             aria-label="Eraser tool"
-            className={`w-10 h-10 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
+            className={`w-[34px] min-[375px]:w-10 h-10 shrink-0 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
               activeTool === 'eraser'
                 ? 'bg-rose-500/25 text-rose-300 border border-rose-500/50 shadow-sm shadow-rose-500/20'
                 : 'text-zinc-400 hover:text-white hover:bg-white/5'
@@ -475,7 +475,7 @@ export function BoardToolbar({
             }}
             title="Color & Stroke Options"
             aria-label="Open color palette"
-            className={`w-10 h-10 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
+            className={`w-[34px] min-[375px]:w-10 h-10 shrink-0 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
               colorTrayOpen
                 ? 'bg-cyan-500/25 border border-cyan-500/50 shadow-sm'
                 : 'bg-white/5 border border-white/10 text-zinc-300'
@@ -491,14 +491,14 @@ export function BoardToolbar({
           <div className="w-[1px] h-6 bg-white/10 mx-0.5 shrink-0" />
 
           {/* 7. History Undo / Redo */}
-          <div className="flex items-center gap-0.5">
+          <div className="flex items-center gap-0.5 shrink-0">
             <button
               type="button"
               onClick={onUndo}
               disabled={!canUndo}
               title="Undo"
               aria-label="Undo"
-              className="w-8 h-10 rounded-xl text-xs text-zinc-300 hover:text-white hover:bg-white/5 disabled:opacity-20 flex items-center justify-center transition-colors"
+              className="w-7 min-[375px]:w-8 h-10 rounded-xl text-xs text-zinc-300 hover:text-white hover:bg-white/5 disabled:opacity-20 flex items-center justify-center transition-colors"
             >
               ↶
             </button>
@@ -508,7 +508,7 @@ export function BoardToolbar({
               disabled={!canRedo}
               title="Redo"
               aria-label="Redo"
-              className="w-8 h-10 rounded-xl text-xs text-zinc-300 hover:text-white hover:bg-white/5 disabled:opacity-20 flex items-center justify-center transition-colors"
+              className="w-7 min-[375px]:w-8 h-10 rounded-xl text-xs text-zinc-300 hover:text-white hover:bg-white/5 disabled:opacity-20 flex items-center justify-center transition-colors"
             >
               ↷
             </button>
@@ -565,7 +565,7 @@ export function BoardToolbar({
               type="button"
               onClick={() => setActiveTool('pen')}
               disabled={!canEdit}
-              title={canEdit ? 'Freehand Pen (P)' : 'Editing locked by Teacher'}
+              title={canEdit ? 'Freehand Pen (P)' : 'Editing locked by Host'}
               aria-label="Freehand Pen tool"
               aria-pressed={activeTool === 'pen'}
               className={`p-2 rounded-xl text-xs font-medium transition-all min-w-[36px] min-h-[36px] flex items-center justify-center disabled:opacity-25 disabled:cursor-not-allowed ${
@@ -584,7 +584,7 @@ export function BoardToolbar({
               type="button"
               onClick={() => setActiveTool('highlighter')}
               disabled={!canEdit}
-              title={canEdit ? 'Highlighter' : 'Editing locked by Teacher'}
+              title={canEdit ? 'Highlighter' : 'Editing locked by Host'}
               aria-label="Highlighter tool"
               aria-pressed={activeTool === 'highlighter'}
               className={`p-2 rounded-xl text-xs font-medium transition-all min-w-[36px] min-h-[36px] flex items-center justify-center disabled:opacity-25 disabled:cursor-not-allowed ${
@@ -614,7 +614,7 @@ export function BoardToolbar({
                   setColorTrayOpen(false);
                 }}
                 disabled={!canEdit}
-                title={canEdit ? 'Shapes' : 'Editing locked by Teacher'}
+                title={canEdit ? 'Shapes' : 'Editing locked by Host'}
                 aria-label="Select shape"
                 aria-pressed={activeTool === 'shape'}
                 className={`p-2 rounded-xl text-xs font-medium transition-all flex items-center gap-1 min-w-[42px] min-h-[36px] justify-center disabled:opacity-25 disabled:cursor-not-allowed ${
@@ -661,7 +661,7 @@ export function BoardToolbar({
               type="button"
               onClick={() => setActiveTool('arrow')}
               disabled={!canEdit}
-              title={canEdit ? 'Arrow (A)' : 'Editing locked by Teacher'}
+              title={canEdit ? 'Arrow (A)' : 'Editing locked by Host'}
               aria-label="Arrow tool"
               aria-pressed={activeTool === 'arrow'}
               className={`p-2 rounded-xl text-xs font-medium transition-all min-w-[36px] min-h-[36px] flex items-center justify-center disabled:opacity-25 disabled:cursor-not-allowed ${
@@ -685,7 +685,7 @@ export function BoardToolbar({
               type="button"
               onClick={() => setActiveTool('text')}
               disabled={!canEdit}
-              title={canEdit ? 'Text (T) — Click canvas to write' : 'Editing locked by Teacher'}
+              title={canEdit ? 'Text (T) — Click canvas to write' : 'Editing locked by Host'}
               aria-label="Text tool"
               aria-pressed={activeTool === 'text'}
               className={`p-2 rounded-xl text-xs font-medium transition-all min-w-[36px] min-h-[36px] flex items-center justify-center disabled:opacity-25 disabled:cursor-not-allowed ${
@@ -702,7 +702,7 @@ export function BoardToolbar({
               type="button"
               onClick={() => setActiveTool('sticky')}
               disabled={!canEdit}
-              title={canEdit ? 'Add Sticky Note (N)' : 'Editing locked by Teacher'}
+              title={canEdit ? 'Add Sticky Note (N)' : 'Editing locked by Host'}
               aria-label="Sticky note tool"
               aria-pressed={activeTool === 'sticky'}
               className={`p-2 rounded-xl text-xs font-medium transition-all min-w-[36px] min-h-[36px] flex items-center justify-center disabled:opacity-25 disabled:cursor-not-allowed ${
@@ -726,7 +726,7 @@ export function BoardToolbar({
               type="button"
               onClick={() => setActiveTool('eraser')}
               disabled={!canEdit}
-              title={canEdit ? 'Eraser & Area Delete (E)' : 'Editing locked by Teacher'}
+              title={canEdit ? 'Eraser & Area Delete (E)' : 'Editing locked by Host'}
               aria-label="Eraser & Area Delete tool"
               aria-pressed={activeTool === 'eraser'}
               className={`p-2 rounded-xl text-xs font-medium transition-all min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer disabled:opacity-25 disabled:cursor-not-allowed ${
@@ -749,7 +749,7 @@ export function BoardToolbar({
                 setShapeMenuOpen(false);
               }}
               disabled={!canEdit}
-              title={canEdit ? 'Color & Stroke Options' : 'Editing locked by Teacher'}
+              title={canEdit ? 'Color & Stroke Options' : 'Editing locked by Host'}
               aria-label="Open color palette"
               aria-expanded={colorTrayOpen}
               className={`p-1.5 sm:px-2 rounded-xl border flex items-center gap-1.5 transition-all min-h-[36px] disabled:opacity-25 disabled:cursor-not-allowed ${
@@ -803,10 +803,10 @@ export function BoardToolbar({
         </div>
       </aside>
 
-      {/* ── Corner Zoom & Fit Control Dock (Bottom Left on Mobile, Bottom Right on Desktop) ── */}
+      {/* ── Corner Zoom & Fit Control Dock (Stacked cleanly below lg so it never overlaps toolbar) ── */}
       <div
         aria-label="Canvas Zoom and Fit Controls"
-        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-3 sm:left-auto sm:right-6 sm:bottom-6 z-30 flex items-center gap-1 p-1 rounded-2xl border border-cyan-500/20 bg-[#10101c]/95 backdrop-blur-xl shadow-2xl text-[11px] font-mono text-[var(--color-text-muted)] select-none"
+        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-3 lg:left-auto lg:right-6 lg:bottom-6 z-30 flex items-center gap-1 p-1 rounded-2xl border border-cyan-500/20 bg-[#10101c]/95 backdrop-blur-xl shadow-2xl text-[11px] font-mono text-[var(--color-text-muted)] select-none"
       >
         <button
           type="button"

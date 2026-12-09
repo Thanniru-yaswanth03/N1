@@ -50,6 +50,7 @@ export default function DuelRoomPage() {
 
   // Disconnection & Rematch State
   const [disconnectGrace, setDisconnectGrace] = useState<number | null>(null);
+  const [forfeitNotice, setForfeitNotice] = useState<string | null>(null);
   const [rematchOfferedBy, setRematchOfferedBy] = useState<string | null>(null);
   const [needsNamePrompt, setNeedsNamePrompt] = useState<boolean>(false);
   const [joiningName, setJoiningName] = useState<string>('');
@@ -69,19 +70,24 @@ export default function DuelRoomPage() {
 
         setRoom(data.room);
 
-        // Check if current browser holds the host token
+        // Check for a previously issued session token (never treat public player IDs as bearer tokens)
         const storedToken = sessionStorage.getItem(`duel_token_${roomCode}`);
-        const isHost = storedToken === data.host.id;
+        const storedName = sessionStorage.getItem(`duel_name_${roomCode}`) || undefined;
 
-        if (!isHost && !storedToken && data.room.status === 'WAITING_FOR_OPPONENT') {
-          // New rival visitor joining
-          setNeedsNamePrompt(true);
+        if (!storedToken) {
+          if (data.room.status === 'WAITING_FOR_OPPONENT' && !data.opponent) {
+            // New rival visitor joining an open challenge
+            setNeedsNamePrompt(true);
+            setLoading(false);
+            return;
+          }
+          setError('This Duel match is already occupied or requires an active participant token.');
           setLoading(false);
           return;
         }
 
-        // Connect directly
-        connectWebSocket(storedToken || undefined);
+        // Connect using issued credential token
+        connectWebSocket(storedToken, storedName);
       } catch (err: unknown) {
         if (!isMounted) return;
         setError(err instanceof Error ? err.message : 'Could not load challenge room');
@@ -98,8 +104,10 @@ export default function DuelRoomPage() {
   }, [roomCode]);
 
   const connectWebSocket = (token?: string, customName?: string) => {
+    let localPlayerId = '';
     const client = new DuelSocketClient({
       onLobbyState: data => {
+        localPlayerId = data.currentUser.id;
         setRoom(data.room);
         setPlayers(data.players);
         setCurrentUser(data.currentUser);
@@ -109,8 +117,10 @@ export default function DuelRoomPage() {
         setStatus(data.room.status);
         setLoading(false);
 
-        // Cache player token
-        sessionStorage.setItem(`duel_token_${roomCode}`, data.currentUser.id);
+        // Persist server-issued private session token only (never public player.id)
+        if (data.sessionToken) {
+          sessionStorage.setItem(`duel_token_${roomCode}`, data.sessionToken);
+        }
       },
 
       onOpponentJoined: opp => {
@@ -169,7 +179,9 @@ export default function DuelRoomPage() {
 
       onOpponentForfeited: winnerId => {
         setDisconnectGrace(null);
-        alert(winnerId === currentUser?.id ? 'Opponent forfeited! You win!' : 'Match ended.');
+        setForfeitNotice(
+          winnerId === localPlayerId ? 'Opponent forfeited! You win!' : 'Match ended by forfeit.'
+        );
       },
 
       onRematchOffered: fromId => {
@@ -344,6 +356,24 @@ export default function DuelRoomPage() {
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-amber-950/90 border border-amber-500/50 rounded-xl px-4 py-2.5 shadow-2xl text-xs sm:text-sm text-amber-200 flex items-center gap-2 animate-bounce">
           <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping" />
           Opponent disconnected! Waiting {disconnectGrace}s grace period before forfeit win...
+        </div>
+      )}
+
+      {forfeitNotice && (
+        <div
+          role="status"
+          className="max-w-4xl mx-auto px-4 mb-4"
+        >
+          <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/60 px-4 py-2.5 text-sm text-emerald-200 flex items-center justify-between gap-3">
+            <span>{forfeitNotice}</span>
+            <button
+              type="button"
+              onClick={() => setForfeitNotice(null)}
+              className="text-xs px-2 py-1 rounded bg-emerald-900/60 hover:bg-emerald-800/60 text-emerald-100"
+            >
+              Dismiss
+            </button>
+          </div>
         </div>
       )}
 

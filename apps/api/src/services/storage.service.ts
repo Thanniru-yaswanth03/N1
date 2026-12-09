@@ -130,8 +130,17 @@ export class StorageService {
       this.computeFileChecksum(tempFilePath),
     ]);
 
-    // Move file atomically
-    await fs.promises.rename(tempFilePath, destinationPath);
+    // Move file atomically, with EXDEV cross-device fallback
+    try {
+      await fs.promises.rename(tempFilePath, destinationPath);
+    } catch (err: unknown) {
+      if ((err as NodeJS.ErrnoException)?.code === 'EXDEV') {
+        await fs.promises.copyFile(tempFilePath, destinationPath);
+        await fs.promises.unlink(tempFilePath).catch(() => {});
+      } else {
+        throw err;
+      }
+    }
 
     return {
       storageKey: keyInfo.storageKey,
@@ -147,9 +156,10 @@ export class StorageService {
    */
   public async deleteFile(storageKeyOrPath: string): Promise<boolean> {
     try {
-      const absPath = path.isAbsolute(storageKeyOrPath)
-        ? storageKeyOrPath
-        : validatePathSafety(this.storageRoot, storageKeyOrPath);
+      const relativeTarget = path.isAbsolute(storageKeyOrPath)
+        ? path.relative(this.storageRoot, storageKeyOrPath)
+        : storageKeyOrPath;
+      const absPath = validatePathSafety(this.storageRoot, relativeTarget);
 
       if (fs.existsSync(absPath)) {
         await fs.promises.unlink(absPath);
@@ -161,6 +171,34 @@ export class StorageService {
       metricsService.recordStorageError();
       return false;
     }
+  }
+
+  /**
+   * Sweeps abandoned staging files from tmp/ older than maxAgeMs without deleting active uploads.
+   */
+  public async cleanupStaleTempFiles(maxAgeMs: number = 30 * 60 * 1000): Promise<number> {
+    let removed = 0;
+    try {
+      if (!fs.existsSync(this.tempDir)) return 0;
+      const entries = await fs.promises.readdir(this.tempDir, { withFileTypes: true });
+      const cutoff = Date.now() - maxAgeMs;
+      for (const entry of entries) {
+        if (!entry.isFile()) continue;
+        const fullPath = validatePathSafety(this.tempDir, entry.name);
+        try {
+          const stat = await fs.promises.stat(fullPath);
+          if (stat.mtimeMs < cutoff) {
+            await fs.promises.unlink(fullPath);
+            removed++;
+          }
+        } catch {
+          // ignore locked/already removed staging files
+        }
+      }
+    } catch {
+      // ignore temp sweep errors
+    }
+    return removed;
   }
 
   /**

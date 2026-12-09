@@ -104,6 +104,16 @@ const DuelRoomSchema = new Schema<IDuelRoomDocument>(
       type: DuelPlayerSchema,
       default: null,
     },
+    hostTokenHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
+    opponentTokenHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
     questions: {
       type: [DuelQuestionSchema],
       required: true,

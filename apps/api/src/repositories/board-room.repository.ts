@@ -12,6 +12,7 @@ export interface IBoardRoomRepository {
   addKickedUsers(code: string, identifiers: string[]): Promise<IBoardRoomDocument | null>;
   isUserKicked(code: string, identifiers: string[]): Promise<boolean>;
   findExpired(referenceTime?: Date, limit?: number): Promise<IBoardRoomDocument[]>;
+  findExpiredCodes(referenceTime?: Date): Promise<string[]>;
   markAsExpired(id: string): Promise<IBoardRoomDocument | null>;
   deleteExpired(referenceTime?: Date): Promise<number>;
   deleteByCode(code: string): Promise<boolean>;
@@ -125,6 +126,16 @@ export class BoardRoomRepository implements IBoardRoomRepository {
     }).exec();
 
     return count > 0;
+  }
+
+  async findExpiredCodes(referenceTime: Date = new Date()): Promise<string[]> {
+    const docs = await BoardRoomModel.find({
+      $or: [{ isExpired: true }, { expiresAt: { $lte: referenceTime } }],
+    })
+      .select('code')
+      .lean()
+      .exec();
+    return docs.map(d => d.code);
   }
 
   async findExpired(referenceTime: Date = new Date(), limit: number = 100): Promise<IBoardRoomDocument[]> {

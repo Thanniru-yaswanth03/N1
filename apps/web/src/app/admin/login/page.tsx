@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, Button, Input } from '../../../components/ui';
-import { adminLogin, getAdminSession } from '../../../lib/admin-client';
+import { adminLogin, clearAdminSession, getAdminSession, getStoredAdminToken } from '../../../lib/admin-client';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -14,14 +14,26 @@ export default function AdminLoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    // If already authenticated, redirect to /admin
+    // Only validate against /api/admin/auth/me when a stored token already exists
+    const token = getStoredAdminToken();
+    if (!token) {
+      setIsCheckingAuth(false);
+      return;
+    }
+
+    let active = true;
     getAdminSession()
       .then(() => {
-        router.push('/admin');
+        if (active) router.replace('/admin');
       })
       .catch(() => {
-        setIsCheckingAuth(false);
+        clearAdminSession();
+        if (active) setIsCheckingAuth(false);
       });
+
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   const handleSubmit = async (e: React.FormEvent) => {

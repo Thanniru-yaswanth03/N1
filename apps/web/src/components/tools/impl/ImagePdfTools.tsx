@@ -1,17 +1,44 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
 import { Button } from '../../ui/Button';
+import {
+  buildPdfFromImages,
+  PdfOrientationOption,
+  PdfPageSizeOption,
+} from '../../../lib/pdf-builder';
+import { extractExifSummary } from '../../../lib/image-converter/metadata';
 
-// ── 1. JPG to PDF Converter ─────────────────────────────────────────────────
+interface PdfImageEntry {
+  id: string;
+  name: string;
+  url: string;
+  file: File;
+  width: number;
+  height: number;
+}
+
+// ── 1. JPG / PNG to PDF Converter ───────────────────────────────────────────
 export function JpgToPdfTool() {
-  const [images, setImages] = useState<Array<{ name: string; url: string; file: File; width: number; height: number }>>([]);
-  const [pageSize, setPageSize] = useState<'fit' | 'a4'>('fit');
+  const [images, setImages] = useState<PdfImageEntry[]>([]);
+  const imagesRef = useRef<PdfImageEntry[]>([]);
+  imagesRef.current = images;
+
+  const [pageSize, setPageSize] = useState<PdfPageSizeOption>('fit');
+  const [orientation, setOrientation] = useState<PdfOrientationOption>('auto');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      imagesRef.current.forEach(item => URL.revokeObjectURL(item.url));
+    };
+  }, []);
 
   const handleFiles = (files: FileList | null) => {
     if (!files) return;
+    setErrorMsg(null);
     Array.from(files).forEach(file => {
       if (!file.type.startsWith('image/')) return;
       const url = URL.createObjectURL(file);
@@ -19,144 +46,127 @@ export function JpgToPdfTool() {
       img.onload = () => {
         setImages(prev => [
           ...prev,
-          { name: file.name, url, file, width: img.naturalWidth, height: img.naturalHeight },
+          {
+            id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+            name: file.name,
+            url,
+            file,
+            width: img.naturalWidth,
+            height: img.naturalHeight,
+          },
         ]);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        setErrorMsg(`Could not decode "${file.name}". Please ensure it is a valid image.`);
       };
       img.src = url;
     });
   };
 
   const removeImage = (index: number) => {
-    setImages(prev => prev.filter((_, i) => i !== index));
+    setImages(prev => {
+      const target = prev[index];
+      if (target) URL.revokeObjectURL(target.url);
+      return prev.filter((_, i) => i !== index);
+    });
+  };
+
+  const moveImage = (index: number, delta: -1 | 1) => {
+    setImages(prev => {
+      const targetIdx = index + delta;
+      if (targetIdx < 0 || targetIdx >= prev.length) return prev;
+      const next = [...prev];
+      const current = next[index]!;
+      next[index] = next[targetIdx]!;
+      next[targetIdx] = current;
+      return next;
+    });
+  };
+
+  const clearAllImages = () => {
+    imagesRef.current.forEach(item => URL.revokeObjectURL(item.url));
+    setImages([]);
+    setErrorMsg(null);
+  };
+
+  const loadNormalizedImageBytes = async (
+    item: PdfImageEntry
+  ): Promise<{ bytes: Uint8Array; mimeType: string; name: string }> => {
+    const rawBytes = new Uint8Array(await item.file.arrayBuffer());
+    const isNativeJpeg =
+      rawBytes.length >= 3 && rawBytes[0] === 0xff && rawBytes[1] === 0xd8 && rawBytes[2] === 0xff;
+    const isNativePng =
+      rawBytes.length >= 8 &&
+      rawBytes[0] === 0x89 &&
+      rawBytes[1] === 0x50 &&
+      rawBytes[2] === 0x4e &&
+      rawBytes[3] === 0x47;
+
+    if (isNativeJpeg) {
+      return { bytes: rawBytes, mimeType: 'image/jpeg', name: item.name };
+    }
+    if (isNativePng) {
+      return { bytes: rawBytes, mimeType: 'image/png', name: item.name };
+    }
+
+    // Re-encode WebP/GIF/BMP via canvas onto white background as JPEG
+    const img = new Image();
+    img.src = item.url;
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error(`Unable to render "${item.name}".`));
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth || item.width || 800;
+    canvas.height = img.naturalHeight || item.height || 600;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0);
+    }
+    const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/jpeg', 0.92));
+    canvas.width = 0;
+    canvas.height = 0;
+    if (!blob) {
+      throw new Error(`Failed to encode "${item.name}" for PDF embedding.`);
+    }
+    return {
+      bytes: new Uint8Array(await blob.arrayBuffer()),
+      mimeType: 'image/jpeg',
+      name: item.name,
+    };
   };
 
   const generatePdf = async () => {
     if (images.length === 0) return;
     setIsGenerating(true);
+    setErrorMsg(null);
 
     try {
-      // Build PDF in-memory using pure Client-Side Canvas & PDF writer
-      const pdfParts: Uint8Array[] = [];
-      const encoder = new TextEncoder();
-
-      // For each image, draw on canvas and encode to JPEG bytes
-      const processedPages: Array<{ width: number; height: number; jpegBytes: Uint8Array }> = [];
-
+      const prepared = [];
       for (const item of images) {
-        const canvas = document.createElement('canvas');
-        const img = new Image();
-        img.src = item.url;
-        await new Promise(r => { img.onload = r; });
-
-        let w = img.naturalWidth || 800;
-        let h = img.naturalHeight || 600;
-
-        if (pageSize === 'a4') {
-          // Standard A4 aspect: 595 x 842 pt
-          w = 595;
-          h = 842;
-        }
-
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0);
-        }
-
-        const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/jpeg', 0.9));
-        if (blob) {
-          const buf = await blob.arrayBuffer();
-          processedPages.push({
-            width: w,
-            height: h,
-            jpegBytes: new Uint8Array(buf),
-          });
-        }
+        prepared.push(await loadNormalizedImageBytes(item));
       }
 
-      // Construct Minimal Valid Multi-page PDF
-      const objects: Array<{ offset: number; data: Uint8Array }> = [];
-      let currentOffset = 0;
+      const pdfBytes = await buildPdfFromImages(prepared, {
+        pageSize,
+        orientation,
+        marginPt: pageSize === 'fit' ? 0 : 24,
+      });
 
-      const append = (str: string) => {
-        const bytes = encoder.encode(str);
-        pdfParts.push(bytes);
-        currentOffset += bytes.length;
-      };
-
-      const appendBytes = (bytes: Uint8Array) => {
-        pdfParts.push(bytes);
-        currentOffset += bytes.length;
-      };
-
-      append('%PDF-1.4\n');
-
-      const pageCount = processedPages.length;
-      const catalogObjNum = 1;
-      const pagesObjNum = 2;
-      const firstPageObjNum = 3;
-
-      // 1 0 obj: Catalog
-      objects.push({ offset: currentOffset, data: new Uint8Array() });
-      append(`${catalogObjNum} 0 obj\n<< /Type /Catalog /Pages ${pagesObjNum} 0 R >>\nendobj\n`);
-
-      // 2 0 obj: Pages
-      const pageRefs = processedPages.map((_, i) => `${firstPageObjNum + i * 3} 0 R`).join(' ');
-      objects.push({ offset: currentOffset, data: new Uint8Array() });
-      append(`${pagesObjNum} 0 obj\n<< /Type /Pages /Kids [ ${pageRefs} ] /Count ${pageCount} >>\nendobj\n`);
-
-      for (let i = 0; i < pageCount; i++) {
-        const p = processedPages[i];
-        if (!p) continue;
-        const pageObjNum = firstPageObjNum + i * 3;
-        const contentObjNum = pageObjNum + 1;
-        const imageObjNum = pageObjNum + 2;
-
-        // Page Object
-        objects.push({ offset: currentOffset, data: new Uint8Array() });
-        append(
-          `${pageObjNum} 0 obj\n<< /Type /Page /Parent ${pagesObjNum} 0 R /MediaBox [0 0 ${p.width} ${p.height}] ` +
-          `/Resources << /XObject << /Im${i} ${imageObjNum} 0 R >> >> /Contents ${contentObjNum} 0 R >>\nendobj\n`
-        );
-
-        // Content Stream
-        const contentStream = `q ${p.width} 0 0 ${p.height} 0 0 cm /Im${i} Do Q`;
-        objects.push({ offset: currentOffset, data: new Uint8Array() });
-        append(
-          `${contentObjNum} 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}\nendstream\nendobj\n`
-        );
-
-        // Image Object
-        objects.push({ offset: currentOffset, data: new Uint8Array() });
-        append(
-          `${imageObjNum} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} ` +
-          `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpegBytes.length} >>\nstream\n`
-        );
-        appendBytes(p.jpegBytes);
-        append('\nendstream\nendobj\n');
-      }
-
-      // XRef Table
-      const xrefOffset = currentOffset;
-      const totalObjs = objects.length + 1;
-      append(`xref\n0 ${totalObjs}\n0000000000 65535 f \n`);
-      for (const obj of objects) {
-        append(`${String(obj.offset).padStart(10, '0')} 00000 n \n`);
-      }
-
-      append(`trailer\n<< /Size ${totalObjs} /Root ${catalogObjNum} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
-
-      // Combine parts into Blob and download
-      const finalPdfBlob = new Blob(pdfParts as BlobPart[], { type: 'application/pdf' });
+      const pdfBuffer = new ArrayBuffer(pdfBytes.byteLength);
+      new Uint8Array(pdfBuffer).set(pdfBytes);
+      const finalPdfBlob = new Blob([pdfBuffer], { type: 'application/pdf' });
       const downloadUrl = URL.createObjectURL(finalPdfBlob);
       const a = document.createElement('a');
       a.href = downloadUrl;
       a.download = `n1_document_${Date.now()}.pdf`;
       a.click();
-      URL.revokeObjectURL(downloadUrl);
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'PDF generation failed.');
     } finally {
       setIsGenerating(false);
     }
@@ -171,7 +181,10 @@ export function JpgToPdfTool() {
           id="jpg-upload"
           multiple
           accept="image/jpeg,image/png,image/webp"
-          onChange={e => handleFiles(e.target.files)}
+          onChange={e => {
+            handleFiles(e.target.files);
+            e.target.value = '';
+          }}
           className="hidden"
         />
         <label htmlFor="jpg-upload" className="cursor-pointer block">
@@ -184,57 +197,103 @@ export function JpgToPdfTool() {
             Click or drag JPG / PNG images here
           </span>
           <span className="text-xs text-[var(--color-text-muted)] mt-1 block">
-            Images will be assembled into a single multi-page PDF document client-side.
+            Assembles exact-aspect-ratio multi-page PDFs locally with zero uploads.
           </span>
         </label>
       </div>
 
+      {errorMsg && (
+        <div role="alert" className="p-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-300 text-xs font-mono">
+          {errorMsg}
+        </div>
+      )}
+
       {images.length > 0 && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)]">
-            <div className="flex items-center gap-3">
-              <span className="text-xs text-[var(--color-text-secondary)] font-medium">Page Size:</span>
-              <button
-                onClick={() => setPageSize('fit')}
-                className={`px-3 py-1 text-xs rounded-lg border font-mono transition-colors ${
-                  pageSize === 'fit'
-                    ? 'border-purple-500 bg-purple-500/20 text-purple-300'
-                    : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]'
-                }`}
-              >
-                Fit to Image
-              </button>
-              <button
-                onClick={() => setPageSize('a4')}
-                className={`px-3 py-1 text-xs rounded-lg border font-mono transition-colors ${
-                  pageSize === 'a4'
-                    ? 'border-purple-500 bg-purple-500/20 text-purple-300'
-                    : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]'
-                }`}
-              >
-                Standard A4
-              </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-[var(--color-text-secondary)] font-medium mr-1">Page Size:</span>
+              {(['fit', 'a4', 'letter'] as const).map(sizeOpt => (
+                <button
+                  key={sizeOpt}
+                  type="button"
+                  onClick={() => setPageSize(sizeOpt)}
+                  className={`px-3 py-1.5 text-xs rounded-lg border font-mono uppercase transition-colors ${
+                    pageSize === sizeOpt
+                      ? 'border-purple-500 bg-purple-500/20 text-purple-300 font-semibold'
+                      : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]'
+                  }`}
+                >
+                  {sizeOpt === 'fit' ? 'Fit to Image' : sizeOpt.toUpperCase()}
+                </button>
+              ))}
+
+              <span className="text-xs text-[var(--color-text-secondary)] font-medium ml-2 mr-1">Orientation:</span>
+              {(['auto', 'portrait', 'landscape'] as const).map(orient => (
+                <button
+                  key={orient}
+                  type="button"
+                  onClick={() => setOrientation(orient)}
+                  className={`px-2.5 py-1.5 text-xs rounded-lg border font-mono capitalize transition-colors ${
+                    orientation === orient
+                      ? 'border-cyan-500 bg-cyan-500/20 text-cyan-300 font-semibold'
+                      : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]'
+                  }`}
+                >
+                  {orient}
+                </button>
+              ))}
             </div>
 
-            <Button variant="primary" size="sm" onClick={generatePdf} disabled={isGenerating}>
-              {isGenerating ? 'Building PDF...' : `Generate & Download PDF (${images.length} pages)`}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" onClick={clearAllImages}>
+                Clear All
+              </Button>
+              <Button variant="primary" size="sm" onClick={generatePdf} disabled={isGenerating}>
+                {isGenerating ? 'Building PDF...' : `Generate & Download PDF (${images.length} pages)`}
+              </Button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
             {images.map((img, idx) => (
               <div
-                key={idx}
+                key={img.id}
                 className="relative rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden group"
               >
                 <img src={img.url} alt={img.name} className="w-full h-36 object-cover" />
-                <div className="p-2.5 flex items-center justify-between text-xs">
-                  <span className="truncate text-[11px] font-mono text-[var(--color-text-secondary)] max-w-[100px]">
-                    Page {idx + 1}
-                  </span>
+                <div className="p-2.5 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-[11px] font-mono text-[var(--color-text-secondary)]">
+                      Page {idx + 1} · {img.width}×{img.height}
+                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => moveImage(idx, -1)}
+                        title="Move Earlier"
+                        aria-label={`Move ${img.name} earlier`}
+                        className="px-1.5 py-0.5 rounded bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] disabled:opacity-30"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === images.length - 1}
+                        onClick={() => moveImage(idx, 1)}
+                        title="Move Later"
+                        aria-label={`Move ${img.name} later`}
+                        className="px-1.5 py-0.5 rounded bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] disabled:opacity-30"
+                      >
+                        ↓
+                      </button>
+                    </div>
+                  </div>
                   <button
+                    type="button"
                     onClick={() => removeImage(idx)}
-                    className="text-rose-400 hover:text-rose-300 text-xs px-1.5 py-0.5 rounded bg-rose-500/10"
+                    className="w-full text-rose-400 hover:text-rose-300 text-xs px-2 py-1 rounded bg-rose-500/10"
                   >
                     Remove
                   </button>
@@ -255,10 +314,26 @@ export function ImageCompressorTool() {
   const [quality, setQuality] = useState<number>(0.75);
   const [compressedBlob, setCompressedBlob] = useState<Blob | null>(null);
   const [compressedUrl, setCompressedUrl] = useState<string>('');
+  const previewRef = useRef<string>('');
+  const compressedUrlRef = useRef<string>('');
+  previewRef.current = preview;
+  compressedUrlRef.current = compressedUrl;
+
+  useEffect(() => {
+    return () => {
+      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+      if (compressedUrlRef.current) URL.revokeObjectURL(compressedUrlRef.current);
+    };
+  }, []);
 
   const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (f) {
+      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+      if (compressedUrlRef.current) {
+        URL.revokeObjectURL(compressedUrlRef.current);
+        setCompressedUrl('');
+      }
       setFile(f);
       setPreview(URL.createObjectURL(f));
     }
@@ -266,10 +341,12 @@ export function ImageCompressorTool() {
 
   useEffect(() => {
     if (!file || !preview) return;
+    let cancelled = false;
 
     const img = new Image();
     img.src = preview;
     img.onload = () => {
+      if (cancelled) return;
       const canvas = document.createElement('canvas');
       canvas.width = img.naturalWidth;
       canvas.height = img.naturalHeight;
@@ -278,15 +355,25 @@ export function ImageCompressorTool() {
         ctx.drawImage(img, 0, 0);
         canvas.toBlob(
           blob => {
-            if (blob) {
-              setCompressedBlob(blob);
-              setCompressedUrl(URL.createObjectURL(blob));
-            }
+            canvas.width = 0;
+            canvas.height = 0;
+            if (cancelled || !blob) return;
+            if (compressedUrlRef.current) URL.revokeObjectURL(compressedUrlRef.current);
+            const nextUrl = URL.createObjectURL(blob);
+            setCompressedBlob(blob);
+            setCompressedUrl(nextUrl);
           },
           'image/jpeg',
           quality
         );
+      } else {
+        canvas.width = 0;
+        canvas.height = 0;
       }
+    };
+
+    return () => {
+      cancelled = true;
     };
   }, [file, preview, quality]);
 
@@ -394,10 +481,19 @@ export function ImageResizerTool() {
   const [height, setHeight] = useState<number>(0);
   const [aspectRatio, setAspectRatio] = useState<number>(1);
   const [lockAspect, setLockAspect] = useState<boolean>(true);
+  const previewRef = useRef<string>('');
+  previewRef.current = preview;
+
+  useEffect(() => {
+    return () => {
+      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+    };
+  }, []);
 
   const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (f) {
+      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
       setFile(f);
       const url = URL.createObjectURL(f);
       setPreview(url);
@@ -405,7 +501,7 @@ export function ImageResizerTool() {
       img.onload = () => {
         setWidth(img.naturalWidth);
         setHeight(img.naturalHeight);
-        setAspectRatio(img.naturalWidth / img.naturalHeight);
+        setAspectRatio(img.naturalWidth / Math.max(1, img.naturalHeight));
       };
       img.src = url;
     }
@@ -542,6 +638,14 @@ export function ImageResizerTool() {
 export function JpgToPngTool() {
   const [file, setFile] = useState<File | null>(null);
   const [pngUrl, setPngUrl] = useState<string>('');
+  const pngUrlRef = useRef<string>('');
+  pngUrlRef.current = pngUrl;
+
+  useEffect(() => {
+    return () => {
+      if (pngUrlRef.current) URL.revokeObjectURL(pngUrlRef.current);
+    };
+  }, []);
 
   const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -557,12 +661,21 @@ export function JpgToPngTool() {
         if (ctx) {
           ctx.drawImage(img, 0, 0);
           canvas.toBlob(blob => {
+            canvas.width = 0;
+            canvas.height = 0;
+            URL.revokeObjectURL(url);
             if (blob) {
+              if (pngUrlRef.current) URL.revokeObjectURL(pngUrlRef.current);
               setPngUrl(URL.createObjectURL(blob));
             }
           }, 'image/png');
+        } else {
+          canvas.width = 0;
+          canvas.height = 0;
+          URL.revokeObjectURL(url);
         }
       };
+      img.onerror = () => URL.revokeObjectURL(url);
       img.src = url;
     }
   };
@@ -1072,14 +1185,14 @@ export function WebpConverterTool() {
   const [targetFormat, setTargetFormat] = useState<'image/webp' | 'image/png' | 'image/jpeg'>('image/webp');
   const [quality, setQuality] = useState(0.85);
   const [outputUrl, setOutputUrl] = useState('');
+  const outputUrlRef = useRef<string>('');
+  outputUrlRef.current = outputUrl;
 
-  const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (f) {
-      setFile(f);
-      convert(f, targetFormat, quality);
-    }
-  };
+  useEffect(() => {
+    return () => {
+      if (outputUrlRef.current) URL.revokeObjectURL(outputUrlRef.current);
+    };
+  }, []);
 
   const convert = (f: File, format: string, q: number) => {
     const url = URL.createObjectURL(f);
@@ -1093,23 +1206,40 @@ export function WebpConverterTool() {
         ctx.drawImage(img, 0, 0);
         canvas.toBlob(
           blob => {
+            canvas.width = 0;
+            canvas.height = 0;
+            URL.revokeObjectURL(url);
             if (blob) {
+              if (outputUrlRef.current) URL.revokeObjectURL(outputUrlRef.current);
               setOutputUrl(URL.createObjectURL(blob));
             }
           },
           format,
           q
         );
+      } else {
+        canvas.width = 0;
+        canvas.height = 0;
+        URL.revokeObjectURL(url);
       }
     };
+    img.onerror = () => URL.revokeObjectURL(url);
     img.src = url;
+  };
+
+  const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f) {
+      setFile(f);
+      convert(f, targetFormat, quality);
+    }
   };
 
   useEffect(() => {
     if (file) {
       convert(file, targetFormat, quality);
     }
-  }, [targetFormat, quality]);
+  }, [file, targetFormat, quality]);
 
   const download = () => {
     if (!outputUrl || !file) return;
@@ -1222,35 +1352,32 @@ export function ImageMetadataTool() {
 
     const img = new Image();
     const url = URL.createObjectURL(file);
-    img.src = url;
-    await new Promise(r => { img.onload = r; });
-
-    // Read ArrayBuffer for EXIF
-    const buf = await file.arrayBuffer();
-    const view = new DataView(buf);
-    const exifTags: Record<string, string> = {};
-
+    let naturalWidth = 0;
+    let naturalHeight = 0;
     try {
-      // Simple EXIF tag scanner for JPEG
-      if (view.getUint16(0, false) === 0xFFD8) {
-        let offset = 2;
-        while (offset < view.byteLength) {
-          const marker = view.getUint16(offset, false);
-          offset += 2;
-          if (marker === 0xFFE1) {
-            // APP1 marker (EXIF)
-            view.getUint16(offset, false);
-            const exifHeader = view.getUint32(offset + 2, false);
-            if (exifHeader === 0x45786966) { // "Exif"
-              exifTags['EXIF Status'] = 'EXIF Block Detected';
-            }
-            break;
-          } else if ((marker & 0xFF00) !== 0xFF00) {
-            break;
-          } else {
-            offset += view.getUint16(offset, false);
-          }
-        }
+      await new Promise<void>(resolve => {
+        img.onload = () => resolve();
+        img.onerror = () => resolve();
+        img.src = url;
+      });
+      naturalWidth = img.naturalWidth;
+      naturalHeight = img.naturalHeight;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+
+    const exifTags: Record<string, string> = {};
+    try {
+      const summary = await extractExifSummary(file);
+      if (summary) {
+        if (summary.make) exifTags['Camera Make'] = summary.make;
+        if (summary.model) exifTags['Camera Model'] = summary.model;
+        if (summary.dateTimeOriginal) exifTags['Date Taken'] = summary.dateTimeOriginal;
+        if (summary.exposureTime) exifTags['Exposure'] = summary.exposureTime;
+        if (summary.fNumber) exifTags['Aperture'] = `f/${summary.fNumber}`;
+        if (summary.iso) exifTags['ISO'] = String(summary.iso);
+        if (summary.orientation) exifTags['Orientation'] = String(summary.orientation);
+        exifTags['GPS Metadata'] = summary.hasGps ? 'Present (sensitive location coords)' : 'None detected';
       }
     } catch {
       // EXIF parsing failure is non-fatal
@@ -1260,9 +1387,9 @@ export function ImageMetadataTool() {
       name: file.name,
       size: `${(file.size / 1024).toFixed(1)} KB (${file.size.toLocaleString()} bytes)`,
       type: file.type || 'Unknown',
-      width: img.naturalWidth,
-      height: img.naturalHeight,
-      aspectRatio: `${(img.naturalWidth / img.naturalHeight).toFixed(2)} : 1`,
+      width: naturalWidth,
+      height: naturalHeight,
+      aspectRatio: naturalHeight > 0 ? `${(naturalWidth / naturalHeight).toFixed(2)} : 1` : 'Unknown',
       lastModified: new Date(file.lastModified).toUTCString(),
       exif: exifTags,
     });
@@ -1295,10 +1422,11 @@ export function ImageMetadataTool() {
               ['Resolution', `${metadata.width} × ${metadata.height} pixels`],
               ['Aspect Ratio', metadata.aspectRatio],
               ['Last Modified', metadata.lastModified],
+              ...Object.entries(metadata.exif),
             ].map(([k, v]) => (
-              <div key={k} className="py-2.5 flex items-center justify-between">
+              <div key={k} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[var(--color-text-muted)]">{k}</span>
-                <span className="text-white font-medium">{v}</span>
+                <span className="text-[var(--color-text-primary)] font-medium break-all">{v}</span>
               </div>
             ))}
           </div>

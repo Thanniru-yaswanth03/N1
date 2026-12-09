@@ -29,6 +29,7 @@ export function Modal({
 }: ModalProps) {
   const [mounted, setMounted] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
   const descId = useId();
 
@@ -37,9 +38,16 @@ export function Modal({
     setMounted(true);
   }, []);
 
-  // Handle Escape key and body scroll lock
+  // Handle Escape key, focus restoration, and body scroll lock
   useEffect(() => {
     if (!isOpen) return;
+
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const focusTimer = window.setTimeout(() => {
+      modalRef.current?.focus();
+    }, 10);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -52,8 +60,10 @@ export function Modal({
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
+      window.clearTimeout(focusTimer);
       document.body.style.overflow = originalOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      previousFocusRef.current?.focus();
     };
   }, [isOpen, onClose]);
 
@@ -84,8 +94,9 @@ export function Modal({
       {/* Modal Dialog Surface */}
       <div
         ref={modalRef}
+        tabIndex={-1}
         className={cn(
-          'relative w-full rounded-2xl bg-n1-surface-raised border border-n1-border shadow-2xl z-10 overflow-hidden flex flex-col max-h-[90vh]',
+          'relative w-full rounded-2xl bg-n1-surface-raised border border-n1-border shadow-2xl z-10 overflow-hidden flex flex-col max-h-[90dvh] focus:outline-none',
           'animate-in zoom-in-95 duration-200',
           sizeStyles[size],
           className

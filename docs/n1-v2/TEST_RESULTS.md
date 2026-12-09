@@ -1,10 +1,41 @@
-# Phase 00 Baseline Test, Build, UI & Performance Results
+# N1 2.0 Test, Build, UI & Performance Results
 
-> Recorded verbatim from actual tool runs executed on branch `n1-v2` (at `d559746`) on Windows (`Node 22` + `pnpm 10.13.1` + local `MongoDB` + Chromium Playwright). No failing checks were hidden or relaxed.
+> All Phase 01 checks below were executed after final source edits on branch `n1-v2` (Windows, Node 22.19.0, pnpm 10.13.1, local MongoDB, headless Chromium Playwright). Phase 00 historical baseline results are preserved at the bottom for comparison.
 
 ---
 
-## 1. Typecheck, Lint, Unit/Integration & Build Gate
+## 1. Phase 01 Post-Final-Edit Verification Gate (`n1-v2`)
+
+| Check Command | Result | Exact Details |
+|---|---|---|
+| `pnpm typecheck` | **PASSED (`0`)** | All 5 TS workspace projects (`@n1/shared`, `@n1/config`, `@n1/validation`, `@n1/api`, `@n1/web`) clean |
+| `pnpm lint` (root ESLint) | **PASSED (`0`)** | `0` errors; `20` pre-existing `@typescript-eslint/no-explicit-any` warnings |
+| `pnpm --filter @n1/web lint` | **PASSED (`0`)** | `0` errors; `4` warnings |
+| `pnpm test` *(Run 1 — sequential)* | **PASSED (`0`)** | **25 files, 390 / 390 tests passed** (`@n1/validation` 43/43 [2 files], `@n1/api` 260/260 [16 files], `@n1/web` 87/87 [7 files]) |
+| `pnpm test` *(Run 2 — sequential)* | **PASSED (`0`)** | **25 files, 390 / 390 tests passed** (`@n1/validation` 43/43, `@n1/api` 260/260, `@n1/web` 87/87 — zero flakes) |
+| `pnpm build` | **PASSED (`0`)** | `@n1/{shared,config,validation,api}` compiled cleanly + Next.js `15.5.26` generated **49 / 49** static/dynamic pages |
+| `npx playwright test --reporter=list` | **PASSED (`0`)** | **68 / 68 E2E tests passed (`2.1m`)** against built local `@n1/api` (`:5000`) & `@n1/web` (`:3000`) |
+| `next dev` Network Routing Check | **PASSED (`0`)** | Verified live `/drop` creation & `/admin/login` under `next dev`: `http://localhost:5000/api/*` targeted (`0` Render requests) |
+
+### Production Route Bundle Sizes (`pnpm build`)
+- **First Load JS shared by all:** `103 kB`
+- **Routes:** `/` `134 kB` (`4.78 kB` route JS), `/drop` `132 kB`, `/drop/success/[code]` `140 kB`, `/d/[code]` `136 kB`, `/board` `119 kB`, `/board/[code]` `161 kB`, `/duel` `118 kB`, `/duel/[code]` `132 kB`, `/tools` `118 kB`, `/tools/[slug]` `399 kB` (`275 kB` page JS including pure-client `dompurify`, `marked`, `pdf-lib`, `cron-parser`, `cronstrue`), `/admin` `133 kB`, `/admin/login` `128 kB`, `/design-system` `132 kB`, `/help|/privacy|/terms` `125 kB`.
+
+### Multi-Viewport Responsive, Landmarks & Theme Verification (`132` Matrix Checks)
+Executed Playwright verification across **18 viewports** (`320, 360, 375, 390, 430, 480, 768, 820, 1024, 1280, 1366, 1440, 1920, 2560, 3440, 3840` px + `667×375` & `844×390` landscape) covering Dark + Light themes across core routes (`/`, `/drop`, `/board`, live `/board/[code]`, `/duel`, `/tools`, `/tools/json-formatter`, `/tools/cron-parser`, `/tools/image-converter`, `/design-system`, `/admin/login`):
+- **Horizontal Overflow (`scrollWidth > clientWidth`):** `0 / 132`
+- **Multi-`<main>` Landmark Violations:** `0 / 132`
+- **Study Board `Share` Button Visibility Failures:** `0` (`>= 32px` inside viewport across all tested sizes `320px–3840px`)
+- **Uncaught `pageerror` & Console Error Count:** `0 / 132`
+- **Unintended `onrender.com` Requests:** `0 / 132`
+- **Captured Phase 01 Visual Evidence:** `12` PNG screenshots saved and visually verified in `docs/screenshots/n1-v2-phase01/`.
+- **Hardware Coverage Caveat:** Verified in headless Chromium desktop/mobile viewport emulation; physical iOS Safari / Android device hardware testing remains unrun locally.
+
+---
+
+## 2. Phase 00 Historical Baseline (Pre-Remediation Comparison)
+
+> Recorded verbatim on `d559746` prior to Phase 01 remediation fixes:
 
 | Check Command | Result | Exact Details |
 |---|---|---|

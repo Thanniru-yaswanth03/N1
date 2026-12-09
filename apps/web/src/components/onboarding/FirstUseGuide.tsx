@@ -39,17 +39,17 @@ export function FirstUseGuide() {
           type="button"
           onClick={handleDismiss}
           aria-label="Dismiss first-time guide"
-          className="absolute top-3.5 right-3.5 text-xs text-n1-text-muted hover:text-n1-text-primary p-1.5 rounded-lg hover:bg-n1-surface transition-colors"
+          className="absolute top-2.5 right-2.5 min-w-[36px] min-h-[36px] flex items-center justify-center text-xs text-n1-text-muted hover:text-n1-text-primary rounded-lg hover:bg-n1-surface transition-colors"
         >
           ✕
         </button>
 
-        <div className="flex items-center gap-2 mb-3">
+        <div className="flex flex-wrap items-center gap-2 mb-3 pr-10">
           <span className="text-base">👋</span>
           <h2 className="text-sm font-bold text-n1-text-primary tracking-tight">
             Welcome to N1 — The Zero-Account Ephemeral Platform
           </h2>
-          <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-n1-purple/20 text-n1-purple-light font-semibold border border-n1-purple/30">
+          <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-n1-purple/20 text-n1-purple-light font-semibold border border-n1-purple/30 shrink-0">
             First Visit
           </span>
         </div>

@@ -225,8 +225,10 @@ export function DuelResults({
                 key={questionKey}
                 className="bg-zinc-900/60 border border-zinc-800 rounded-xl p-5 space-y-4 transition-all"
               >
-                <div
-                  className="flex items-start justify-between gap-4 cursor-pointer"
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  className="w-full text-left flex items-start justify-between gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded-lg"
                   onClick={() => setExpandedQuestion(isExpanded ? null : questionKey)}
                 >
                   <div className="space-y-1">
@@ -250,7 +252,7 @@ export function DuelResults({
                   <span className="text-zinc-500 text-xs shrink-0 mt-1">
                     {isExpanded ? 'Hide ▲' : 'Show Details ▼'}
                   </span>
-                </div>
+                </button>
 
                 {/* Code Snippet if present */}
                 {item.codeSnippet && (

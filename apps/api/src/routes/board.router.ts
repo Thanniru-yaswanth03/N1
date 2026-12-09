@@ -2,6 +2,17 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { createBoardRoomSchema, updateBoardElementsSchema } from '@n1/validation';
 import { boardRoomService } from '../services/board-room.service.js';
 import { boardCreationRateLimiter } from '../security/rate-limiter.js';
+import { boardWebSocketManager } from '../websocket/board.socket.js';
+
+function extractCreatorToken(req: Request): string | undefined {
+  const token =
+    (req.headers['x-creator-token'] as string | undefined) ||
+    (req.body?.creatorToken as string | undefined) ||
+    (req.query.token as string | undefined) ||
+    (req.query.creatorToken as string | undefined) ||
+    (req.query.host as string | undefined);
+  return token?.trim() || undefined;
+}
 
 export const boardRouter = Router();
 
@@ -210,13 +221,51 @@ boardRouter.put(
         return;
       }
 
+      const token = extractCreatorToken(req);
+      const room = await boardRoomService.getRoom(code, token);
+      if (!room) {
+        res.status(404).json({
+          success: false,
+          error: {
+            code: 'ROOM_NOT_FOUND',
+            message: 'Study room not found or expired',
+          },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      if (room.isExpired) {
+        res.status(410).json({
+          success: false,
+          error: {
+            code: 'ROOM_EXPIRED',
+            message: 'This Study Board room has expired and its content was permanently deleted.',
+          },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      if (!room.allowParticipantEditing && !room.isCreator) {
+        res.status(403).json({
+          success: false,
+          error: {
+            code: 'EDITING_LOCKED',
+            message: 'Editing is currently locked by the Room Host.',
+          },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
       const parseResult = updateBoardElementsSchema.safeParse(req.body);
-      if (!parseResult.success) {
+      if (!parseResult.success || parseResult.data.elements.length > 5000) {
         res.status(400).json({
           success: false,
           error: {
             code: 'VALIDATION_ERROR',
-            message: 'Invalid canvas elements payload',
+            message: 'Invalid or oversized canvas elements payload (max 5000 elements)',
           },
           timestamp: new Date().toISOString(),
         });
@@ -235,6 +284,8 @@ boardRouter.put(
         });
         return;
       }
+
+      boardWebSocketManager.syncElementsFromRest(code, parseResult.data.elements);
 
       res.status(200).json({
         success: true,
@@ -283,6 +334,44 @@ boardRouter.post(
         return;
       }
 
+      const token = extractCreatorToken(req);
+      const room = await boardRoomService.getRoom(code, token);
+      if (!room) {
+        res.status(404).json({
+          success: false,
+          error: {
+            code: 'ROOM_NOT_FOUND',
+            message: 'Study room not found or expired',
+          },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      if (room.isExpired) {
+        res.status(410).json({
+          success: false,
+          error: {
+            code: 'ROOM_EXPIRED',
+            message: 'This Study Board room has expired and its content was permanently deleted.',
+          },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      if (!room.allowParticipantEditing && !room.isCreator) {
+        res.status(403).json({
+          success: false,
+          error: {
+            code: 'EDITING_LOCKED',
+            message: 'Only authorized Room Host can clear a locked board.',
+          },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
       const success = await boardRoomService.clearElements(code);
       if (!success) {
         res.status(404).json({
@@ -295,6 +384,8 @@ boardRouter.post(
         });
         return;
       }
+
+      boardWebSocketManager.syncClearFromRest(code);
 
       res.status(200).json({
         success: true,

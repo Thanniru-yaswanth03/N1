@@ -95,7 +95,7 @@ test.describe('Critical Scenario: File Drop Full Lifecycle', () => {
 
     // 10. Verify recipient page access is rejected
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'This Drop has expired.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'This Drop Has Expired' })).toBeVisible();
 
     // 11. Verify raw download API request is rejected with 410 Gone
     const downloadRes = await request.get(

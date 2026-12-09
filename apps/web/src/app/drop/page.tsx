@@ -663,6 +663,8 @@ export default function CreateDropPage() {
                 <div className="pt-2 animate-fadeIn">
                   <div className="relative flex items-center">
                     <input
+                      id="drop-password-input"
+                      aria-label="Drop passphrase"
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={e => setPassword(e.target.value)}
@@ -722,6 +724,8 @@ export default function CreateDropPage() {
 
                 {viewLimitOption === 'custom' && (
                   <input
+                    id="custom-view-limit-input"
+                    aria-label="Custom view limit"
                     type="number"
                     min={1}
                     max={100}

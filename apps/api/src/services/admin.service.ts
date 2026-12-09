@@ -127,8 +127,9 @@ export class AdminService {
       filter['type'] = options.type;
     }
     if (options.search) {
-      const clean = options.search.toUpperCase().trim();
-      filter['code'] = { $regex: clean };
+      const clean = options.search.toUpperCase().trim().slice(0, 16);
+      const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter['code'] = { $regex: escaped };
     }
 
     const [docs, total] = await Promise.all([
@@ -217,9 +218,11 @@ export class AdminService {
     // Delete file records
     await DropFile.deleteMany({ dropId: drop._id.toString() }).exec();
 
-    // Mark drop as deleted
+    // Mark drop as deleted and clear byte counters so telemetry reflects purged state
     drop.status = 'deleted';
     drop.textContent = null;
+    drop.fileCount = 0;
+    drop.totalSizeBytes = 0;
     drop.isExpired = true;
     await drop.save();
 
@@ -247,6 +250,7 @@ export class AdminService {
 
     const docs = await AbuseReportModel.find(filter)
       .sort({ createdAt: -1 })
+      .limit(500)
       .lean()
       .exec();
 
@@ -368,6 +372,8 @@ export class AdminService {
 
     const mem = process.memoryUsage();
 
+    const { expirationService } = await import('./expiration.service.js');
+
     return {
       status: dbStatus === 'connected' ? 'healthy' : 'degraded',
       uptimeSeconds: Math.floor(process.uptime()),
@@ -382,7 +388,7 @@ export class AdminService {
         latencyMs,
       },
       worker: {
-        active: true,
+        active: expirationService.isRunning(),
         intervalSeconds: env.CLEANUP_INTERVAL_SECONDS,
       },
     };

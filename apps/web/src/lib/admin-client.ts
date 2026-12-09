@@ -9,22 +9,10 @@ import {
   StorageMetrics,
   TelemetryStatistics,
 } from '@n1/shared';
+import { resolvePublicApiUrl } from './env';
 
 function getAdminApiBaseUrl(): string {
-  if (
-    process.env.NEXT_PUBLIC_API_URL &&
-    process.env.NEXT_PUBLIC_API_URL !== 'http://localhost:5000' &&
-    process.env.NEXT_PUBLIC_API_URL !== 'http://127.0.0.1:5000'
-  ) {
-    return process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, '');
-  }
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname;
-    if (host && host !== 'localhost' && host !== '127.0.0.1') {
-      return 'https://n1-api.onrender.com';
-    }
-  }
-  return (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+  return resolvePublicApiUrl();
 }
 
 const ADMIN_TOKEN_KEY = 'n1_admin_token';
@@ -88,6 +76,9 @@ async function adminRequest<T>(
   const json = await response.json().catch(() => null);
 
   if (!response.ok || !json?.success) {
+    if (response.status === 401 && !endpoint.includes('/auth/login')) {
+      clearAdminSession();
+    }
     const error = json?.error;
     throw new AdminApiError(
       error?.message || `HTTP ${response.status} - Request failed`,

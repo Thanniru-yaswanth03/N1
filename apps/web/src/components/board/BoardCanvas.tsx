@@ -174,12 +174,33 @@ export function BoardCanvas({
   const strokeIdRef = useRef<string>('');
   const lastDrawEmitRef = useRef<number>(0);
   const isCreatorRef = useRef<boolean>(isCreator);
+  const panRef = useRef<{ x: number; y: number }>(pan);
+  const zoomRef = useRef<number>(zoom);
+  const renderRef = useRef<() => void>(() => {});
+  const renderRafRef = useRef<number | null>(null);
+
+  const scheduleRender = useCallback(() => {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (renderRafRef.current !== null) return;
+    renderRafRef.current = requestAnimationFrame(() => {
+      renderRafRef.current = null;
+      renderRef.current();
+    });
+  }, []);
 
   useEffect(() => {
     isCreatorRef.current = isCreator;
   }, [isCreator]);
 
-  // External viewport sync (e.g. participant following teacher, only if not manually exploring)
+  useEffect(() => {
+    panRef.current = pan;
+  }, [pan]);
+
+  useEffect(() => {
+    zoomRef.current = zoom;
+  }, [zoom]);
+
+  // External viewport sync (e.g. participant following host, only if not manually exploring)
   useEffect(() => {
     if (externalViewport && autoFocusEnabled && !isUserExploring) {
       setPan(externalViewport.pan);
@@ -303,37 +324,50 @@ export function BoardCanvas({
 
   const elementsRef = useRef<BoardElement[]>(elements);
   const hasMovedRef = useRef<boolean>(false);
+  const selectedIdsRef = useRef<Set<string>>(selectedIds);
+  const editingIdRef = useRef<string | null>(editingId);
+  const lastAppliedColorRef = useRef<string>(activeColor);
+
   useEffect(() => {
     elementsRef.current = elements;
   }, [elements]);
 
-  // Update color of selected elements when activeColor changes
   useEffect(() => {
-    if (selectedIds.size > 0 && !editingId) {
-      setElements(prev => {
-        let changed = false;
-        const next = prev.map(el => {
-          if (selectedIds.has(el.id) && el.color !== activeColor) {
-            changed = true;
-            return {
-              ...el,
-              color: activeColor,
-              fillColor: el.type === 'shape' ? `${activeColor}20` : el.fillColor,
-              updatedAt: Date.now(),
-            };
-          }
-          return el;
-        });
-        if (changed) {
-          elementsRef.current = next;
-          onElementsChange?.(next);
-          onHistoryPush?.(next);
-          return next;
-        }
-        return prev;
-      });
+    selectedIdsRef.current = selectedIds;
+  }, [selectedIds]);
+
+  useEffect(() => {
+    editingIdRef.current = editingId;
+  }, [editingId]);
+
+  // Update color of selected elements when activeColor changes (side effects kept outside React updaters)
+  useEffect(() => {
+    if (lastAppliedColorRef.current === activeColor) return;
+    lastAppliedColorRef.current = activeColor;
+    const currentSelected = selectedIdsRef.current;
+    if (currentSelected.size === 0 || editingIdRef.current) return;
+
+    let changed = false;
+    const next = elementsRef.current.map(el => {
+      if (currentSelected.has(el.id) && el.color !== activeColor) {
+        changed = true;
+        return {
+          ...el,
+          color: activeColor,
+          fillColor: el.type === 'shape' ? `${activeColor}20` : el.fillColor,
+          updatedAt: Date.now(),
+        };
+      }
+      return el;
+    });
+
+    if (changed) {
+      elementsRef.current = next;
+      setElements(next);
+      onElementsChange?.(next);
+      onHistoryPush?.(next);
     }
-  }, [activeColor]);
+  }, [activeColor, setElements, onElementsChange, onHistoryPush]);
 
   // Convert screen coordinates to canvas world coordinates
   const screenToWorld = useCallback(
@@ -790,6 +824,7 @@ export function BoardCanvas({
       if (ctx) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
+      scheduleRender();
     };
 
     handleResize();
@@ -803,14 +838,22 @@ export function BoardCanvas({
       ro.observe(container);
     }
 
+    const handleVisibility = () => {
+      if (!document.hidden) {
+        scheduleRender();
+      }
+    };
+
     window.addEventListener('resize', handleResize);
     window.addEventListener('orientationchange', handleResize);
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
       ro?.disconnect();
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('orientationchange', handleResize);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, []);
+  }, [scheduleRender]);
 
   // Fit to screen calculation listener
   useEffect(() => {
@@ -1445,16 +1488,20 @@ export function BoardCanvas({
     zoom,
   ]);
 
-  // Request Animation Frame Render Loop
+  // Event-driven dirty-flag canvas render scheduling (eliminates 60fps idle CPU/battery burn)
+  renderRef.current = render;
   useEffect(() => {
-    let animId: number;
-    const loop = () => {
-      render();
-      animId = requestAnimationFrame(loop);
+    scheduleRender();
+  }, [render, scheduleRender]);
+
+  useEffect(() => {
+    return () => {
+      if (renderRafRef.current !== null) {
+        cancelAnimationFrame(renderRafRef.current);
+        renderRafRef.current = null;
+      }
     };
-    animId = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(animId);
-  }, [render]);
+  }, []);
 
   // Prevent mobile browser bounce, pull-to-refresh, and edge-swipe back navigation during canvas interaction
   useEffect(() => {
@@ -1484,24 +1531,22 @@ export function BoardCanvas({
     onUserManualPan?.();
     if (e.ctrlKey || e.metaKey) {
       const zoomFactor = e.deltaY < 0 ? 1.05 : 0.95;
-      setZoom(prev => {
-        const nextZoom = Math.min(3.0, Math.max(0.25, prev * zoomFactor));
-        if (isCreatorRef.current) {
-          onViewportChange?.(pan, nextZoom);
-        }
-        return nextZoom;
-      });
+      const nextZoom = Math.min(3.0, Math.max(0.25, zoomRef.current * zoomFactor));
+      zoomRef.current = nextZoom;
+      setZoom(() => nextZoom);
+      if (isCreatorRef.current) {
+        onViewportChange?.(panRef.current, nextZoom);
+      }
     } else {
-      setPan(prev => {
-        const nextPan = {
-          x: prev.x - e.deltaX,
-          y: prev.y - e.deltaY,
-        };
-        if (isCreatorRef.current) {
-          onViewportChange?.(nextPan, zoom);
-        }
-        return nextPan;
-      });
+      const nextPan = {
+        x: panRef.current.x - e.deltaX,
+        y: panRef.current.y - e.deltaY,
+      };
+      panRef.current = nextPan;
+      setPan(nextPan);
+      if (isCreatorRef.current) {
+        onViewportChange?.(nextPan, zoomRef.current);
+      }
     }
   };
 
@@ -2046,6 +2091,7 @@ export function BoardCanvas({
           height: Math.max(...relativePoints.map(p => p.y)),
           color: activeColor,
           strokeWidth: activeTool === 'highlighter' ? 14 : strokeWidth,
+          isHighlighter: activeTool === 'highlighter' ? true : undefined,
           points: relativePoints,
           zIndex: elements.length + 1,
           updatedAt: Date.now(),

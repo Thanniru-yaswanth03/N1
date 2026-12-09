@@ -151,7 +151,8 @@ export class DropService {
 
     try {
       // 1. Validate Drop Type
-      const rawType = (params.drop_type || params.type || '').trim().toLowerCase();
+      const rawDropType = params.drop_type ?? params.type;
+      const rawType = typeof rawDropType === 'string' ? rawDropType.trim().toLowerCase() : '';
       if (!rawType || (rawType !== 'text' && rawType !== 'files' && rawType !== 'file')) {
         throw new DropServiceError(
           400,
@@ -163,21 +164,21 @@ export class DropService {
       const dropType: 'text' | 'files' = isTextDrop ? 'text' : 'files';
 
       // 2. Validate Expiry
-      const rawExpiry = (params.expiry || '').trim() as ExpiryPreset;
-      if (!rawExpiry || !EXPIRY_PRESETS.includes(rawExpiry)) {
+      const rawExpiry = typeof params.expiry === 'string' ? params.expiry.trim() : '';
+      if (!rawExpiry || !EXPIRY_PRESETS.includes(rawExpiry as ExpiryPreset)) {
         throw new DropServiceError(
           400,
           'INVALID_EXPIRY',
           `Expiry preset must be one of: ${EXPIRY_PRESETS.join(', ')}.`
         );
       }
-      const durationMs = EXPIRY_DURATIONS_MS[rawExpiry];
+      const durationMs = EXPIRY_DURATIONS_MS[rawExpiry as ExpiryPreset];
       const expiresAt = new Date(Date.now() + durationMs);
 
       // 3. Validate Optional Password
       let passwordHash: string | null = null;
       if (params.password !== undefined && params.password !== null) {
-        const pass = String(params.password);
+        const pass = typeof params.password === 'string' ? params.password.trim() : String(params.password).trim();
         if (pass.length > 0) {
           if (pass.length > 128) {
             throw new DropServiceError(
@@ -521,14 +522,23 @@ export class DropService {
   }
 
   /**
-   * Burns a drop immediately, setting its status to burned and purging storage files.
+   * Burns a drop immediately, setting its status to burned and purging all storage files and file docs.
    */
   public async burnDrop(drop: IDropDocument): Promise<void> {
     await this.dropRepo.markAsBurned(drop._id.toString());
-    if (drop.type === 'file') {
-      const files = await this.dropFileRepo.findByDropId(drop._id);
+    await this.finalizeBurnedDrop(drop._id.toString());
+  }
+
+  /**
+   * Purges all remaining files and DB records for an already-burned drop after streaming completes.
+   */
+  public async finalizeBurnedDrop(dropId: string): Promise<void> {
+    const files = await this.dropFileRepo.findByDropId(dropId);
+    if (files.length > 0) {
       await this.storage.cleanupFiles(files.map(f => f.filePath));
+      await this.dropFileRepo.deleteByDropId(dropId);
     }
+    await this.dropRepo.purgeDropContent(dropId, true);
   }
 
   /**
@@ -559,7 +569,7 @@ export class DropService {
         ? 'BURNED'
         : drop.status === 'deleted'
         ? 'DELETED'
-        : Boolean(drop.passwordHash)
+        : drop.passwordHash
         ? 'PASSWORD_LOCKED'
         : 'ACTIVE',
       dropType: isTextDrop ? 'text' : 'files',

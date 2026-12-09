@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { resolvePublicApiUrl } from '../../lib/env';
 import Link from 'next/link';
 import {
   RecentDropItem,
@@ -83,12 +84,7 @@ export function RecentDropsDrawer({ isOpen, onClose }: RecentDropsDrawerProps) {
 
     setDeletingCode(item.code);
     try {
-      const apiBase =
-        process.env.NEXT_PUBLIC_API_URL && !process.env.NEXT_PUBLIC_API_URL.includes('localhost')
-          ? process.env.NEXT_PUBLIC_API_URL
-          : typeof window !== 'undefined' && !window.location.hostname.includes('localhost')
-            ? 'https://n1-api.onrender.com'
-            : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000');
+      const apiBase = resolvePublicApiUrl();
       await fetch(`${apiBase}/api/drop/${item.code}`, {
         method: 'DELETE',
         headers: {

@@ -54,6 +54,7 @@ export const boardElementSchema = z
     fill: z.string().max(50).optional(),
     strokeWidth: z.number().finite().min(0).max(100).optional(),
     strokeType: z.enum(['solid', 'dashed']).optional(),
+    isHighlighter: z.boolean().optional(),
     content: z.string().max(5000).optional(),
     text: z.string().max(5000).optional(),
     fontSize: z.number().finite().optional(),
@@ -145,6 +146,10 @@ export const boardSocketClientMessageSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('LOWER_HAND'),
     targetUserId: z.string().min(1).max(100).optional(),
+  }),
+  z.object({
+    type: z.literal('CLAIM_HOST'),
+    token: z.string().trim().min(1).max(120),
   }),
   z.object({
     type: z.literal('SEND_REACTION'),

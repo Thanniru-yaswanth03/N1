@@ -92,12 +92,29 @@ export function BoardHeader({
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [hostMenuOpen, setHostMenuOpen] = useState(false);
   const [claimHostModalOpen, setClaimHostModalOpen] = useState(false);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [claimKeyInput, setClaimKeyInput] = useState('');
   const [claimError, setClaimError] = useState<string | null>(null);
   const [isClaiming, setIsClaiming] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState<string>('');
 
   const headerRef = useRef<HTMLElement | null>(null);
+
+  // Close menus & dialogs on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setHostMenuOpen(false);
+        setMoreMenuOpen(false);
+        setExportMenuOpen(false);
+        setTemplateMenuOpen(false);
+        setClaimHostModalOpen(false);
+        setConfirmClearOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Close menus when clicking outside
   useEffect(() => {
@@ -169,24 +186,24 @@ export function BoardHeader({
     <>
       <header
         ref={headerRef}
-        className="fixed top-0 left-0 right-0 z-40 h-[calc(3.5rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-2 sm:px-4 border-b border-[var(--color-border-subtle)] bg-[#09090f]/95 backdrop-blur-xl flex items-center justify-between gap-1 sm:gap-2 select-none w-full max-w-full overflow-visible"
+        className="fixed top-0 left-0 right-0 z-40 h-[calc(3.5rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-1.5 sm:px-4 border-b border-[var(--color-border-subtle)] bg-[#09090f]/95 backdrop-blur-xl flex items-center justify-between gap-1 sm:gap-2 select-none w-full max-w-full overflow-visible"
       >
         {/* ── Left: Back Link, Room Code Badge, Role Pill, Title ── */}
-        <div className="flex items-center gap-1 sm:gap-2 min-w-0 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 shrink">
           <Link
             href="/board"
             aria-label="Back to Study Board Hub"
-            className="flex items-center gap-1 text-xs text-[var(--color-text-muted)] hover:text-cyan-400 transition-colors shrink-0 p-1.5 rounded-xl hover:bg-white/5 active:scale-95"
+            className="flex items-center justify-center gap-1 text-xs text-[var(--color-text-muted)] hover:text-cyan-400 transition-colors shrink-0 p-1.5 min-w-[28px] sm:min-w-[36px] min-h-[38px] sm:min-h-[34px] rounded-xl hover:bg-white/5 active:scale-95"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
             </svg>
-            <span className="hidden md:inline font-medium">Hub</span>
+            <span className="hidden lg:inline font-medium">Hub</span>
           </Link>
 
-          {/* Room Title (Tablet & Desktop) */}
+          {/* Room Title (Desktop xl+) */}
           <span
-            className="hidden md:inline-block text-xs sm:text-sm font-bold text-white max-w-[110px] lg:max-w-[170px] truncate"
+            className="hidden xl:inline-block text-xs sm:text-sm font-bold text-white max-w-[140px] truncate"
             title={roomTitle}
           >
             {roomTitle}
@@ -198,35 +215,51 @@ export function BoardHeader({
             onClick={copyCode}
             title="Click to copy Room Code"
             aria-label={`Room Code ${roomCode}. Click to copy.`}
-            className="flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-lg font-mono text-[11px] sm:text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 active:scale-95 transition-all shrink-0 focus-ring"
+            className="flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-lg font-mono text-[11px] sm:text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 active:scale-95 transition-all shrink-0 min-h-[36px] sm:min-h-[34px] focus-ring"
           >
             <span>{roomCode}</span>
             {copiedCode ? (
               <span className="text-[10px] text-emerald-400 font-bold">✓</span>
             ) : (
-              <svg className="w-3 h-3 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-3 h-3 opacity-70 hidden min-[360px]:block" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
               </svg>
             )}
           </button>
 
-          {/* Role Badge (Desktop: full pill, Mobile: compact icon) */}
+          {/* Role Badge (Mobile Host/Admin badge also toggles Host Controls) */}
           {isCreator ? (
-            <span
+            <button
+              type="button"
+              onClick={() => {
+                setHostMenuOpen(prev => !prev);
+                setMoreMenuOpen(false);
+                setExportMenuOpen(false);
+                setTemplateMenuOpen(false);
+              }}
+              aria-label="Host Controls"
               title="Classroom Host (Super Admin)"
-              className="px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide uppercase bg-gradient-to-r from-amber-500/25 via-yellow-500/20 to-amber-500/25 text-amber-300 border border-amber-500/50 shadow-[0_0_10px_rgba(245,158,11,0.25)] shrink-0 inline-flex items-center gap-1"
+              className="px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide uppercase bg-gradient-to-r from-amber-500/25 via-yellow-500/20 to-amber-500/25 text-amber-300 border border-amber-500/50 shadow-[0_0_10px_rgba(245,158,11,0.25)] shrink-0 inline-flex items-center justify-center gap-1 min-h-[34px] sm:min-h-[26px] cursor-pointer"
             >
               <span>👑</span>
               <span className="hidden sm:inline">Host</span>
-            </span>
+            </button>
           ) : isAdmin ? (
-            <span
+            <button
+              type="button"
+              onClick={() => {
+                setHostMenuOpen(prev => !prev);
+                setMoreMenuOpen(false);
+                setExportMenuOpen(false);
+                setTemplateMenuOpen(false);
+              }}
+              aria-label="Co-Host Controls"
               title="Classroom Admin (Co-Host)"
-              className="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shrink-0 inline-flex items-center gap-1"
+              className="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shrink-0 inline-flex items-center justify-center gap-1 min-h-[34px] sm:min-h-[26px] cursor-pointer"
             >
               <span>🛡️</span>
               <span className="hidden sm:inline">Admin</span>
-            </span>
+            </button>
           ) : (
             <span
               title="Classroom Participant"
@@ -239,7 +272,7 @@ export function BoardHeader({
 
           {/* Live Presenter Pill */}
           {presenterUserId && (
-            <div className="hidden sm:flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40 shrink-0 animate-pulse">
+            <div className="hidden xl:flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40 shrink-0 animate-pulse">
               <span>📡 Live</span>
             </div>
           )}
@@ -279,7 +312,7 @@ export function BoardHeader({
                   setMoreMenuOpen(false);
                 }}
                 title="Room Host Controls & Classroom Ejection"
-                className="flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-500/25 via-yellow-500/20 to-amber-500/25 text-amber-300 border border-amber-500/50 hover:border-amber-400 transition-all shadow-[0_0_12px_rgba(245,158,11,0.25)] shrink-0 active:scale-95 cursor-pointer min-h-[34px]"
+                className="hidden sm:flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-500/25 via-yellow-500/20 to-amber-500/25 text-amber-300 border border-amber-500/50 hover:border-amber-400 transition-all shadow-[0_0_12px_rgba(245,158,11,0.25)] shrink-0 active:scale-95 cursor-pointer min-h-[34px]"
               >
                 <span>👑</span>
                 <span className="hidden sm:inline">Host Controls</span>
@@ -411,9 +444,7 @@ export function BoardHeader({
                       type="button"
                       onClick={() => {
                         setHostMenuOpen(false);
-                        if (confirm('Clear the entire board? All student drawings and notes will be permanently erased.')) {
-                          onClear();
-                        }
+                        setConfirmClearOpen(true);
                       }}
                       className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-rose-500/10 hover:bg-rose-500/20 text-rose-300"
                     >
@@ -474,10 +505,10 @@ export function BoardHeader({
             }}
             title="Classroom Participants"
             aria-label={`Participants: ${connectedUsers.length} online`}
-            className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-xl text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 active:scale-95 transition-all shrink-0 min-h-[34px]"
+            className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1 rounded-xl text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 active:scale-95 transition-all shrink-0 min-h-[38px] sm:min-h-[34px]"
           >
             <span>👥</span>
-            <span className="hidden sm:inline">Users</span>
+            <span className="hidden lg:inline">Users</span>
             <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-cyan-400 text-black font-bold">
               {connectedUsers.length}
             </span>
@@ -494,10 +525,10 @@ export function BoardHeader({
               }}
               title="Open Classroom Chat &amp; Q&amp;A"
               aria-label="Classroom Chat"
-              className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-white border border-white/10 active:scale-95 transition-all shrink-0 relative min-h-[34px]"
+              className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-white border border-white/10 active:scale-95 transition-all shrink-0 relative min-h-[38px] sm:min-h-[34px]"
             >
               <span>💬</span>
-              <span className="hidden sm:inline">Chat</span>
+              <span className="hidden lg:inline">Chat</span>
               {(unreadMessageCount || 0) > 0 && (
                 <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-rose-500 text-white font-bold animate-pulse shadow-sm">
                   {unreadMessageCount}
@@ -513,7 +544,7 @@ export function BoardHeader({
               onClick={onToggleRaiseHand}
               title={handRaised ? 'Lower your hand' : 'Raise hand to ask question'}
               aria-label={handRaised ? 'Lower Hand' : 'Raise Hand'}
-              className={`hidden md:flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold border transition-all shrink-0 min-h-[34px] ${
+              className={`hidden lg:flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold border transition-all shrink-0 min-h-[34px] ${
                 handRaised
                   ? 'bg-amber-500/25 text-amber-300 border-amber-500/50 shadow-sm animate-pulse'
                   : 'bg-white/5 hover:bg-white/10 text-zinc-300 border-white/10'
@@ -528,7 +559,7 @@ export function BoardHeader({
           <div
             role="status"
             aria-label={`Connection status: ${connectionStatus}`}
-            className="hidden lg:flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold tracking-wider uppercase border border-[var(--color-border-subtle)] bg-[var(--color-surface)] shrink-0"
+            className="hidden xl:flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold tracking-wider uppercase border border-[var(--color-border-subtle)] bg-[var(--color-surface)] shrink-0"
           >
             <span
               className={`w-2 h-2 rounded-full shrink-0 ${
@@ -578,8 +609,8 @@ export function BoardHeader({
             )}
           </div>
 
-          {/* Template Switcher (Desktop) */}
-          <div className="relative hidden md:block">
+          {/* Template Switcher (Desktop lg+) */}
+          <div className="relative hidden lg:block">
             <Button
               variant="secondary"
               size="sm"
@@ -623,8 +654,8 @@ export function BoardHeader({
             )}
           </div>
 
-          {/* Export Dropdown (Desktop) */}
-          <div className="relative hidden sm:block">
+          {/* Export Dropdown (Desktop lg+) */}
+          <div className="relative hidden lg:block">
             <Button
               variant="secondary"
               size="sm"
@@ -685,38 +716,34 @@ export function BoardHeader({
             )}
           </div>
 
-          {/* Clear Canvas Button (Desktop) */}
+          {/* Clear Canvas Button (Desktop xl+) */}
           <button
             type="button"
-            onClick={() => {
-              if (confirm('Clear the entire board? All anonymous collaborators will see this change.')) {
-                onClear();
-              }
-            }}
+            onClick={() => setConfirmClearOpen(true)}
             title="Clear Board Canvas"
             aria-label="Clear canvas"
-            className="hidden lg:inline-flex p-2 rounded-xl text-[var(--color-text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors focus-ring shrink-0"
+            className="hidden xl:inline-flex p-2 rounded-xl text-[var(--color-text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors focus-ring shrink-0"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
             </svg>
           </button>
 
-          {/* Desktop Share Button */}
+          {/* Universal Share Button (Always directly visible & reachable across all viewports 320px-3840px) */}
           <Button
             variant="primary"
             size="sm"
             onClick={onShare}
-            className="hidden sm:inline-flex bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs px-3 shadow-sm shadow-cyan-500/20 shrink-0 min-h-[34px]"
+            className="inline-flex items-center justify-center gap-1 bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-[11px] sm:text-xs px-2 sm:px-3 shadow-sm shadow-cyan-500/20 shrink-0 min-h-[38px] sm:min-h-[34px]"
           >
-            <svg className="w-3.5 h-3.5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-3.5 h-3.5 hidden min-[360px]:inline shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
             </svg>
             <span>Share</span>
           </Button>
 
-          {/* ── Mobile More / Overflow Menu Button (Phone < sm) ── */}
-          <div className="relative sm:hidden">
+          {/* ── Compact Overflow Menu Button (Phone & Tablet < lg) ── */}
+          <div className="relative lg:hidden">
             <button
               type="button"
               onClick={() => {
@@ -900,9 +927,7 @@ export function BoardHeader({
                     type="button"
                     onClick={() => {
                       setMoreMenuOpen(false);
-                      if (confirm('Clear the entire board? All student drawings and notes will be permanently erased.')) {
-                        onClear();
-                      }
+                      setConfirmClearOpen(true);
                     }}
                     className="w-full px-3 py-2 text-xs rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 flex items-center justify-between transition-colors"
                   >
@@ -1028,6 +1053,47 @@ export function BoardHeader({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Non-Blocking Confirm Clear Canvas Modal */}
+      {confirmClearOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Clear Study Board Confirmation"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150"
+          onClick={e => {
+            if (e.target === e.currentTarget) setConfirmClearOpen(false);
+          }}
+        >
+          <div className="w-full max-w-sm p-5 sm:p-6 rounded-3xl border border-rose-500/40 bg-[#121222] shadow-2xl space-y-4 text-left">
+            <div className="space-y-1.5">
+              <h3 className="text-base font-bold text-white">Clear Study Board?</h3>
+              <p className="text-xs text-zinc-400 leading-relaxed">
+                All drawings, shapes, notes, and text on this board will be erased for every collaborator in the session.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmClearOpen(false)}
+                className="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white bg-white/5 hover:bg-white/10 transition-colors min-h-[38px]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmClearOpen(false);
+                  onClear();
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 transition-colors min-h-[38px]"
+              >
+                Clear Entire Board
+              </button>
+            </div>
           </div>
         </div>
       )}

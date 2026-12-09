@@ -33,6 +33,7 @@ export function BoardChatDrawer({
   onKickUser,
 }: BoardChatDrawerProps) {
   const [inputText, setInputText] = useState('');
+  const [confirmKickUserId, setConfirmKickUserId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -229,18 +230,36 @@ export function BoardChatDrawer({
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {isAdmin && !isSelf && !isOwner && onKickUser && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (confirm(`Remove ${msg.userName} from this study room?`)) {
-                                onKickUser(msg.userId);
-                              }
-                            }}
-                            title={`Kick ${msg.userName}`}
-                            className="text-[9px] text-rose-400 hover:text-white px-1.5 py-0.5 rounded bg-rose-500/15 hover:bg-rose-600 border border-rose-500/30 transition-all font-semibold"
-                          >
-                            🚫 Kick
-                          </button>
+                          confirmKickUserId === msg.userId ? (
+                            <span className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onKickUser(msg.userId);
+                                  setConfirmKickUserId(null);
+                                }}
+                                className="text-[9px] text-white px-1.5 py-0.5 rounded bg-rose-600 hover:bg-rose-500 border border-rose-400 font-bold transition-colors"
+                              >
+                                Confirm Kick
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmKickUserId(null)}
+                                className="text-[9px] text-zinc-300 hover:text-white px-1.5 py-0.5 rounded bg-white/10 transition-colors"
+                              >
+                                Cancel
+                              </button>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmKickUserId(msg.userId)}
+                              title={`Kick ${msg.userName}`}
+                              className="text-[9px] text-rose-400 hover:text-white px-1.5 py-0.5 rounded bg-rose-500/15 hover:bg-rose-600 border border-rose-500/30 transition-all font-semibold"
+                            >
+                              🚫 Kick
+                            </button>
+                          )
                         )}
                         <span className="text-[9px] text-zinc-500 font-mono">
                           {timeStr}

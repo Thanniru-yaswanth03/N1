@@ -68,7 +68,7 @@ test.describe('Critical Scenario: Text Drop Full Lifecycle', () => {
 
     // 12. Verify access is rejected on subsequent request
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'This Drop has expired.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'This Drop Has Expired' })).toBeVisible();
     await expect(page.locator('pre')).toHaveCount(0);
     await expect(page.locator('text=Create a new Drop')).toBeVisible();
   });

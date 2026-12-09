@@ -29,8 +29,16 @@ export function Navbar() {
     if (!mobileMenuOpen) return;
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+        setThemeDropdownOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.body.style.overflow = originalOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [mobileMenuOpen]);
 
@@ -102,9 +110,9 @@ export function Navbar() {
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-[calc(0.875rem+env(safe-area-inset-top,0px))] px-4 pointer-events-none">
-      <div className="w-full max-w-[1080px] h-[60px] px-4 sm:px-6 rounded-full border border-n1-border-subtle bg-n1-surface/75 backdrop-blur-md shadow-md flex items-center justify-between pointer-events-auto transition-all duration-300">
+      <div className="w-full max-w-[1080px] h-[60px] px-3 sm:px-6 rounded-full border border-n1-border-subtle bg-n1-surface/75 backdrop-blur-md shadow-md flex items-center justify-between pointer-events-auto transition-all duration-300">
         {/* Brand / Logo */}
-        <Link href="/" className="flex items-center text-decoration-none group">
+        <Link href="/" className="flex items-center text-decoration-none group shrink-0">
           <BrandLogo size="md" />
         </Link>
 
@@ -141,7 +149,7 @@ export function Navbar() {
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('n1:open-command-palette'))}
             aria-label="Open command palette search (Ctrl+K)"
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-n1-text-secondary hover:text-n1-text-primary rounded-full hover:bg-n1-surface-raised border border-n1-border-subtle transition-all duration-150 focus-ring"
+            className="flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] px-2.5 py-1.5 text-xs font-semibold text-n1-text-secondary hover:text-n1-text-primary rounded-full hover:bg-n1-surface-raised border border-n1-border-subtle transition-all duration-150 focus-ring"
             title="Quick Launcher (Ctrl+K)"
           >
             <svg className="w-3.5 h-3.5 text-n1-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -170,7 +178,7 @@ export function Navbar() {
               onClick={() => setThemeDropdownOpen(!themeDropdownOpen)}
               aria-label={`Current theme: ${theme}. Click to change theme.`}
               aria-expanded={themeDropdownOpen}
-              className="p-2 text-n1-text-secondary hover:text-n1-text-primary rounded-full hover:bg-n1-surface-raised border border-n1-border-subtle transition-all duration-150 focus-ring"
+              className="min-w-[40px] min-h-[40px] p-2 flex items-center justify-center text-n1-text-secondary hover:text-n1-text-primary rounded-full hover:bg-n1-surface-raised border border-n1-border-subtle transition-all duration-150 focus-ring"
             >
               {resolvedTheme === 'dark' ? (
                 <svg
@@ -248,7 +256,7 @@ export function Navbar() {
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle navigation menu"
             aria-expanded={mobileMenuOpen}
-            className="md:hidden p-2 text-n1-text-secondary hover:text-n1-text-primary rounded-full hover:bg-n1-surface-raised transition-colors focus-ring"
+            className="md:hidden min-w-[40px] min-h-[40px] p-2 flex items-center justify-center text-n1-text-secondary hover:text-n1-text-primary rounded-full hover:bg-n1-surface-raised transition-colors focus-ring"
           >
             {mobileMenuOpen ? (
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -301,7 +309,7 @@ export function Navbar() {
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
                     className={cn(
-                      'px-3 py-2 rounded-xl text-sm font-semibold transition-colors',
+                      'px-3 py-2.5 min-h-[44px] flex items-center rounded-xl text-sm font-semibold transition-colors',
                       link.active
                         ? 'bg-n1-purple/15 text-n1-purple-light'
                         : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface'
@@ -318,7 +326,7 @@ export function Navbar() {
                     setMobileMenuOpen(false);
                     setRecentDropsOpen(true);
                   }}
-                  className="w-full flex items-center justify-center gap-2 py-2 rounded-xl border border-n1-border text-n1-text-primary text-sm font-semibold hover:bg-n1-surface-raised transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 rounded-xl border border-n1-border text-n1-text-primary text-sm font-semibold hover:bg-n1-surface-raised transition-colors"
                 >
                   <span>⏱️</span>
                   <span>My Recent Drops</span>
@@ -326,7 +334,7 @@ export function Navbar() {
                 <Link
                   href="/drop"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full flex items-center justify-center py-2.5 rounded-xl bg-n1-purple text-white text-sm font-semibold hover:bg-n1-purple-light transition-colors"
+                  className="w-full min-h-[44px] flex items-center justify-center py-2.5 rounded-xl bg-n1-purple text-white text-sm font-semibold hover:bg-n1-purple-light transition-colors"
                 >
                   Create Drop →
                 </Link>

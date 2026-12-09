@@ -32,3 +32,17 @@ Evaluated free/open-source libraries against React `19.3.0`, Next.js `15.5.26`, 
 ## ADR-006: Event-Driven Canvas & Bounded WebSocket State
 - **Context:** `BoardCanvas` runs an unconditional 60fps `requestAnimationFrame` loop even when idle, and both `/ws/board` (`roomKickedUsers`) and `/ws/duel` (`activeRooms`) accumulate unbounded in-memory `Map` entries without process cleanup on room finish/expiry.
 - **Decision:** Move `BoardCanvas` to dirty-flag invalidation rendering and implement deterministic room teardown on `finishMatch` and `ExpirationService` ticks in Phases 07–09. Add Redis adapter interface notes if horizontal API scaling is ever required beyond Render free tier.
+
+## ADR-007: Phase 01 Client Tool Remediation Dependencies (`@n1/web`)
+- **Context:** Phase 00 identified three critical/high client utility bugs: XSS-vulnerable custom regex Markdown rendering (`SEC-02`), fabricated static cron timestamps in `CronParserTool`, and invalid JPEG `/XObject` page-vs-pixel dimensions in `JpgToPdfTool`. Implementing compliant HTML sanitization, POSIX cron/DST timezone scheduling, and real multi-page PDF XObjects from scratch would introduce fragile security/spec edge cases.
+- **Decision:** Evaluated and added five strictly zero-cost, MIT/Apache-compatible open-source runtime dependencies to `@n1/web` (`apps/web/package.json`), all React 19 + TypeScript compatible:
+
+| Package | Version | License | Purpose | Impact Note |
+|---|---|---|---|---|
+| `dompurify` (+ `@types/dompurify`) | `3.5.1` | MPL-2.0 / Apache-2.0 | Strict DOM/HTML sanitization for Markdown preview | Eliminates `<script>`, `onerror=`, `javascript:` & `data:` XSS vectors cleanly. |
+| `marked` | `18.4.1` | MIT | Spec-compliant GFM Markdown parser before DOMPurify | Replaces incomplete regex Markdown rules. |
+| `cron-parser` | `5.10.7` | MIT | Real 5/6-field POSIX cron & IANA timezone/DST next-run computation | Replaces fake `now + i * 15m` output. |
+| `cronstrue` | `3.66.0` | MIT | Deterministic human-readable cron descriptions | Zero paid APIs; supports multi-field ranges/steps cleanly. |
+| `pdf-lib` | `1.17.1` | MIT | Standards-compliant PDF assembly & XObject embedding | Fixes image distortion/A4 dimension corruption across Portrait/Landscape pages. |
+
+- **Consequences:** Shared First Load JS across routes shifted by only `+1 kB` (`102 kB -> 103 kB`); `/tools/[slug]` page bundle grew to `275 kB` (`399 kB` first load) while keeping `Home`, `Drop`, `Board`, `Duel`, and `Admin` routes light (`118–161 kB`). Zero external network API calls added; 100% browser-local execution preserved.

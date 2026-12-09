@@ -29,15 +29,6 @@ export async function connectDatabase(customUri?: string): Promise<typeof mongoo
       autoIndex: true, // Ensure indexes are built in development/testing
     });
 
-    mongoose.connection.on('error', async () => {
-      try {
-        const { metricsService } = await import('../services/metrics.service.js');
-        metricsService.recordDatabaseError();
-      } catch {
-        // Safe fallback
-      }
-    });
-
     isConnecting = false;
     return conn;
   } catch (error) {
@@ -89,6 +80,9 @@ mongoose.connection.on('connected', () => {
 mongoose.connection.on('error', err => {
   // Connection error handled
   console.error('[MongoDB Error]:', err.message);
+  import('../services/metrics.service.js')
+    .then(({ metricsService }) => metricsService.recordDatabaseError())
+    .catch(() => {});
 });
 
 mongoose.connection.on('disconnected', () => {

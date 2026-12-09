@@ -77,6 +77,15 @@ export default function StudyBoardRoomPage() {
     timestamp: number;
   } | null>(null);
   const activityTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const reactionTimersRef = useRef<Set<NodeJS.Timeout>>(new Set());
+  const [boardToast, setBoardToast] = useState<string | null>(null);
+
+  const showBoardToast = useCallback((message: string) => {
+    setBoardToast(message);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setBoardToast(null), 3500);
+  }, []);
 
   // Active canvas state
   const [elements, setElements] = useState<BoardElement[]>([]);
@@ -445,9 +454,11 @@ export default function StudyBoardRoomPage() {
           xPercent,
         };
         setFloatingReactions(prev => [...prev, item]);
-        setTimeout(() => {
+        const reactionTimer = setTimeout(() => {
+          reactionTimersRef.current.delete(reactionTimer);
           setFloatingReactions(prev => prev.filter(r => r.id !== rx.id));
         }, 2700);
+        reactionTimersRef.current.add(reactionTimer);
       },
       onUserKicked: evt => {
         setPeerUsers(prev => prev.filter(u => u.id !== evt.userId));
@@ -516,8 +527,11 @@ export default function StudyBoardRoomPage() {
       socket.disconnect();
       if (activityTimerRef.current) clearTimeout(activityTimerRef.current);
       if (userExploringTimerRef.current) clearTimeout(userExploringTimerRef.current);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      reactionTimersRef.current.forEach(t => clearTimeout(t));
+      reactionTimersRef.current.clear();
     };
-  }, [roomCode, isExpired, loading]);
+  }, [roomCode, isExpired]);
 
   // Push history state with deduplication to prevent dead undo clicks
   const handleHistoryPush = useCallback(
@@ -1003,8 +1017,14 @@ export default function StudyBoardRoomPage() {
         onToggleParticipantEditing={handleTogglePermissions}
         recentActivity={recentActivity}
         onShare={() => setShareModalOpen(true)}
-        onExportPng={() => exportBoardAsPng(elements, room?.title || roomCode)}
-        onExportSvg={() => exportBoardAsSvg(elements, room?.title || roomCode)}
+        onExportPng={async () => {
+          const exported = await exportBoardAsPng(elements, room?.title || roomCode);
+          if (!exported) showBoardToast('Canvas is empty. Add elements before exporting.');
+        }}
+        onExportSvg={() => {
+          const exported = exportBoardAsSvg(elements, room?.title || roomCode);
+          if (!exported) showBoardToast('Canvas is empty. Add elements before exporting.');
+        }}
         onExportJson={() =>
           exportBoardAsJson(elements, {
             code: roomCode,
@@ -1015,6 +1035,16 @@ export default function StudyBoardRoomPage() {
         onClear={handleClear}
         onSelectTemplate={handleSelectTemplate}
       />
+
+      {boardToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-[calc(4.25rem+env(safe-area-inset-top,0px))] right-4 z-50 px-3.5 py-2 rounded-xl border border-amber-500/40 bg-[#121222]/95 text-amber-200 text-xs font-medium shadow-2xl"
+        >
+          {boardToast}
+        </div>
+      )}
 
       {/* Non-synchronized Connection Warning Banner */}
       {connectionStatus !== 'CONNECTED' && (
@@ -1034,8 +1064,8 @@ export default function StudyBoardRoomPage() {
         </div>
       )}
 
-      {/* ── Main Canvas Engine ── */}
-      <main className="flex-1 w-full h-full pt-[calc(3.5rem+env(safe-area-inset-top,0px))]">
+      {/* ── Canvas Stage Container (outer RootLayout provides single <main> landmark) ── */}
+      <div className="flex-1 w-full h-full pt-[calc(3.5rem+env(safe-area-inset-top,0px))]">
         <BoardCanvas
           elements={elements}
           setElements={setElements}
@@ -1066,7 +1096,7 @@ export default function StudyBoardRoomPage() {
           isUserExploring={isUserExploring}
           onUserManualPan={handleUserManualPan}
         />
-      </main>
+      </div>
 
       {/* ── Participant Auto-Focus & Free Scroll Status Pill (Top HUD, Never Collides with Toolbar) ── */}
       {!isAdmin && (
