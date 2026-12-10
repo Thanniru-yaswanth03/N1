@@ -17,6 +17,9 @@ export interface ModalProps {
   closeOnBackdropClick?: boolean;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Modal({
   isOpen,
   onClose,
@@ -33,12 +36,10 @@ export function Modal({
   const titleId = useId();
   const descId = useId();
 
-  // Handle client-side mount for createPortal
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Handle Escape key, focus restoration, and body scroll lock
   useEffect(() => {
     if (!isOpen) return;
 
@@ -46,12 +47,40 @@ export function Modal({
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
     const focusTimer = window.setTimeout(() => {
-      modalRef.current?.focus();
+      const container = modalRef.current;
+      if (!container) return;
+      const firstFocusable = container.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      (firstFocusable || container).focus();
     }, 10);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         onClose();
+        return;
+      }
+
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusables = Array.from(
+          modalRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        );
+        if (focusables.length === 0) {
+          e.preventDefault();
+          modalRef.current.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (!first || !last) return;
+        if (e.shiftKey) {
+          if (document.activeElement === first || document.activeElement === modalRef.current) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
 
@@ -82,32 +111,28 @@ export function Modal({
       aria-modal="true"
       aria-labelledby={title ? titleId : undefined}
       aria-describedby={description ? descId : undefined}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-modal flex items-center justify-center p-4 sm:p-6 overflow-y-auto animate-fade-in"
     >
-      {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-md transition-opacity"
+        className="fixed inset-0 bg-[var(--n1-backdrop)] backdrop-blur-xs transition-opacity"
         onClick={closeOnBackdropClick ? onClose : undefined}
         aria-hidden="true"
       />
 
-      {/* Modal Dialog Surface */}
       <div
         ref={modalRef}
         tabIndex={-1}
         className={cn(
-          'relative w-full rounded-2xl bg-n1-surface-raised border border-n1-border shadow-2xl z-10 overflow-hidden flex flex-col max-h-[90dvh] focus:outline-none',
-          'animate-in zoom-in-95 duration-200',
+          'relative w-full rounded-xl bg-n1-surface-raised border border-n1-border shadow-lg z-10 overflow-hidden flex flex-col max-h-[90dvh] focus:outline-none animate-in',
           sizeStyles[size],
           className
         )}
       >
-        {/* Header if title or description provided */}
         {(title || description) && (
-          <div className="p-6 pb-4 border-b border-n1-border-subtle flex items-start justify-between gap-4">
-            <div>
+          <div className="p-5 sm:p-6 pb-4 border-b border-n1-border-subtle flex items-start justify-between gap-4">
+            <div className="min-w-0">
               {title && (
-                <h2 id={titleId} className="text-lg font-bold text-n1-text-primary tracking-tight">
+                <h2 id={titleId} className="text-lg font-display font-bold text-n1-text-primary tracking-tight">
                   {title}
                 </h2>
               )}
@@ -121,22 +146,16 @@ export function Modal({
               type="button"
               onClick={onClose}
               aria-label="Close dialog"
-              className="p-1.5 -mr-1 -mt-1 text-n1-text-muted hover:text-n1-text-primary rounded-lg transition-colors focus-ring"
+              className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center p-1.5 -mr-1 -mt-1 text-n1-text-muted hover:text-n1-text-primary hover:bg-n1-surface-overlay rounded-lg transition-colors focus-ring cursor-pointer"
             >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
           </div>
         )}
 
-        {/* Modal Content */}
-        <div className="p-6 overflow-y-auto flex-1">{children}</div>
+        <div className="p-5 sm:p-6 overflow-y-auto flex-1">{children}</div>
       </div>
     </div>,
     document.body
@@ -155,25 +174,20 @@ export function ModalHeader({
   return (
     <div
       className={cn(
-        'p-6 pb-4 border-b border-n1-border-subtle flex items-center justify-between gap-4',
+        'p-5 sm:p-6 pb-4 border-b border-n1-border-subtle flex items-center justify-between gap-4',
         className
       )}
     >
-      <div className="flex-1">{children}</div>
+      <div className="flex-1 min-w-0">{children}</div>
       {onClose && (
         <button
           type="button"
           onClick={onClose}
           aria-label="Close dialog"
-          className="p-1.5 -mr-1 -mt-1 text-n1-text-muted hover:text-n1-text-primary rounded-lg transition-colors focus-ring"
+          className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center p-1.5 -mr-1 -mt-1 text-n1-text-muted hover:text-n1-text-primary hover:bg-n1-surface-overlay rounded-lg transition-colors focus-ring cursor-pointer"
         >
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M6 18L18 6M6 6l12 12"
-            />
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       )}
@@ -191,7 +205,7 @@ export function ModalFooter({
   return (
     <div
       className={cn(
-        'p-6 pt-4 border-t border-n1-border-subtle bg-n1-surface/50 flex items-center justify-end gap-3',
+        'p-5 sm:p-6 pt-4 border-t border-n1-border-subtle bg-n1-surface-recessed/70 flex flex-wrap items-center justify-end gap-3',
         className
       )}
     >

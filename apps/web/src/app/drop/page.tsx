@@ -16,6 +16,7 @@ import {
 import { formatBytes } from '../../lib/utils';
 import { apiClient, ApiError } from '../../lib/api-client';
 import { saveRecentDrop } from '../../lib/recent-drops';
+import { PillarMotif } from '../../components/brand/Graphics';
 
 const MAX_FILES = 10;
 const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
@@ -363,13 +364,16 @@ export default function CreateDropPage() {
       <Breadcrumbs items={[{ label: 'Drop', active: true }]} className="mb-6 justify-center" />
       {/* Header */}
       <div className="text-center mb-8">
+        <div className="flex justify-center mb-3">
+          <PillarMotif pillar="drop" size="md" />
+        </div>
         <div className="inline-flex items-center gap-2 mb-3">
           <Badge variant="primary" dot pulse>
             Temporary • Zero-Retention
           </Badge>
           <Badge variant="gold">Self-Destructing</Badge>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-n1-text-primary tracking-tight font-brand mb-2">
+        <h1 className="type-display font-bold text-n1-text-primary tracking-tight mb-2">
           Create an Anonymous Drop
         </h1>
         <p className="text-sm text-n1-text-secondary max-w-lg mx-auto">
@@ -424,9 +428,9 @@ export default function CreateDropPage() {
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
-                className={`relative border-2 border-dashed rounded-2xl p-8 sm:p-10 text-center cursor-pointer transition-all duration-200 select-none ${isDragging
-                    ? 'border-n1-purple bg-n1-purple/10 scale-[1.01] shadow-purple'
-                    : 'border-n1-border bg-n1-surface/60 hover:bg-n1-surface hover:border-n1-purple/50'
+                className={`relative border-2 border-dashed rounded-panel p-8 sm:p-10 text-center cursor-pointer transition-all duration-200 select-none ${isDragging
+                    ? 'border-n1-drop bg-n1-drop-soft scale-[1.01] shadow-n1-accent'
+                    : 'border-n1-border bg-n1-surface-recessed hover:bg-n1-surface hover:border-n1-drop-border'
                   }`}
               >
                 <input
@@ -440,7 +444,7 @@ export default function CreateDropPage() {
                 />
 
                 <div className="flex flex-col items-center justify-center gap-3">
-                  <div className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-transform duration-200 ${isDragging ? 'bg-n1-purple text-white scale-110' : 'bg-n1-purple/15 text-n1-purple-light'
+                  <div className={`w-14 h-14 rounded-2xl flex items-center justify-center transition-transform duration-200 ${isDragging ? 'bg-n1-accent text-n1-accent-fg scale-110' : 'bg-n1-drop-soft text-n1-drop border border-n1-drop-border'
                     }`}>
                     <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
@@ -468,8 +472,8 @@ export default function CreateDropPage() {
 
               {/* Duplicate Notice Banner */}
               {duplicateNotice && (
-                <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs animate-fadeIn">
-                  <svg className="w-4 h-4 shrink-0 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <div className="flex items-center gap-2 p-3 rounded-xl bg-n1-warning-soft border border-n1-warning-border text-n1-warning-text text-xs animate-fadeIn">
+                  <svg className="w-4 h-4 shrink-0 text-n1-warning-text" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                   <span>{duplicateNotice}</span>
@@ -612,9 +616,9 @@ export default function CreateDropPage() {
                     key={preset.value}
                     type="button"
                     onClick={() => setExpiry(preset.value)}
-                    className={`py-2 px-1 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold border transition-all duration-150 focus-ring text-center ${isSelected
-                        ? 'bg-n1-purple text-white border-n1-purple shadow-sm shadow-purple-500/20'
-                        : 'bg-n1-surface-raised border-n1-border text-n1-text-secondary hover:text-n1-text-primary hover:border-n1-purple/40'
+                    className={`py-2 px-1 sm:px-3 min-h-[44px] rounded-xl text-[11px] sm:text-xs font-semibold border transition-all duration-150 focus-ring text-center ${isSelected
+                        ? 'bg-n1-accent text-n1-accent-fg border-n1-accent shadow-n1-sm'
+                        : 'bg-n1-surface-raised border-n1-border text-n1-text-secondary hover:text-n1-text-primary hover:border-n1-drop-border'
                       }`}
                   >
                     {preset.label}
@@ -634,7 +638,7 @@ export default function CreateDropPage() {
             <div className="p-3.5 rounded-xl bg-n1-surface border border-n1-border space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-n1-purple/15 text-n1-purple-light flex items-center justify-center shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-n1-drop-soft text-n1-drop border border-n1-drop-border flex items-center justify-center shrink-0">
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                     </svg>
@@ -769,10 +773,10 @@ export default function CreateDropPage() {
 
           {/* 19. Upload Progress Bar (when in flight) */}
           {isSubmitting && (
-            <div className="space-y-2 p-4 rounded-xl bg-n1-surface border border-n1-purple/30 animate-fadeIn">
+            <div className="space-y-2 p-4 rounded-xl bg-n1-surface border border-n1-drop-border animate-fadeIn">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-n1-purple-light flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-n1-purple animate-ping" />
+                <span className="font-semibold text-n1-drop flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-n1-drop animate-ping" />
                   {statusMessage || 'Processing upload...'}
                 </span>
                 <span className="font-mono text-n1-text-primary font-bold">{uploadProgress}%</span>
@@ -783,19 +787,19 @@ export default function CreateDropPage() {
 
           {/* 20. Error States */}
           {errorMessage && (
-            <div className="flex items-start gap-3 p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs animate-shake">
-              <svg className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="flex items-start gap-3 p-4 rounded-xl bg-n1-error-soft border border-n1-error-border text-n1-error-text text-xs animate-shake">
+              <svg className="w-5 h-5 text-n1-error-text shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <div className="flex-1">
-                <p className="font-semibold text-rose-200">Drop Creation Failed</p>
+                <p className="font-semibold text-n1-error-text">Drop Creation Failed</p>
                 <p className="mt-0.5">{errorMessage}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setErrorMessage(null)}
                 aria-label="Dismiss error"
-                className="text-rose-400 hover:text-rose-200"
+                className="text-n1-error-text hover:text-n1-text-primary"
               >
                 ✕
               </button>
@@ -810,7 +814,7 @@ export default function CreateDropPage() {
               variant="primary"
               disabled={!isFormValid || isSubmitting}
               isLoading={isSubmitting}
-              className="w-full text-base font-semibold shadow-lg shadow-purple-500/20"
+              className="w-full text-base font-semibold min-h-[48px]"
               leftIcon={
                 !isSubmitting ? (
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

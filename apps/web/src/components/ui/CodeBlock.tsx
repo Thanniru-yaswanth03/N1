@@ -35,26 +35,22 @@ export function CodeBlock({
   return (
     <div
       className={cn(
-        'rounded-xl border border-n1-border bg-[#0b0b14] overflow-hidden text-left font-mono text-xs shadow-md',
+        'rounded-xl border border-n1-border bg-n1-editor-bg overflow-hidden text-left font-mono text-xs shadow-sm',
         className
       )}
     >
-      {/* Header bar */}
       <div className="flex items-center justify-between px-4 py-2 bg-n1-surface-raised border-b border-n1-border-subtle select-none">
         <div className="flex items-center gap-2 text-n1-text-secondary">
-          {/* Terminal dots decoration */}
-          <div className="flex items-center gap-1.5 mr-1">
-            <div className="w-2.5 h-2.5 rounded-full bg-red-500/60" />
-            <div className="w-2.5 h-2.5 rounded-full bg-amber-500/60" />
-            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/60" />
+          <div className="flex items-center gap-1.5 mr-1" aria-hidden="true">
+            <span className="w-2 h-2 rounded-full bg-n1-border-strong" />
+            <span className="w-2 h-2 rounded-full bg-n1-border-strong" />
+            <span className="w-2 h-2 rounded-full bg-n1-border-strong" />
           </div>
 
           {filename ? (
             <span className="font-semibold text-n1-text-primary text-[11px]">{filename}</span>
           ) : (
-            <span className="uppercase text-[10px] tracking-wider text-n1-text-muted font-bold">
-              {language}
-            </span>
+            <span className="type-meta text-[10px] text-n1-text-muted">{language}</span>
           )}
         </div>
 
@@ -63,32 +59,22 @@ export function CodeBlock({
           onClick={handleCopy}
           aria-label="Copy code to clipboard"
           className={cn(
-            'flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all focus-ring',
+            'flex items-center gap-1.5 min-h-[28px] px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors focus-ring cursor-pointer',
             copied
-              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-              : 'text-n1-text-muted hover:text-n1-text-primary hover:bg-n1-surface-overlay'
+              ? 'bg-n1-success-soft text-n1-success-text border border-n1-success-border'
+              : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-overlay'
           )}
         >
           {copied ? (
             <>
-              <svg
-                className="w-3.5 h-3.5 text-emerald-400"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M5 13l4 4L19 7"
-                />
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
-              <span>Copied!</span>
+              <span>Copied</span>
             </>
           ) : (
             <>
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -102,14 +88,13 @@ export function CodeBlock({
         </button>
       </div>
 
-      {/* Code content */}
       <div className="p-4 overflow-x-auto text-n1-text-primary leading-relaxed">
         {showLineNumbers ? (
           <table className="w-full border-collapse">
             <tbody>
               {lines.map((line, idx) => (
-                <tr key={idx} className="hover:bg-white/[0.02]">
-                  <td className="pr-4 text-right text-n1-text-muted select-none w-8 text-[11px]">
+                <tr key={idx} className="hover:bg-n1-surface-raised/50">
+                  <td className="pr-4 text-right text-n1-text-muted select-none w-8 text-[11px] type-stat">
                     {idx + 1}
                   </td>
                   <td className="whitespace-pre">{line || ' '}</td>
@@ -118,9 +103,7 @@ export function CodeBlock({
             </tbody>
           </table>
         ) : (
-          <pre className="whitespace-pre">
-            <code>{code}</code>
-          </pre>
+          <pre className="whitespace-pre-wrap">{code}</pre>
         )}
       </div>
     </div>

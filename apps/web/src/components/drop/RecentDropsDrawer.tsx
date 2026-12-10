@@ -117,7 +117,7 @@ export function RecentDropsDrawer({ isOpen, onClose }: RecentDropsDrawerProps) {
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity cursor-pointer pointer-events-auto"
+        className="fixed inset-0 bg-n1-backdrop backdrop-blur-sm transition-opacity cursor-pointer pointer-events-auto"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -127,7 +127,7 @@ export function RecentDropsDrawer({ isOpen, onClose }: RecentDropsDrawerProps) {
         {/* Header */}
         <div className="p-5 border-b border-n1-border flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-n1-purple/15 text-n1-purple-light border border-n1-purple/30 flex items-center justify-center font-bold">
+            <div className="w-8 h-8 rounded-xl bg-n1-drop-soft text-n1-drop border border-n1-drop-border flex items-center justify-center font-bold">
               ⏱️
             </div>
             <div>
@@ -139,7 +139,7 @@ export function RecentDropsDrawer({ isOpen, onClose }: RecentDropsDrawerProps) {
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-n1-text-muted hover:text-n1-text-primary hover:bg-n1-surface-raised transition-colors cursor-pointer"
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg text-n1-text-muted hover:text-n1-text-primary hover:bg-n1-surface-raised transition-colors cursor-pointer"
             aria-label="Close drawer"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -149,7 +149,7 @@ export function RecentDropsDrawer({ isOpen, onClose }: RecentDropsDrawerProps) {
         </div>
 
         {/* Privacy Callout Banner */}
-        <div className="mx-4 mt-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-start gap-2">
+        <div className="mx-4 mt-4 p-3 rounded-xl bg-n1-success-soft border border-n1-success-border text-n1-success-text text-xs flex items-start gap-2">
           <span className="shrink-0 mt-0.5">🔒</span>
           <div>
             <span className="font-bold">100% Client-Side Privacy:</span> This history never leaves your
@@ -183,14 +183,14 @@ export function RecentDropsDrawer({ isOpen, onClose }: RecentDropsDrawerProps) {
               return (
                 <div
                   key={item.code}
-                  className="p-4 rounded-xl bg-n1-surface-raised border border-n1-border hover:border-n1-purple/40 transition-all space-y-3"
+                  className="p-4 rounded-xl bg-n1-surface-raised border border-n1-border hover:border-n1-drop-border transition-all space-y-3"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Link
                         href={`/d/${item.code}`}
                         onClick={onClose}
-                        className="font-mono font-bold text-base text-n1-purple-light hover:underline tracking-wider"
+                        className="font-mono font-bold text-base text-n1-drop hover:underline tracking-wider"
                       >
                         {item.code}
                       </Link>
@@ -200,11 +200,11 @@ export function RecentDropsDrawer({ isOpen, onClose }: RecentDropsDrawerProps) {
                     </div>
 
                     {isExpired ? (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-n1-error-soft text-n1-error-text border border-n1-error-border">
                         Expired
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-n1-success-soft text-n1-success-text border border-n1-success-border">
                         Active
                       </span>
                     )}
@@ -231,7 +231,7 @@ export function RecentDropsDrawer({ isOpen, onClose }: RecentDropsDrawerProps) {
                         variant="ghost"
                         onClick={() => handleBurn(item)}
                         disabled={deletingCode === item.code}
-                        className="text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 text-xs py-1.5 h-auto cursor-pointer"
+                        className="text-n1-error-text hover:bg-n1-error-soft text-xs py-1.5 h-auto cursor-pointer"
                         title="Permanently burn Drop from server now"
                       >
                         {deletingCode === item.code ? 'Burning...' : 'Burn Now'}

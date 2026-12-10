@@ -103,9 +103,9 @@ export function ToolCard({
                   onToggleFavorite(tool.slug);
                 }}
                 className={cn(
-                  'p-1.5 rounded-lg border transition-colors duration-200',
+                  'min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg border transition-colors duration-200',
                   isFavorite
-                    ? 'border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20'
+                    ? 'border-n1-warning-border bg-n1-warning-soft text-n1-warning-text hover:bg-n1-warning/20'
                     : 'border-transparent text-n1-text-muted hover:text-n1-text-secondary hover:bg-n1-surface-raised'
                 )}
                 title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
@@ -131,7 +131,7 @@ export function ToolCard({
 
         {/* Title and Short Description */}
         <Link href={`/tools/${tool.slug}`} className="block focus:outline-none">
-          <h3 className="text-base font-semibold text-n1-text-primary group-hover:text-n1-purple-light transition-colors line-clamp-1">
+          <h3 className="text-base font-semibold text-n1-text-primary group-hover:text-n1-tools transition-colors line-clamp-1">
             {tool.title}
           </h3>
           <p className="mt-1.5 text-xs text-n1-text-secondary line-clamp-2 leading-relaxed">
@@ -148,7 +148,7 @@ export function ToolCard({
 
         <Link
           href={`/tools/${tool.slug}`}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-n1-purple-light group-hover:text-purple-300 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-n1-accent-text group-hover:underline transition-colors"
         >
           <span>Open Tool</span>
           <svg

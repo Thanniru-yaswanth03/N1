@@ -186,14 +186,14 @@ export function BoardHeader({
     <>
       <header
         ref={headerRef}
-        className="fixed top-0 left-0 right-0 z-40 h-[calc(3.5rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-1.5 sm:px-4 border-b border-[var(--color-border-subtle)] bg-[#09090f]/95 backdrop-blur-xl flex items-center justify-between gap-1 sm:gap-2 select-none w-full max-w-full overflow-visible"
+        className="fixed top-0 left-0 right-0 z-40 h-[calc(3.5rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-1.5 sm:px-4 border-b border-n1-border-subtle bg-n1-nav-bg backdrop-blur-xl flex items-center justify-between gap-1 sm:gap-2 select-none w-full max-w-full overflow-visible text-n1-text-primary"
       >
         {/* ── Left: Back Link, Room Code Badge, Role Pill, Title ── */}
         <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 shrink">
           <Link
             href="/board"
             aria-label="Back to Study Board Hub"
-            className="flex items-center justify-center gap-1 text-xs text-[var(--color-text-muted)] hover:text-cyan-400 transition-colors shrink-0 p-1.5 min-w-[28px] sm:min-w-[36px] min-h-[38px] sm:min-h-[34px] rounded-xl hover:bg-white/5 active:scale-95"
+            className="flex items-center justify-center gap-1 text-xs text-n1-text-muted hover:text-n1-board transition-colors shrink-0 p-1.5 min-w-[28px] sm:min-w-[36px] min-h-[38px] sm:min-h-[34px] rounded-xl hover:bg-n1-surface-raised active:scale-95"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -203,7 +203,7 @@ export function BoardHeader({
 
           {/* Room Title (Desktop xl+) */}
           <span
-            className="hidden xl:inline-block text-xs sm:text-sm font-bold text-white max-w-[140px] truncate"
+            className="hidden xl:inline-block text-xs sm:text-sm font-bold text-n1-text-primary max-w-[140px] truncate"
             title={roomTitle}
           >
             {roomTitle}
@@ -215,11 +215,11 @@ export function BoardHeader({
             onClick={copyCode}
             title="Click to copy Room Code"
             aria-label={`Room Code ${roomCode}. Click to copy.`}
-            className="flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-lg font-mono text-[11px] sm:text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 active:scale-95 transition-all shrink-0 min-h-[36px] sm:min-h-[34px] focus-ring"
+            className="flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-lg font-mono text-[11px] sm:text-xs font-bold bg-n1-board-soft text-n1-board border border-n1-board-border hover:bg-n1-board/20 active:scale-95 transition-all shrink-0 min-h-[36px] sm:min-h-[34px] focus-ring"
           >
             <span>{roomCode}</span>
             {copiedCode ? (
-              <span className="text-[10px] text-emerald-400 font-bold">✓</span>
+              <span className="text-[10px] text-n1-success-text font-bold">✓</span>
             ) : (
               <svg className="w-3 h-3 opacity-70 hidden min-[360px]:block" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -239,7 +239,7 @@ export function BoardHeader({
               }}
               aria-label="Host Controls"
               title="Classroom Host (Super Admin)"
-              className="px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide uppercase bg-gradient-to-r from-amber-500/25 via-yellow-500/20 to-amber-500/25 text-amber-300 border border-amber-500/50 shadow-[0_0_10px_rgba(245,158,11,0.25)] shrink-0 inline-flex items-center justify-center gap-1 min-h-[34px] sm:min-h-[26px] cursor-pointer"
+              className="px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-wide uppercase bg-n1-warning-soft text-n1-warning-text border border-n1-warning-border shadow-sm shrink-0 inline-flex items-center justify-center gap-1 min-h-[34px] sm:min-h-[26px] cursor-pointer"
             >
               <span>👑</span>
               <span className="hidden sm:inline">Host</span>
@@ -255,7 +255,7 @@ export function BoardHeader({
               }}
               aria-label="Co-Host Controls"
               title="Classroom Admin (Co-Host)"
-              className="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shrink-0 inline-flex items-center justify-center gap-1 min-h-[34px] sm:min-h-[26px] cursor-pointer"
+              className="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-n1-board-soft text-n1-board border border-n1-board-border shrink-0 inline-flex items-center justify-center gap-1 min-h-[34px] sm:min-h-[26px] cursor-pointer"
             >
               <span>🛡️</span>
               <span className="hidden sm:inline">Admin</span>
@@ -263,7 +263,7 @@ export function BoardHeader({
           ) : (
             <span
               title="Classroom Participant"
-              className="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide uppercase bg-white/10 text-zinc-300 border border-white/15 shrink-0 inline-flex items-center gap-1"
+              className="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide uppercase bg-n1-surface-raised text-n1-text-secondary border border-n1-border shrink-0 inline-flex items-center gap-1"
             >
               <span>👤</span>
               <span className="hidden sm:inline">User</span>
@@ -272,7 +272,7 @@ export function BoardHeader({
 
           {/* Live Presenter Pill */}
           {presenterUserId && (
-            <div className="hidden xl:flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40 shrink-0 animate-pulse">
+            <div className="hidden xl:flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-n1-accent-soft text-n1-accent-text border border-n1-accent-border shrink-0 animate-pulse">
               <span>📡 Live</span>
             </div>
           )}
@@ -280,7 +280,7 @@ export function BoardHeader({
           {/* Expiration Timer (Large screens) */}
           {timeRemaining && (
             <span
-              className="hidden xl:inline-flex items-center gap-1 text-[10px] font-mono text-[var(--color-text-muted)] bg-white/5 px-2 py-0.5 rounded border border-white/10 shrink-0"
+              className="hidden xl:inline-flex items-center gap-1 text-[10px] font-mono text-n1-text-muted bg-n1-surface-raised px-2 py-0.5 rounded border border-n1-border-subtle shrink-0"
               title="Time until room expires"
             >
               ⏳ {timeRemaining}
@@ -292,10 +292,10 @@ export function BoardHeader({
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {/* Subtle Live Activity Banner (Desktop) */}
           {recentActivity && (
-            <div className="hidden 2xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-[11px] font-medium animate-fadeIn max-w-[240px] truncate shadow-sm">
-              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shrink-0" />
+            <div className="hidden 2xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-n1-board-soft border border-n1-board-border text-n1-board text-[11px] font-medium animate-fadeIn max-w-[240px] truncate shadow-sm">
+              <span className="w-1.5 h-1.5 rounded-full bg-n1-board animate-pulse shrink-0" />
               <span className="truncate">
-                <strong className="text-white">{recentActivity.userName}</strong>: {recentActivity.action}
+                <strong className="text-n1-text-primary">{recentActivity.userName}</strong>: {recentActivity.action}
               </span>
             </div>
           )}
@@ -312,7 +312,7 @@ export function BoardHeader({
                   setMoreMenuOpen(false);
                 }}
                 title="Room Host Controls & Classroom Ejection"
-                className="hidden sm:flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-500/25 via-yellow-500/20 to-amber-500/25 text-amber-300 border border-amber-500/50 hover:border-amber-400 transition-all shadow-[0_0_12px_rgba(245,158,11,0.25)] shrink-0 active:scale-95 cursor-pointer min-h-[34px]"
+                className="hidden sm:flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl text-xs font-extrabold bg-n1-warning-soft text-n1-warning-text border border-n1-warning-border hover:bg-n1-warning/20 transition-all shadow-sm shrink-0 active:scale-95 cursor-pointer min-h-[34px]"
               >
                 <span>👑</span>
                 <span className="hidden sm:inline">Host Controls</span>
@@ -329,19 +329,19 @@ export function BoardHeader({
               {hostMenuOpen && (
                 <>
                   <div
-                    className="fixed inset-0 z-40 bg-black/40 sm:hidden"
+                    className="fixed inset-0 z-40 bg-n1-backdrop sm:hidden"
                     onClick={() => setHostMenuOpen(false)}
                   />
-                  <div className="fixed top-[calc(3.5rem+env(safe-area-inset-top,0px)+8px)] right-2 left-2 sm:left-auto sm:right-0 sm:absolute sm:top-full mt-2 p-2 rounded-2xl border border-amber-500/40 bg-[#121222] shadow-[0_10px_35px_rgba(0,0,0,0.85)] w-auto sm:w-[290px] z-50 space-y-2 animate-in fade-in zoom-in-95 duration-100 text-left">
-                    <div className="px-2 py-1 border-b border-white/10 flex items-center justify-between">
+                  <div className="fixed top-[calc(3.5rem+env(safe-area-inset-top,0px)+8px)] right-2 left-2 sm:left-auto sm:right-0 sm:absolute sm:top-full mt-2 p-2 rounded-2xl border border-n1-warning-border bg-n1-surface shadow-2xl w-auto sm:w-[290px] z-50 space-y-2 animate-in fade-in zoom-in-95 duration-100 text-left">
+                    <div className="px-2 py-1 border-b border-n1-border-subtle flex items-center justify-between">
                     <div>
-                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1">
+                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-n1-warning-text flex items-center gap-1">
                         <span>👑</span>
                         <span>Host Command Center</span>
                       </div>
-                      <div className="text-[10px] text-zinc-400">Classroom Control &amp; Ejection</div>
+                      <div className="text-[10px] text-n1-text-muted">Classroom Control &amp; Ejection</div>
                     </div>
-                    <span className="text-[9px] font-mono text-amber-400 bg-amber-500/20 px-1.5 py-0.5 rounded font-bold">
+                    <span className="text-[9px] font-mono text-n1-warning-text bg-n1-warning-soft px-1.5 py-0.5 rounded font-bold border border-n1-warning-border">
                       Super Admin
                     </span>
                   </div>
@@ -354,18 +354,18 @@ export function BoardHeader({
                         onClick={() => {
                           onToggleParticipantEditing(!allowParticipantEditing);
                         }}
-                        className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-white/[0.03] hover:bg-white/[0.08] text-white"
+                        className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-primary"
                       >
                         <div className="flex items-center gap-2">
                           <span>{allowParticipantEditing ? '🔓' : '🔒'}</span>
                           <div className="text-left">
                             <div className="font-semibold">{allowParticipantEditing ? 'Lock Board Editing' : 'Unlock Board Editing'}</div>
-                            <div className="text-[10px] text-zinc-400">
+                            <div className="text-[10px] text-n1-text-muted">
                               {allowParticipantEditing ? 'Restrict students to View-Only' : 'Allow all students to draw'}
                             </div>
                           </div>
                         </div>
-                        <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-bold ${allowParticipantEditing ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}`}>
+                        <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-bold ${allowParticipantEditing ? 'bg-n1-success-soft text-n1-success-text' : 'bg-n1-warning-soft text-n1-warning-text'}`}>
                           {allowParticipantEditing ? 'Unlocked' : 'Locked'}
                         </span>
                       </button>
@@ -382,17 +382,17 @@ export function BoardHeader({
                           onStartPresenting?.();
                         }
                       }}
-                      className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-white/[0.03] hover:bg-white/[0.08] text-white"
+                      className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-primary"
                     >
                       <div className="flex items-center gap-2">
                         <span>📡</span>
                         <div className="text-left">
                           <div className="font-semibold">{presenterUserId === currentUser?.id ? 'Stop Broadcast' : 'Broadcast Screen to All'}</div>
-                          <div className="text-[10px] text-zinc-400">Lock all students to your view</div>
+                          <div className="text-[10px] text-n1-text-muted">Lock all students to your view</div>
                         </div>
                       </div>
                       {presenterUserId === currentUser?.id && (
-                        <span className="text-[9px] bg-purple-500/20 text-purple-300 px-1.5 py-0.5 rounded font-bold animate-pulse">
+                        <span className="text-[9px] bg-n1-accent-soft text-n1-accent-text px-1.5 py-0.5 rounded font-bold animate-pulse">
                           LIVE
                         </span>
                       )}
@@ -405,16 +405,16 @@ export function BoardHeader({
                         setHostMenuOpen(false);
                         setParticipantsModalOpen(true);
                       }}
-                      className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-white/[0.03] hover:bg-white/[0.08] text-white"
+                      className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-primary"
                     >
                       <div className="flex items-center gap-2">
                         <span>👥</span>
                         <div className="text-left">
                           <div className="font-semibold">Manage &amp; Kick Participants</div>
-                          <div className="text-[10px] text-zinc-400">Eject disruptive users, promote co-hosts</div>
+                          <div className="text-[10px] text-n1-text-muted">Eject disruptive users, promote co-hosts</div>
                         </div>
                       </div>
-                      <span className="text-[10px] font-mono bg-cyan-500/20 text-cyan-300 px-2 py-0.5 rounded font-bold">
+                      <span className="text-[10px] font-mono bg-n1-board-soft text-n1-board px-2 py-0.5 rounded font-bold">
                         {connectedUsers.length} online
                       </span>
                     </button>
@@ -427,13 +427,13 @@ export function BoardHeader({
                           onLowerAllHands();
                           setHostMenuOpen(false);
                         }}
-                        className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-white/[0.03] hover:bg-white/[0.08] text-white"
+                        className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-primary"
                       >
                         <div className="flex items-center gap-2">
                           <span>✋</span>
                           <div className="text-left">
                             <div className="font-semibold">Lower All Raised Hands</div>
-                            <div className="text-[10px] text-zinc-400">Clear all student question queues</div>
+                            <div className="text-[10px] text-n1-text-muted">Clear all student question queues</div>
                           </div>
                         </div>
                       </button>
@@ -446,13 +446,13 @@ export function BoardHeader({
                         setHostMenuOpen(false);
                         setConfirmClearOpen(true);
                       }}
-                      className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-rose-500/10 hover:bg-rose-500/20 text-rose-300"
+                      className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-error-soft hover:bg-n1-error/20 text-n1-error-text"
                     >
                       <div className="flex items-center gap-2">
                         <span>🗑️</span>
                         <div className="text-left">
-                          <div className="font-semibold text-rose-300">Authoritative Clear Board</div>
-                          <div className="text-[10px] text-rose-300/70">Wipe canvas for all participants</div>
+                          <div className="font-semibold text-n1-error-text">Authoritative Clear Board</div>
+                          <div className="text-[10px] text-n1-error-text/80">Wipe canvas for all participants</div>
                         </div>
                       </div>
                     </button>
@@ -467,13 +467,13 @@ export function BoardHeader({
                           setCopiedHostLink(true);
                           setTimeout(() => setCopiedHostLink(false), 2000);
                         }}
-                        className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/20"
+                        className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-warning-soft hover:bg-n1-warning/20 text-n1-warning-text border border-n1-warning-border"
                       >
                         <div className="flex items-center gap-2 truncate">
                           <span>🔑</span>
                           <div className="text-left truncate">
                             <div className="font-bold truncate">{copiedHostLink ? '✓ Copied Host Link!' : 'Copy Host Secret Link'}</div>
-                            <div className="text-[10px] text-amber-200/70 truncate">Open on mobile for instant Host control</div>
+                            <div className="text-[10px] text-n1-text-muted truncate">Open on mobile for instant Host control</div>
                           </div>
                         </div>
                       </button>
@@ -488,7 +488,7 @@ export function BoardHeader({
               type="button"
               onClick={() => setClaimHostModalOpen(true)}
               title="Are you the Host? Enter Host Key"
-              className="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white border border-white/10 transition-all shrink-0 cursor-pointer min-h-[34px]"
+              className="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-secondary hover:text-n1-text-primary border border-n1-border transition-all shrink-0 cursor-pointer min-h-[34px]"
             >
               <span>🔑</span>
               <span>Claim Host</span>
@@ -505,11 +505,11 @@ export function BoardHeader({
             }}
             title="Classroom Participants"
             aria-label={`Participants: ${connectedUsers.length} online`}
-            className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1 rounded-xl text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 active:scale-95 transition-all shrink-0 min-h-[38px] sm:min-h-[34px]"
+            className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1 rounded-xl text-xs font-semibold bg-n1-board-soft text-n1-board border border-n1-board-border hover:bg-n1-board/20 active:scale-95 transition-all shrink-0 min-h-[38px] sm:min-h-[34px]"
           >
             <span>👥</span>
             <span className="hidden lg:inline">Users</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-cyan-400 text-black font-bold">
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-n1-accent text-n1-accent-fg font-bold">
               {connectedUsers.length}
             </span>
           </button>
@@ -525,12 +525,12 @@ export function BoardHeader({
               }}
               title="Open Classroom Chat &amp; Q&amp;A"
               aria-label="Classroom Chat"
-              className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-white border border-white/10 active:scale-95 transition-all shrink-0 relative min-h-[38px] sm:min-h-[34px]"
+              className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1 rounded-xl text-xs font-semibold bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-primary border border-n1-border active:scale-95 transition-all shrink-0 relative min-h-[38px] sm:min-h-[34px]"
             >
               <span>💬</span>
               <span className="hidden lg:inline">Chat</span>
               {(unreadMessageCount || 0) > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-rose-500 text-white font-bold animate-pulse shadow-sm">
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-n1-error text-n1-accent-fg font-bold animate-pulse shadow-sm">
                   {unreadMessageCount}
                 </span>
               )}
@@ -546,8 +546,8 @@ export function BoardHeader({
               aria-label={handRaised ? 'Lower Hand' : 'Raise Hand'}
               className={`hidden lg:flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold border transition-all shrink-0 min-h-[34px] ${
                 handRaised
-                  ? 'bg-amber-500/25 text-amber-300 border-amber-500/50 shadow-sm animate-pulse'
-                  : 'bg-white/5 hover:bg-white/10 text-zinc-300 border-white/10'
+                  ? 'bg-n1-warning-soft text-n1-warning-text border-n1-warning-border shadow-sm animate-pulse'
+                  : 'bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-secondary border-n1-border'
               }`}
             >
               <span>✋</span>
@@ -559,17 +559,17 @@ export function BoardHeader({
           <div
             role="status"
             aria-label={`Connection status: ${connectionStatus}`}
-            className="hidden xl:flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold tracking-wider uppercase border border-[var(--color-border-subtle)] bg-[var(--color-surface)] shrink-0"
+            className="hidden xl:flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold tracking-wider uppercase border border-n1-border-subtle bg-n1-surface shrink-0"
           >
             <span
               className={`w-2 h-2 rounded-full shrink-0 ${
                 connectionStatus === 'CONNECTED'
-                  ? 'bg-emerald-400 animate-pulse'
+                  ? 'bg-n1-success animate-pulse'
                   : connectionStatus === 'CONNECTING'
-                  ? 'bg-amber-400 animate-pulse'
+                  ? 'bg-n1-warning animate-pulse'
                   : connectionStatus === 'RECONNECTING'
-                  ? 'bg-rose-400 animate-pulse'
-                  : 'bg-zinc-500'
+                  ? 'bg-n1-error animate-pulse'
+                  : 'bg-n1-text-muted'
               }`}
             />
             <span className={getStatusColor().split(' ')[0]}>
@@ -586,12 +586,12 @@ export function BoardHeader({
                   u.id === currentUser?.id ? ' - You' : ''
                 }`}
                 style={{ backgroundColor: u.color }}
-                className={`w-6 h-6 rounded-full border-2 flex items-center justify-center text-[10px] font-bold text-black uppercase shadow-sm relative ${
+                className={`w-6 h-6 rounded-full border-2 flex items-center justify-center text-[10px] font-bold text-[#0e111b] uppercase shadow-sm relative ${
                   u.isOwner
-                    ? 'border-purple-400 ring-1 ring-purple-400/50'
+                    ? 'border-n1-accent ring-1 ring-n1-accent/50'
                     : u.role === 'admin'
-                    ? 'border-cyan-400 ring-1 ring-cyan-400/50'
-                    : 'border-[#09090f]'
+                    ? 'border-n1-board ring-1 ring-n1-board/50'
+                    : 'border-n1-surface'
                 }`}
               >
                 {u.name.charAt(0)}
@@ -603,7 +603,7 @@ export function BoardHeader({
               </div>
             ))}
             {connectedUsers.length > 4 && (
-              <div className="w-6 h-6 rounded-full border-2 border-[#09090f] bg-slate-800 text-[9px] font-mono text-white flex items-center justify-center">
+              <div className="w-6 h-6 rounded-full border-2 border-n1-surface bg-n1-surface-raised text-[9px] font-mono text-n1-text-primary flex items-center justify-center">
                 +{connectedUsers.length - 4}
               </div>
             )}
@@ -628,8 +628,8 @@ export function BoardHeader({
             </Button>
 
             {templateMenuOpen && (
-              <div className="absolute top-full right-0 mt-2 p-1.5 rounded-xl border border-[var(--color-border-subtle)] bg-[#12121e] shadow-2xl min-w-[200px] z-50 space-y-1 animate-in fade-in zoom-in-95 duration-100 text-left">
-                <div className="px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-[var(--color-text-muted)]">
+              <div className="absolute top-full right-0 mt-2 p-1.5 rounded-xl border border-n1-border bg-n1-surface shadow-2xl min-w-[200px] z-50 space-y-1 animate-in fade-in zoom-in-95 duration-100 text-left">
+                <div className="px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-n1-text-muted">
                   Switch Template
                 </div>
                 {BOARD_TEMPLATES.map(t => (
@@ -642,12 +642,12 @@ export function BoardHeader({
                     }}
                     className={`w-full px-2.5 py-1.5 rounded-lg text-xs text-left transition-colors flex items-center justify-between ${
                       template === t.id
-                        ? 'bg-cyan-500/20 text-cyan-300 font-bold'
-                        : 'text-[var(--color-text-secondary)] hover:bg-white/5 hover:text-white'
+                        ? 'bg-n1-board-soft text-n1-board font-bold'
+                        : 'text-n1-text-secondary hover:bg-n1-surface-raised hover:text-n1-text-primary'
                     }`}
                   >
                     <span>{t.name}</span>
-                    {template === t.id && <span className="text-cyan-400">✓</span>}
+                    {template === t.id && <span className="text-n1-board">✓</span>}
                   </button>
                 ))}
               </div>
@@ -668,7 +668,7 @@ export function BoardHeader({
               className="text-xs px-2.5 min-h-[34px]"
               aria-label="Export Board"
             >
-              <svg className="w-3.5 h-3.5 mr-1 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-3.5 h-3.5 mr-1 text-n1-board" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
               <span>Export</span>
@@ -678,17 +678,17 @@ export function BoardHeader({
             </Button>
 
             {exportMenuOpen && (
-              <div className="absolute top-full right-0 mt-2 p-1.5 rounded-xl border border-[var(--color-border-subtle)] bg-[#12121e] shadow-2xl min-w-[170px] z-50 space-y-1 animate-in fade-in zoom-in-95 duration-100 text-left">
+              <div className="absolute top-full right-0 mt-2 p-1.5 rounded-xl border border-n1-border bg-n1-surface shadow-2xl min-w-[170px] z-50 space-y-1 animate-in fade-in zoom-in-95 duration-100 text-left">
                 <button
                   type="button"
                   onClick={() => {
                     onExportPng();
                     setExportMenuOpen(false);
                   }}
-                  className="w-full px-3 py-2 text-left text-xs rounded-lg text-[var(--color-text-secondary)] hover:bg-white/5 hover:text-white flex items-center justify-between"
+                  className="w-full px-3 py-2 text-left text-xs rounded-lg text-n1-text-secondary hover:bg-n1-surface-raised hover:text-n1-text-primary flex items-center justify-between"
                 >
                   <span>Export as PNG</span>
-                  <span className="text-[10px] font-mono text-cyan-400">.png</span>
+                  <span className="text-[10px] font-mono text-n1-board">.png</span>
                 </button>
                 <button
                   type="button"
@@ -696,10 +696,10 @@ export function BoardHeader({
                     onExportSvg();
                     setExportMenuOpen(false);
                   }}
-                  className="w-full px-3 py-2 text-left text-xs rounded-lg text-[var(--color-text-secondary)] hover:bg-white/5 hover:text-white flex items-center justify-between"
+                  className="w-full px-3 py-2 text-left text-xs rounded-lg text-n1-text-secondary hover:bg-n1-surface-raised hover:text-n1-text-primary flex items-center justify-between"
                 >
                   <span>Export as SVG</span>
-                  <span className="text-[10px] font-mono text-cyan-400">.svg</span>
+                  <span className="text-[10px] font-mono text-n1-board">.svg</span>
                 </button>
                 <button
                   type="button"
@@ -707,10 +707,10 @@ export function BoardHeader({
                     onExportJson();
                     setExportMenuOpen(false);
                   }}
-                  className="w-full px-3 py-2 text-left text-xs rounded-lg text-[var(--color-text-secondary)] hover:bg-white/5 hover:text-white flex items-center justify-between"
+                  className="w-full px-3 py-2 text-left text-xs rounded-lg text-n1-text-secondary hover:bg-n1-surface-raised hover:text-n1-text-primary flex items-center justify-between"
                 >
                   <span>Export as JSON</span>
-                  <span className="text-[10px] font-mono text-cyan-400">.json</span>
+                  <span className="text-[10px] font-mono text-n1-board">.json</span>
                 </button>
               </div>
             )}
@@ -722,7 +722,7 @@ export function BoardHeader({
             onClick={() => setConfirmClearOpen(true)}
             title="Clear Board Canvas"
             aria-label="Clear canvas"
-            className="hidden xl:inline-flex p-2 rounded-xl text-[var(--color-text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors focus-ring shrink-0"
+            className="hidden xl:inline-flex p-2 rounded-xl text-n1-text-muted hover:text-n1-error-text hover:bg-n1-error-soft transition-colors focus-ring shrink-0"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -734,7 +734,7 @@ export function BoardHeader({
             variant="primary"
             size="sm"
             onClick={onShare}
-            className="inline-flex items-center justify-center gap-1 bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-[11px] sm:text-xs px-2 sm:px-3 shadow-sm shadow-cyan-500/20 shrink-0 min-h-[38px] sm:min-h-[34px]"
+            className="inline-flex items-center justify-center gap-1 font-bold text-[11px] sm:text-xs px-2 sm:px-3 shrink-0 min-h-[38px] sm:min-h-[34px]"
           >
             <svg className="w-3.5 h-3.5 hidden min-[360px]:inline shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
@@ -756,8 +756,8 @@ export function BoardHeader({
               title="More actions"
               className={`p-2 rounded-xl border transition-all flex items-center justify-center min-w-[36px] min-h-[36px] active:scale-95 ${
                 moreMenuOpen
-                  ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40 shadow-sm'
-                  : 'bg-white/5 hover:bg-white/10 text-zinc-300 border-white/10'
+                  ? 'bg-n1-board-soft text-n1-board border-n1-board-border shadow-sm'
+                  : 'bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-secondary border-n1-border'
               }`}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -768,16 +768,16 @@ export function BoardHeader({
             {moreMenuOpen && (
               <>
                 <div
-                  className="fixed inset-0 z-40 bg-black/40 sm:hidden"
+                  className="fixed inset-0 z-40 bg-n1-backdrop sm:hidden"
                   onClick={() => setMoreMenuOpen(false)}
                 />
-                <div className="fixed top-[calc(3.5rem+env(safe-area-inset-top,0px)+8px)] right-2 left-2 sm:left-auto sm:right-0 sm:absolute sm:top-full mt-2 p-2.5 rounded-2xl border border-white/10 bg-[#12121e]/98 backdrop-blur-xl shadow-2xl w-auto sm:w-[270px] z-50 space-y-2 animate-in fade-in zoom-in-95 duration-100 text-left max-h-[82vh] overflow-y-auto">
-                <div className="px-1.5 py-1 border-b border-white/10 flex items-center justify-between">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-bold">
+                <div className="fixed top-[calc(3.5rem+env(safe-area-inset-top,0px)+8px)] right-2 left-2 sm:left-auto sm:right-0 sm:absolute sm:top-full mt-2 p-2.5 rounded-2xl border border-n1-border bg-n1-surface/98 backdrop-blur-xl shadow-2xl w-auto sm:w-[270px] z-50 space-y-2 animate-in fade-in zoom-in-95 duration-100 text-left max-h-[82vh] overflow-y-auto">
+                <div className="px-1.5 py-1 border-b border-n1-border-subtle flex items-center justify-between">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-n1-board font-bold">
                     Classroom Actions
                   </span>
                   {timeRemaining && (
-                    <span className="text-[10px] font-mono text-zinc-400">
+                    <span className="text-[10px] font-mono text-n1-text-muted">
                       ⏳ {timeRemaining}
                     </span>
                   )}
@@ -791,7 +791,7 @@ export function BoardHeader({
                       setMoreMenuOpen(false);
                       onShare();
                     }}
-                    className="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 flex items-center justify-between transition-colors active:scale-98"
+                    className="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-n1-board-soft text-n1-board border border-n1-board-border flex items-center justify-between transition-colors active:scale-98"
                   >
                     <span className="flex items-center gap-2">
                       <span>🔗</span>
@@ -810,21 +810,21 @@ export function BoardHeader({
                       }}
                       className={`w-full px-3 py-2 text-xs rounded-xl flex items-center justify-between transition-colors ${
                         handRaised
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold'
-                          : 'bg-white/5 hover:bg-white/10 text-white'
+                          ? 'bg-n1-warning-soft text-n1-warning-text border border-n1-warning-border font-bold'
+                          : 'bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-primary'
                       }`}
                     >
                       <span className="flex items-center gap-2">
                         <span>✋</span>
                         <span>{handRaised ? 'Lower Hand' : 'Raise Hand'}</span>
                       </span>
-                      {handRaised && <span className="text-[10px] text-amber-300 font-mono">Active</span>}
+                      {handRaised && <span className="text-[10px] text-n1-warning-text font-mono">Active</span>}
                     </button>
                   )}
 
                   {/* Export Sub-actions */}
-                  <div className="p-1.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-1">
-                    <div className="text-[9px] font-mono uppercase tracking-wider text-zinc-400 px-1.5">
+                  <div className="p-1.5 rounded-xl bg-n1-surface-recessed border border-n1-border-subtle space-y-1">
+                    <div className="text-[9px] font-mono uppercase tracking-wider text-n1-text-muted px-1.5">
                       Export Canvas
                     </div>
                     <div className="grid grid-cols-3 gap-1">
@@ -834,7 +834,7 @@ export function BoardHeader({
                           setMoreMenuOpen(false);
                           onExportPng();
                         }}
-                        className="py-1 px-1.5 text-center text-[11px] font-mono font-semibold rounded-lg bg-white/5 hover:bg-white/10 text-cyan-300 transition-colors"
+                        className="py-1 px-1.5 text-center text-[11px] font-mono font-semibold rounded-lg bg-n1-surface hover:bg-n1-surface-raised text-n1-board transition-colors"
                       >
                         .PNG
                       </button>
@@ -844,7 +844,7 @@ export function BoardHeader({
                           setMoreMenuOpen(false);
                           onExportSvg();
                         }}
-                        className="py-1 px-1.5 text-center text-[11px] font-mono font-semibold rounded-lg bg-white/5 hover:bg-white/10 text-cyan-300 transition-colors"
+                        className="py-1 px-1.5 text-center text-[11px] font-mono font-semibold rounded-lg bg-n1-surface hover:bg-n1-surface-raised text-n1-board transition-colors"
                       >
                         .SVG
                       </button>
@@ -854,7 +854,7 @@ export function BoardHeader({
                           setMoreMenuOpen(false);
                           onExportJson();
                         }}
-                        className="py-1 px-1.5 text-center text-[11px] font-mono font-semibold rounded-lg bg-white/5 hover:bg-white/10 text-cyan-300 transition-colors"
+                        className="py-1 px-1.5 text-center text-[11px] font-mono font-semibold rounded-lg bg-n1-surface hover:bg-n1-surface-raised text-n1-board transition-colors"
                       >
                         .JSON
                       </button>
@@ -862,8 +862,8 @@ export function BoardHeader({
                   </div>
 
                   {/* Template Picker Toggle */}
-                  <div className="p-1.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-1">
-                    <div className="text-[9px] font-mono uppercase tracking-wider text-zinc-400 px-1.5">
+                  <div className="p-1.5 rounded-xl bg-n1-surface-recessed border border-n1-border-subtle space-y-1">
+                    <div className="text-[9px] font-mono uppercase tracking-wider text-n1-text-muted px-1.5">
                       Canvas Template
                     </div>
                     <div className="grid grid-cols-2 gap-1">
@@ -877,8 +877,8 @@ export function BoardHeader({
                           }}
                           className={`px-2 py-1 text-[11px] rounded-lg text-left truncate transition-colors ${
                             template === t.id
-                              ? 'bg-cyan-500/25 text-cyan-300 font-bold border border-cyan-500/40'
-                              : 'bg-white/5 text-zinc-300 hover:text-white'
+                              ? 'bg-n1-board-soft text-n1-board font-bold border border-n1-board-border'
+                              : 'bg-n1-surface text-n1-text-secondary hover:text-n1-text-primary'
                           }`}
                         >
                           {t.name}
@@ -895,13 +895,13 @@ export function BoardHeader({
                         onToggleFollowPresenter?.();
                         setMoreMenuOpen(false);
                       }}
-                      className="w-full px-3 py-2 text-xs rounded-xl bg-purple-500/20 text-purple-200 border border-purple-500/40 flex items-center justify-between"
+                      className="w-full px-3 py-2 text-xs rounded-xl bg-n1-accent-soft text-n1-accent-text border border-n1-accent-border flex items-center justify-between"
                     >
                       <span className="flex items-center gap-2">
                         <span>📡</span>
                         <span>{isFollowingPresenter ? 'Unfollow Presenter' : 'Follow Presenter View'}</span>
                       </span>
-                      <span className="text-[9px] bg-purple-400 text-black px-1 rounded font-bold">
+                      <span className="text-[9px] bg-n1-accent text-n1-accent-fg px-1.5 rounded font-bold">
                         {isFollowingPresenter ? 'ON' : 'OFF'}
                       </span>
                     </button>
@@ -915,7 +915,7 @@ export function BoardHeader({
                         setMoreMenuOpen(false);
                         setClaimHostModalOpen(true);
                       }}
-                      className="w-full px-3 py-2 text-xs rounded-xl bg-amber-500/10 text-amber-300 border border-amber-500/20 flex items-center gap-2 hover:bg-amber-500/20 transition-colors"
+                      className="w-full px-3 py-2 text-xs rounded-xl bg-n1-warning-soft text-n1-warning-text border border-n1-warning-border flex items-center gap-2 hover:bg-n1-warning/20 transition-colors"
                     >
                       <span>🔑</span>
                       <span>Claim Host Authority</span>
@@ -929,13 +929,13 @@ export function BoardHeader({
                       setMoreMenuOpen(false);
                       setConfirmClearOpen(true);
                     }}
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 flex items-center justify-between transition-colors"
+                    className="w-full px-3 py-2 text-xs rounded-xl bg-n1-error-soft hover:bg-n1-error/20 text-n1-error-text flex items-center justify-between transition-colors"
                   >
                     <span className="flex items-center gap-2">
                       <span>🗑️</span>
                       <span>Clear Canvas</span>
                     </span>
-                    <span className="text-[10px] text-rose-300/60 font-mono">Wipe</span>
+                    <span className="text-[10px] text-n1-error-text/70 font-mono">Wipe</span>
                   </button>
                 </div>
               </div>
@@ -977,19 +977,19 @@ export function BoardHeader({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-n1-backdrop backdrop-blur-md animate-in fade-in duration-150"
           onClick={e => {
             if (e.target === e.currentTarget) setClaimHostModalOpen(false);
           }}
         >
-          <div className="w-full max-w-sm p-5 sm:p-6 rounded-3xl border border-amber-500/40 bg-[#121222] shadow-2xl space-y-4 animate-in zoom-in-95 duration-150 text-left">
+          <div className="w-full max-w-sm p-5 sm:p-6 rounded-panel border border-n1-warning-border bg-n1-surface shadow-2xl space-y-4 animate-in zoom-in-95 duration-150 text-left text-n1-text-primary">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-xl shrink-0">
+              <div className="w-10 h-10 rounded-2xl bg-n1-warning-soft border border-n1-warning-border flex items-center justify-center text-xl shrink-0">
                 👑
               </div>
               <div>
-                <h3 className="text-sm font-bold text-white">Claim Host Authority</h3>
-                <p className="text-[11px] text-[var(--color-text-muted)]">
+                <h3 className="text-sm font-bold text-n1-text-primary">Claim Host Authority</h3>
+                <p className="text-[11px] text-n1-text-muted">
                   Enter the room&apos;s Host Key to unlock Super Admin control
                 </p>
               </div>
@@ -1018,7 +1018,7 @@ export function BoardHeader({
               className="space-y-3"
             >
               <div>
-                <label className="text-[11px] font-semibold text-zinc-300 block mb-1">
+                <label className="text-[11px] font-semibold text-n1-text-secondary block mb-1">
                   Host Secret Key
                 </label>
                 <input
@@ -1026,12 +1026,12 @@ export function BoardHeader({
                   placeholder="e.g. cr_..."
                   value={claimKeyInput}
                   onChange={e => setClaimKeyInput(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-amber-500/30 bg-black/50 text-xs font-mono text-amber-200 placeholder-zinc-500 focus:outline-none focus:border-amber-400"
+                  className="w-full px-3 py-2 rounded-xl border border-n1-warning-border bg-n1-surface-recessed text-xs font-mono text-n1-warning-text placeholder-n1-text-muted focus:outline-none focus:border-n1-warning"
                 />
               </div>
 
               {claimError && (
-                <div className="p-2 rounded-lg bg-rose-500/15 border border-rose-500/30 text-xs text-rose-300">
+                <div className="p-2 rounded-lg bg-n1-error-soft border border-n1-error-border text-xs text-n1-error-text">
                   {claimError}
                 </div>
               )}
@@ -1040,17 +1040,19 @@ export function BoardHeader({
                 <button
                   type="button"
                   onClick={() => setClaimHostModalOpen(false)}
-                  className="px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-400 hover:text-white bg-white/5 hover:bg-white/10 transition-colors"
+                  className="px-3 py-1.5 rounded-xl text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary bg-n1-surface-raised hover:bg-n1-surface-overlay transition-colors"
                 >
                   Cancel
                 </button>
-                <button
+                <Button
                   type="submit"
+                  variant="primary"
+                  size="sm"
                   disabled={isClaiming || !claimKeyInput.trim()}
-                  className="px-4 py-1.5 rounded-xl text-xs font-bold text-black bg-amber-400 hover:bg-amber-300 transition-all shadow-md shadow-amber-500/20 disabled:opacity-50 cursor-pointer"
+                  className="text-xs font-bold cursor-pointer"
                 >
                   {isClaiming ? 'Verifying...' : 'Claim Control →'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -1063,15 +1065,15 @@ export function BoardHeader({
           role="dialog"
           aria-modal="true"
           aria-label="Clear Study Board Confirmation"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-n1-backdrop backdrop-blur-md animate-in fade-in duration-150"
           onClick={e => {
             if (e.target === e.currentTarget) setConfirmClearOpen(false);
           }}
         >
-          <div className="w-full max-w-sm p-5 sm:p-6 rounded-3xl border border-rose-500/40 bg-[#121222] shadow-2xl space-y-4 text-left">
+          <div className="w-full max-w-sm p-5 sm:p-6 rounded-panel border border-n1-error-border bg-n1-surface shadow-2xl space-y-4 text-left text-n1-text-primary">
             <div className="space-y-1.5">
-              <h3 className="text-base font-bold text-white">Clear Study Board?</h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
+              <h3 className="text-base font-bold text-n1-text-primary">Clear Study Board?</h3>
+              <p className="text-xs text-n1-text-secondary leading-relaxed">
                 All drawings, shapes, notes, and text on this board will be erased for every collaborator in the session.
               </p>
             </div>
@@ -1079,7 +1081,7 @@ export function BoardHeader({
               <button
                 type="button"
                 onClick={() => setConfirmClearOpen(false)}
-                className="px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white bg-white/5 hover:bg-white/10 transition-colors min-h-[38px]"
+                className="px-3.5 py-2 rounded-xl text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary bg-n1-surface-raised hover:bg-n1-surface-overlay transition-colors min-h-[38px]"
               >
                 Cancel
               </button>
@@ -1089,7 +1091,7 @@ export function BoardHeader({
                   setConfirmClearOpen(false);
                   onClear();
                 }}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 transition-colors min-h-[38px]"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-n1-accent-fg bg-n1-error hover:bg-n1-error/90 transition-colors min-h-[38px]"
               >
                 Clear Entire Board
               </button>

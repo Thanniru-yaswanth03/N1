@@ -14,7 +14,7 @@ export function ToastContainer() {
       aria-live="polite"
       role="region"
       aria-label="Notifications"
-      className="fixed bottom-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+      className="fixed bottom-4 right-4 z-toast flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0 pb-[env(safe-area-inset-bottom,0px)]"
     >
       {toasts.map(t => (
         <ToastCard key={t.id} toast={t} onDismiss={() => dismiss(t.id)} />
@@ -32,45 +32,40 @@ function ToastCard({ toast, onDismiss }: ToastCardProps) {
   const { title, description, variant = 'info' } = toast;
 
   const variantStyles = {
-    info: 'border-n1-purple/40 bg-n1-surface-raised/95 text-n1-text-primary',
-    success: 'border-n1-success/40 bg-n1-surface-raised/95 text-n1-text-primary',
-    warning: 'border-n1-warning/40 bg-n1-surface-raised/95 text-n1-text-primary',
-    error: 'border-n1-error/40 bg-n1-surface-raised/95 text-n1-text-primary',
+    info: 'border-n1-accent-border bg-n1-surface-raised text-n1-text-primary',
+    success: 'border-n1-success-border bg-n1-surface-raised text-n1-text-primary',
+    warning: 'border-n1-warning-border bg-n1-surface-raised text-n1-text-primary',
+    error: 'border-n1-error-border bg-n1-surface-raised text-n1-text-primary',
   };
 
   const iconColors = {
-    info: 'text-n1-purple',
-    success: 'text-n1-success',
-    warning: 'text-n1-warning',
-    error: 'text-n1-error',
+    info: 'text-n1-accent-text',
+    success: 'text-n1-success-text',
+    warning: 'text-n1-warning-text',
+    error: 'text-n1-error-text',
   };
 
   return (
     <div
       role="alert"
       className={cn(
-        'pointer-events-auto flex items-start gap-3 p-4 rounded-xl border shadow-lg backdrop-blur-md transition-all duration-200 animate-in fade-in slide-in-from-bottom-2',
+        'pointer-events-auto flex items-start gap-3 p-4 rounded-xl border shadow-lg transition-all duration-200 n1-sheet-up',
         variantStyles[variant]
       )}
     >
       <div className={cn('mt-0.5 shrink-0', iconColors[variant])}>
         {variant === 'success' && (
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         )}
         {variant === 'error' && (
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M6 18L18 6M6 6l12 12"
-            />
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
           </svg>
         )}
         {variant === 'warning' && (
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -80,7 +75,7 @@ function ToastCard({ toast, onDismiss }: ToastCardProps) {
           </svg>
         )}
         {variant === 'info' && (
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -102,15 +97,10 @@ function ToastCard({ toast, onDismiss }: ToastCardProps) {
         type="button"
         onClick={onDismiss}
         aria-label="Close notification"
-        className="shrink-0 p-1 -mr-1 -mt-1 text-n1-text-muted hover:text-n1-text-primary rounded-lg transition-colors focus-ring"
+        className="shrink-0 p-1.5 -mr-1 -mt-1 text-n1-text-muted hover:text-n1-text-primary rounded-lg transition-colors focus-ring cursor-pointer"
       >
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M6 18L18 6M6 6l12 12"
-          />
+        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>
     </div>

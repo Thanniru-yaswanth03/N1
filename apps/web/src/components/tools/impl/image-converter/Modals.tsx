@@ -154,14 +154,14 @@ export function BeforeAfterModal({
         )}
 
         {previewError && (
-          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
+          <div className="p-4 rounded-xl bg-n1-error-soft border border-n1-error-border text-xs text-n1-error-text">
             {previewError}
           </div>
         )}
 
         {!loading && beforeUrl && (
           <div className="space-y-3">
-            <div className="relative w-full h-[340px] sm:h-[440px] rounded-xl overflow-hidden border border-n1-border bg-[#0b0b11] select-none">
+            <div className="relative w-full h-[340px] sm:h-[440px] rounded-xl overflow-hidden border border-n1-border bg-n1-surface-recessed select-none">
               {/* Checkerboard for transparent comparison */}
               <div
                 className="absolute inset-0 opacity-20"
@@ -215,11 +215,11 @@ export function BeforeAfterModal({
               )}
 
               {/* Labels */}
-              <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-black/75 text-[11px] font-mono text-white pointer-events-none">
+              <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-n1-surface-overlay/90 border border-n1-border text-[11px] font-mono text-n1-text-primary pointer-events-none">
                 Before · {item.detection.detectedFormat.toUpperCase()} ({formatBytes(item.size)})
               </div>
               {afterUrl && (
-                <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-black/75 text-[11px] font-mono text-emerald-300 pointer-events-none">
+                <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-n1-surface-overlay/90 border border-n1-success-border text-[11px] font-mono text-n1-success-text pointer-events-none">
                   After · {item.outputFormat?.toUpperCase()} ({formatBytes(item.outputSize || 0)})
                 </div>
               )}
@@ -711,7 +711,7 @@ export function UsageGuideModal({
           <p>
             An <strong>.AAE file is an XML/binary property list recipe, NOT an image</strong>. This tool automatically detects AAE sidecars, links them to their matching original HEIC/JPG files in the same folder, flags missing or ambiguous pairs, and lets you manually link pairs or export the AAE metadata JSON.
           </p>
-          <p className="text-amber-300">
+          <p className="text-n1-warning-text font-medium">
             Why proprietary edits aren’t cloned pixel-for-pixel: Apple Photos’ Smart Tone, Depth/Portrait Lighting, and Brilliance rely on Apple-only CoreImage shaders. Rather than silently faking a reconstruction, N1 clearly discloses opaque edits and lets you convert the unedited original or enable the Experimental Renderer for basic crop/straighten/mono transforms.
           </p>
         </section>

@@ -2,6 +2,21 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase02] — 2026-12-10 (Branch: `n1-v2`)
+### Added
+- **Brand & Original Vector Graphics (`apps/web/src/components/brand/`, `apps/web/public/`):** Original `BrandLogo` & `BrandMark` (`auto`, `dark`, `light`, `monochrome`, `high-contrast` across `default`, `drop`, `board`, `duel`, `tools`), vector `favicon.svg` (`668 B`), `icon.svg` (`691 B`), and custom `PortalHeroGraphic`, `PillarMotif`, `EmptyIllustration`, and `SubtleGridBackdrop` SVGs.
+- **Bundled Local Variable Typography (`apps/web/src/fonts/`):** Self-hosted variable WOFF2 assets (`Plus Jakarta Sans` `27.3 KB`, `Space Grotesk` `22.3 KB`, `JetBrains Mono` `40.4 KB` — `87.9 KB` total, SIL OFL 1.1) via `next/font/local` with zero external CDN requests.
+- **Shared Component & Motion Libraries (`apps/web/src/components/ui/`, `apps/web/src/lib/motion.ts`):** Expanded shared exports to `27` semantic primitives (including `Switch`, `ChoiceControl`, `Slider`, `DropdownMenu`, `Tooltip`, `Sheet`, `StatusIndicator`, `ResponsiveTable`, `WorkspacePanel`, `SiteShell`) plus shared CSS transform/opacity motion tokens respecting `prefers-reduced-motion`.
+- **Interactive `/design-system` Showcase (`apps/web/src/app/design-system/page.tsx`):** Rebuilt live showcase using real production primitives with Dark/Light/System switcher, vector gallery, typography specimen, token contrast audit, and `320px` tab compatibility.
+- **Verification Suites & Documentation:** Added `apps/web/tests/phase02-design-system.test.ts` (`11` unit/contrast/SSR tests) and `tests/e2e/phase02-design-system.spec.ts` (`4` E2E specs), `docs/n1-v2/BRAND_ASSETS.md`, `docs/n1-v2/PHASE_02_REPORT.md`, and `16` verified PNG screenshots in `docs/screenshots/n1-v2-phase02/`.
+
+### Changed
+- **Separately Crafted Dark & Light Semantic Themes (`packages/config/src/theme.ts`, `apps/web/src/app/globals.css`, `apps/web/tailwind.config.ts`):** Replaced ad-hoc colors with separated `Precision Obsidian` Dark (`#080a10` / `#0e111b`) and `Warm Mineral Paper` Light (`#f8f7f4` / `#ffffff`) semantic CSS custom properties, anti-flash `<script>` + `colorScheme` initialization, and WCAG AA foreground contrast (`>= 4.5:1`).
+- **Full Screen Theme & Token Migration:** Migrated Portal (`/`), `FirstUseGuide`, Drop (`/drop`, `/drop/success/[code]`, `/d/[code]`, `RecentDropsDrawer`, `ExpiryUrgencyCard`, `ShareSheet`), Study Board (`/board`, `/board/[code]`, canvas grid & Light stroke contrast adaptation, `SiteShell` hiding `<Footer />` in fullscreen rooms), Quably Duel (`/duel`, `/duel/[code]`, `DuelLobby`, `DuelArena`, `DuelResults`), Tools (`/tools`, `ToolLayout`, `ToolCard`, `32` tools, `ImageConverterTool` + outlined native folder picker), and Admin Login (`/admin/login`) onto semantic `n1-*` tokens.
+
+### Verification
+- Verified `0` TypeScript errors, `0` root/web ESLint errors, **401 / 401** sequential unit/integration tests (`26` files), **49 / 49** built Next.js routes, **72 / 72** Playwright E2E scenarios (`1.6m`), and **207** Chromium viewport/zoom checks (`320px–3840px`, Dark & Light, `125%`/`150%`/`200%` zoom) with `0` console/page errors or horizontal overflow.
+
 ## [2.0.0-phase01] — 2026-12-09 (Branch: `n1-v2`)
 ### Security
 - **SEC-01 (Quably Duel Token Separation & Hijack Defense):** Separated public `playerId`/`opponentId` from bearer `sessionToken`, excluded secrets from public REST/WS snapshots and logs, validated reconnects and host/opponent actions server-side, and serialized `SUBMIT_ANSWER` per room.

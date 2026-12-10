@@ -46,3 +46,18 @@ Evaluated free/open-source libraries against React `19.3.0`, Next.js `15.5.26`, 
 | `pdf-lib` | `1.17.1` | MIT | Standards-compliant PDF assembly & XObject embedding | Fixes image distortion/A4 dimension corruption across Portrait/Landscape pages. |
 
 - **Consequences:** Shared First Load JS across routes shifted by only `+1 kB` (`102 kB -> 103 kB`); `/tools/[slug]` page bundle grew to `275 kB` (`399 kB` first load) while keeping `Home`, `Drop`, `Board`, `Duel`, and `Admin` routes light (`118–161 kB`). Zero external network API calls added; 100% browser-local execution preserved.
+
+## ADR-008: Self-Hosted Variable WOFF2 Typography (`next/font/local`)
+- **Context:** Phase 00 established that `Inter`/`Satoshi`/`JetBrains Mono` CSS declarations emitted zero loaded web fonts (`loadedFontsCount: 0`), falling back to OS system fonts. Installing large external font CDNs violates N1's zero-external-tracking/reliability standard.
+- **Decision:** Bundle three SIL OFL 1.1 variable subset WOFF2 typefaces directly in `apps/web/src/fonts/` via `next/font/local`: **Plus Jakarta Sans** (`27.3 KB`), **Space Grotesk** (`22.3 KB`), and **JetBrains Mono** (`40.4 KB`), preserving `font-display: swap` and explicit OS fallbacks.
+- **Consequences:** Total variable font weight is `87.9 KB` (`90,040 B`), shared First Load JS remains `103 kB`, and Playwright confirms `0` requests to `fonts.googleapis.com` / `fonts.gstatic.com` alongside `loadedFontsCount > 0` across all routes.
+
+## ADR-009: Separately Crafted Dark (`Obsidian`) & Light (`Mineral Paper`) Semantic Tokens + Fullscreen `SiteShell`
+- **Context:** Inverting dark colors creates washed-out pastels and unreadable Study Board/Duel/Markdown surfaces. Meanwhile, `<footer />` and `<main className="pt-24 pb-16">` previously rendered beneath transparent canvas surfaces inside `/board/[code]`.
+- **Decision:** Separate `N1_PRIMITIVES`, `N1_SEMANTIC_TOKENS.dark`, and `N1_SEMANTIC_TOKENS.light` in `packages/config/src/theme.ts` mirrored to CSS variables in `apps/web/src/app/globals.css`, pair inline `<script>` anti-flash initialization with `documentElement.style.colorScheme`, adapt `BoardCanvas` dot grid and white/cyan/sticky strokes cleanly for Light Paper (`#f8f7f4`), and introduce `SiteShell` (`MainShell` + `SiteFooter`) so fullscreen Study Board rooms omit global top/bottom chrome while keeping a single `<main>`.
+- **Consequences:** Mathematical WCAG AA (`>= 4.5:1`) contrast holds in both themes, `TextTools` Markdown preview uses `prose dark:prose-invert`, and switching themes via `ThemeProvider` stays pure client-side (`localStorage`) with zero extra backend requests.
+
+## ADR-010: CSS Motion Foundations Ahead of Phase 03 Three.js Engine
+- **Context:** Phase 02 forbids installing heavy WebGL/animation bundles prematurely while requiring consistent motion tokens and reduced-motion accessibility.
+- **Decision:** Define duration/spring timing custom properties in `packages/config/src/theme.ts`, `globals.css`, and `apps/web/src/lib/motion.ts` (`0` new npm dependencies), pairing pure CSS transform/opacity transitions with `@media (prefers-reduced-motion: reduce)` overrides.
+- **Consequences:** Zero extra bundle JS added in Phase 02 while creating a single token contract that Phase 03's Adaptive 3D Controller (`QualityContext`) will consume.

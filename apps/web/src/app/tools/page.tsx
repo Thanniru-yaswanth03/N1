@@ -6,6 +6,7 @@ import { TOOLS, TOOL_CATEGORIES } from '../../lib/tools-data';
 import { ToolCategory } from '../../types/tool';
 import { ToolCard } from '../../components/tools/ToolCard';
 import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
+import { PillarMotif } from '../../components/brand/Graphics';
 
 function ToolsCatalogContent() {
   const searchParams = useSearchParams();
@@ -112,15 +113,18 @@ function ToolsCatalogContent() {
 
       {/* ── Hero Header ── */}
       <div className="relative text-center mb-12 sm:mb-16">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-n1-purple/10 text-n1-purple-light border border-n1-purple/20 mb-4">
+        <div className="flex justify-center mb-3">
+          <PillarMotif pillar="tools" size="md" />
+        </div>
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-n1-tools-soft text-n1-tools border border-n1-tools-border mb-4">
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
           </svg>
           <span>{TOOLS.length} Offline-First Browser Tools</span>
         </div>
 
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-n1-text-primary font-brand">
-          Developer <span className="bg-gradient-to-r from-n1-purple-light via-purple-300 to-n1-gold bg-clip-text text-transparent">Toolbox</span>
+        <h1 className="type-display font-bold tracking-tight text-n1-text-primary">
+          Developer <span className="text-n1-tools">Toolbox</span>
         </h1>
         <p className="mt-4 text-base sm:text-lg text-n1-text-secondary max-w-2xl mx-auto leading-relaxed">
           High-performance developer utilities, formatters, calculators, and image tools running 100% inside your browser. Zero server uploads. Pure privacy.
@@ -142,7 +146,7 @@ function ToolsCatalogContent() {
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             placeholder="Search tools by name, tag, or function (e.g. JSON, JWT, PDF, EMI, QR)..."
-            className="w-full pl-12 pr-14 py-3.5 rounded-2xl border border-n1-border bg-n1-surface text-sm text-n1-text-primary shadow-lg focus:outline-none focus:border-n1-purple focus:ring-2 focus:ring-n1-purple/20 transition-all placeholder-n1-text-muted"
+            className="w-full pl-12 pr-14 py-3.5 min-h-[48px] rounded-2xl border border-n1-border bg-n1-surface text-sm text-n1-text-primary shadow-n1-sm focus:outline-none focus:border-n1-tools focus:ring-2 focus:ring-n1-tools/20 transition-all placeholder-n1-text-muted"
           />
           <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
             <kbd className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono font-semibold rounded bg-n1-surface-raised border border-n1-border-subtle text-n1-text-muted">
@@ -155,9 +159,9 @@ function ToolsCatalogContent() {
         <div className="flex flex-wrap items-center justify-center gap-2">
           <button
             onClick={() => setActiveCategory('all')}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all ${
+            className={`px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold border transition-all ${
               activeCategory === 'all'
-                ? 'border-n1-purple bg-n1-purple/15 text-n1-purple-light shadow-md'
+                ? 'border-n1-tools-border bg-n1-tools-soft text-n1-tools shadow-n1-sm'
                 : 'border-n1-border-subtle bg-n1-surface text-n1-text-secondary hover:bg-n1-surface-raised'
             }`}
           >
@@ -172,9 +176,9 @@ function ToolsCatalogContent() {
               <button
                 key={cat.id}
                 onClick={() => setActiveCategory(cat.id)}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                className={`px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold border transition-all ${
                   active
-                    ? 'border-n1-purple bg-n1-purple/15 text-n1-purple-light shadow-md'
+                    ? 'border-n1-tools-border bg-n1-tools-soft text-n1-tools shadow-n1-sm'
                     : 'border-n1-border-subtle bg-n1-surface text-n1-text-secondary hover:bg-n1-surface-raised'
                 }`}
               >
@@ -185,13 +189,13 @@ function ToolsCatalogContent() {
 
           <button
             onClick={() => setActiveCategory('favorites')}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 ${
+            className={`px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 ${
               activeCategory === 'favorites'
-                ? 'border-amber-500 bg-amber-500/20 text-amber-300 shadow-md'
+                ? 'border-n1-warning-border bg-n1-warning-soft text-n1-warning-text shadow-n1-sm'
                 : 'border-n1-border-subtle bg-n1-surface text-n1-text-secondary hover:bg-n1-surface-raised'
             }`}
           >
-            <svg className="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
+            <svg className="w-3.5 h-3.5 text-n1-warning-text" fill="currentColor" viewBox="0 0 24 24">
               <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
             </svg>
             <span>Favorites ({favorites.length})</span>
@@ -200,13 +204,13 @@ function ToolsCatalogContent() {
           {recentlyUsed.length > 0 && (
             <button
               onClick={() => setActiveCategory('recent')}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 ${
+              className={`px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 ${
                 activeCategory === 'recent'
-                  ? 'border-cyan-500 bg-cyan-500/20 text-cyan-300 shadow-md'
+                  ? 'border-n1-board-border bg-n1-board-soft text-n1-board shadow-n1-sm'
                   : 'border-n1-border-subtle bg-n1-surface text-n1-text-secondary hover:bg-n1-surface-raised'
               }`}
             >
-              <svg className="w-3.5 h-3.5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-3.5 h-3.5 text-n1-board" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <span>Recent ({recentlyUsed.length})</span>
@@ -217,8 +221,8 @@ function ToolsCatalogContent() {
 
       {/* ── Tools Grid ── */}
       {filteredTools.length === 0 ? (
-        <div className="p-16 text-center rounded-2xl border border-n1-border-subtle bg-n1-surface max-w-md mx-auto">
-          <div className="w-12 h-12 rounded-xl bg-n1-purple/10 text-n1-purple-light flex items-center justify-center mx-auto mb-3">
+        <div className="p-16 text-center rounded-panel border border-n1-border-subtle bg-n1-surface max-w-md mx-auto">
+          <div className="w-12 h-12 rounded-xl bg-n1-tools-soft text-n1-tools border border-n1-tools-border flex items-center justify-center mx-auto mb-3">
             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
@@ -232,7 +236,7 @@ function ToolsCatalogContent() {
               setSearchQuery('');
               setActiveCategory('all');
             }}
-            className="text-xs text-n1-purple-light hover:underline font-medium"
+            className="text-xs text-n1-accent-text hover:underline font-medium"
           >
             Reset Filters
           </button>
@@ -252,7 +256,7 @@ function ToolsCatalogContent() {
 
       {/* ── Category Quick Browse Section ── */}
       <div className="mt-20 pt-10 border-t border-n1-border-subtle">
-        <h2 className="text-xl font-bold text-n1-text-primary mb-6 text-center font-brand">
+        <h2 className="text-xl font-bold text-n1-text-primary mb-6 text-center">
           Browse by Category
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -265,15 +269,15 @@ function ToolsCatalogContent() {
                   setActiveCategory(cat.id);
                   window.scrollTo({ top: 180, behavior: 'smooth' });
                 }}
-                className="p-5 rounded-2xl border border-n1-border-subtle bg-n1-surface hover:border-n1-purple/40 text-left transition-all group"
+                className="p-5 rounded-panel border border-n1-border-subtle bg-n1-surface hover:border-n1-tools-border text-left transition-all group"
               >
-                <h3 className="text-sm font-semibold text-n1-text-primary group-hover:text-n1-purple-light transition-colors">
+                <h3 className="text-sm font-semibold text-n1-text-primary group-hover:text-n1-tools transition-colors">
                   {cat.name}
                 </h3>
                 <p className="text-xs text-n1-text-secondary mt-1.5 line-clamp-2">
                   {cat.description}
                 </p>
-                <div className="mt-3 text-[11px] font-mono text-n1-purple-light font-medium">
+                <div className="mt-3 text-[11px] font-mono text-n1-tools font-medium">
                   {count} tools available &rarr;
                 </div>
               </button>

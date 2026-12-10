@@ -65,16 +65,14 @@ export function DuelLobby({ room, players, currentUser, countdownSeconds }: Duel
     <div className="relative max-w-4xl mx-auto px-4 py-8">
       {/* Synchronized 3-2-1 Countdown Overlay */}
       {countdownSeconds !== null && countdownSeconds > 0 && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/85 backdrop-blur-md animate-fade-in">
-          <div className="text-center space-y-4">
-            <div className="text-xl sm:text-2xl font-bold uppercase tracking-widest text-indigo-400">
-              Get Ready!
-            </div>
-            <div className="text-8xl sm:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-br from-indigo-300 via-pink-400 to-amber-300 animate-pulse drop-shadow-[0_0_35px_rgba(99,102,241,0.6)]">
+        <div className="fixed inset-0 z-modal flex flex-col items-center justify-center bg-[var(--n1-backdrop)] backdrop-blur-md animate-fade-in">
+          <div className="bg-n1-surface border border-n1-border rounded-2xl p-8 sm:p-10 text-center space-y-4 shadow-lg max-w-sm w-full mx-4">
+            <div className="type-meta text-n1-accent-text">Synchronized Countdown</div>
+            <div className="text-7xl sm:text-8xl font-display font-bold type-stat text-n1-duel">
               {countdownSeconds}
             </div>
-            <p className="text-zinc-400 text-sm max-w-xs mx-auto">
-              Synchronizing match arena... 60 seconds on the clock!
+            <p className="text-n1-text-secondary text-sm">
+              Synchronizing arena state. 60 seconds on the server clock.
             </p>
           </div>
         </div>
@@ -82,98 +80,83 @@ export function DuelLobby({ room, players, currentUser, countdownSeconds }: Duel
 
       {/* Main Challenge Header */}
       <div className="text-center space-y-3 mb-8">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 text-xs font-semibold uppercase tracking-wider">
-          <span className="w-2 h-2 rounded-full bg-indigo-400 animate-ping" />
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md border border-n1-duel-border bg-n1-duel-soft text-n1-duel type-meta">
+          <span className="w-1.5 h-1.5 rounded-full bg-n1-duel" aria-hidden="true" />
           Multiplayer Quiz Arena
         </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-zinc-100 tracking-tight">
-          Challenge Lobby
-        </h1>
-        <p className="text-zinc-400 text-sm sm:text-base max-w-lg mx-auto">
-          Share your room code or link. As soon as your opponent connects, a synchronized 60-second duel will initiate!
+        <h1 className="type-title text-n1-text-primary">Challenge Lobby</h1>
+        <p className="text-n1-text-secondary text-sm sm:text-base max-w-lg mx-auto">
+          Share your room code or link. As soon as your opponent connects, the synchronized 60-second sprint starts.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Left Column: Match Configuration Card */}
-        <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-6 flex flex-col justify-between shadow-xl">
+        {/* Match Rules Card */}
+        <div className="bg-n1-surface border border-n1-border rounded-xl p-6 flex flex-col justify-between shadow-sm">
           <div className="space-y-5">
-            <h2 className="text-base font-bold text-zinc-200 uppercase tracking-wide text-xs text-zinc-400">
-              Match Rules
-            </h2>
+            <h2 className="type-meta text-n1-text-muted">Match Rules</h2>
 
             <div className="space-y-4">
               <div>
-                <div className="text-xs text-zinc-400 mb-1">Category</div>
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`px-2.5 py-1 rounded-md text-xs font-semibold border ${
-                      categoryMeta?.badgeColor || 'border-zinc-700 text-zinc-300 bg-zinc-800'
-                    }`}
-                  >
-                    {categoryMeta?.name || room.category}
-                  </span>
-                </div>
-                <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+                <div className="text-xs text-n1-text-muted mb-1">Category</div>
+                <span className="inline-flex px-2.5 py-1 rounded-md text-xs font-semibold border border-n1-duel-border bg-n1-duel-soft text-n1-duel">
+                  {categoryMeta?.name || room.category}
+                </span>
+                <p className="text-xs text-n1-text-secondary mt-1.5 leading-relaxed">
                   {categoryMeta?.shortDesc}
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-zinc-800">
+              <div className="grid grid-cols-2 gap-3 pt-3 border-t border-n1-border-subtle">
                 <div>
-                  <div className="text-xs text-zinc-400">Difficulty</div>
-                  <div className="text-sm font-semibold capitalize text-zinc-200">
-                    {room.difficulty}
-                  </div>
+                  <div className="text-xs text-n1-text-muted">Difficulty</div>
+                  <div className="text-sm font-semibold capitalize text-n1-text-primary">{room.difficulty}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-zinc-400">Questions</div>
-                  <div className="text-sm font-semibold text-zinc-200">
+                  <div className="text-xs text-n1-text-muted">Questions</div>
+                  <div className="text-sm font-semibold text-n1-text-primary type-stat">
                     {room.questionCount} Questions
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-zinc-400">Timer</div>
-                  <div className="text-sm font-semibold text-amber-400">60 Seconds</div>
+                  <div className="text-xs text-n1-text-muted">Timer</div>
+                  <div className="text-sm font-semibold text-n1-warning-text">60 Seconds</div>
                 </div>
                 <div>
-                  <div className="text-xs text-zinc-400">Scoring</div>
-                  <div className="text-sm font-semibold text-emerald-400">100 + Speed Bonus</div>
+                  <div className="text-xs text-n1-text-muted">Scoring</div>
+                  <div className="text-sm font-semibold text-n1-success-text">100 + Speed Bonus</div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-zinc-800 text-xs text-zinc-400 flex items-center gap-2">
-            <svg className="w-4 h-4 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <div className="mt-6 pt-4 border-t border-n1-border-subtle text-xs text-n1-text-secondary flex items-center gap-2">
+            <svg className="w-4 h-4 text-n1-success-text shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
-            Authoritative validation & zero data leaks
+            Authoritative validation &amp; token separation
           </div>
         </div>
 
-        {/* Center & Right Column: Players & Invitation */}
+        {/* Players & Invitation */}
         <div className="md:col-span-2 space-y-6">
-          {/* Head-to-Head Player Slots */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Host Card */}
-            <div className="bg-zinc-900/70 border border-indigo-500/30 rounded-2xl p-5 relative overflow-hidden shadow-lg">
-              <div className="absolute top-0 right-0 px-3 py-1 bg-indigo-500/20 text-indigo-300 text-[10px] font-bold uppercase rounded-bl-lg">
+            <div className="bg-n1-surface border border-n1-accent-border rounded-xl p-5 relative overflow-hidden shadow-sm">
+              <div className="absolute top-0 right-0 px-2.5 py-1 bg-n1-accent-soft text-n1-accent-text text-[10px] font-bold uppercase rounded-bl-lg">
                 Host / Challenger
               </div>
               <div className="flex items-center gap-3 mt-1">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center text-white text-lg font-black shadow-md shadow-indigo-500/20">
+                <div className="w-12 h-12 rounded-lg bg-n1-accent text-n1-accent-fg flex items-center justify-center text-lg font-bold shadow-sm shrink-0">
                   {hostPlayer.name.charAt(0).toUpperCase()}
                 </div>
-                <div>
-                  <div className="font-bold text-zinc-100 flex items-center gap-2">
-                    {hostPlayer.name}
-                    {currentUser.isHost && (
-                      <span className="text-[11px] text-zinc-400 font-normal">(You)</span>
-                    )}
+                <div className="min-w-0">
+                  <div className="font-bold text-n1-text-primary flex items-center gap-1.5 truncate">
+                    <span className="truncate">{hostPlayer.name}</span>
+                    {currentUser.isHost && <span className="text-[11px] text-n1-text-muted font-normal shrink-0">(You)</span>}
                   </div>
-                  <div className="text-xs text-emerald-400 flex items-center gap-1.5 mt-0.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <div className="text-xs text-n1-success-text flex items-center gap-1.5 mt-0.5">
+                    <span className="w-2 h-2 rounded-full bg-n1-success" aria-hidden="true" />
                     Ready in Lobby
                   </div>
                 </div>
@@ -182,47 +165,45 @@ export function DuelLobby({ room, players, currentUser, countdownSeconds }: Duel
 
             {/* Opponent Card */}
             <div
-              className={`rounded-2xl p-5 relative overflow-hidden transition-all shadow-lg ${
+              className={`rounded-xl p-5 relative overflow-hidden transition-colors shadow-sm ${
                 opponentPlayer
-                  ? 'bg-zinc-900/70 border border-pink-500/30'
-                  : 'bg-zinc-900/40 border border-dashed border-zinc-700'
+                  ? 'bg-n1-surface border border-n1-duel-border'
+                  : 'bg-n1-surface-recessed border border-dashed border-n1-border-strong'
               }`}
             >
-              <div className="absolute top-0 right-0 px-3 py-1 bg-zinc-800 text-zinc-400 text-[10px] font-bold uppercase rounded-bl-lg">
+              <div className="absolute top-0 right-0 px-2.5 py-1 bg-n1-surface-overlay text-n1-text-secondary text-[10px] font-bold uppercase rounded-bl-lg">
                 Opponent
               </div>
 
               {opponentPlayer ? (
                 <div className="flex items-center gap-3 mt-1 animate-fade-in">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center text-white text-lg font-black shadow-md shadow-pink-500/20">
+                  <div className="w-12 h-12 rounded-lg bg-n1-duel text-white flex items-center justify-center text-lg font-bold shadow-sm shrink-0">
                     {opponentPlayer.name.charAt(0).toUpperCase()}
                   </div>
-                  <div>
-                    <div className="font-bold text-zinc-100 flex items-center gap-2">
-                      {opponentPlayer.name}
-                      {!currentUser.isHost && (
-                        <span className="text-[11px] text-zinc-400 font-normal">(You)</span>
-                      )}
+                  <div className="min-w-0">
+                    <div className="font-bold text-n1-text-primary flex items-center gap-1.5 truncate">
+                      <span className="truncate">{opponentPlayer.name}</span>
+                      {!currentUser.isHost && <span className="text-[11px] text-n1-text-muted font-normal shrink-0">(You)</span>}
                     </div>
-                    <div className="text-xs text-emerald-400 flex items-center gap-1.5 mt-0.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                      Opponent Connected!
+                    <div className="text-xs text-n1-success-text flex items-center gap-1.5 mt-0.5">
+                      <span className="w-2 h-2 rounded-full bg-n1-success" aria-hidden="true" />
+                      Opponent Connected
                     </div>
                   </div>
                 </div>
               ) : (
                 <div className="flex items-center gap-3 mt-1">
-                  <div className="w-12 h-12 rounded-xl bg-zinc-800/80 border border-zinc-700 flex items-center justify-center text-zinc-500">
-                    <svg className="w-6 h-6 animate-spin text-zinc-500" fill="none" viewBox="0 0 24 24">
+                  <div className="w-12 h-12 rounded-lg bg-n1-surface border border-n1-border flex items-center justify-center text-n1-text-muted shrink-0">
+                    <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
                     </svg>
                   </div>
                   <div>
-                    <div className="font-medium text-zinc-400 text-sm">
+                    <div className="font-semibold text-n1-text-primary text-sm">
                       Waiting for Opponent...
                     </div>
-                    <div className="text-xs text-zinc-400 mt-0.5">
+                    <div className="text-xs text-n1-text-secondary mt-0.5">
                       Share link to challenge a friend
                     </div>
                   </div>
@@ -232,85 +213,52 @@ export function DuelLobby({ room, players, currentUser, countdownSeconds }: Duel
           </div>
 
           {/* Invitation Card */}
-          <div className="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-6 space-y-5 shadow-xl">
+          <div className="bg-n1-surface border border-n1-border rounded-xl p-6 space-y-5 shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">
-                  Room Access Code
-                </div>
-                <div className="text-3xl font-black font-mono tracking-widest text-indigo-400 mt-1">
+                <div className="type-meta text-n1-text-muted">Room Access Code</div>
+                <div className="text-3xl font-bold font-mono tracking-widest text-n1-accent-text mt-1">
                   {room.code}
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleCopyCode}
-                  className="gap-2 flex-1 sm:flex-initial justify-center"
-                >
-                  {copiedCode ? (
-                    <>
-                      <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                      Copied Code!
-                    </>
-                  ) : (
-                    <>
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                      </svg>
-                      Copy Code
-                    </>
-                  )}
+                <Button variant="secondary" size="sm" onClick={handleCopyCode} className="gap-2 flex-1 sm:flex-initial">
+                  {copiedCode ? 'Copied Code!' : 'Copy Code'}
                 </Button>
 
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setShowQr(!showQr)}
-                  className="gap-1.5 flex-1 sm:flex-initial justify-center"
-                >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                  </svg>
+                <Button variant="secondary" size="sm" onClick={() => setShowQr(!showQr)} className="gap-1.5 flex-1 sm:flex-initial">
                   {showQr ? 'Hide QR' : 'QR Code'}
                 </Button>
               </div>
             </div>
 
-            {/* Direct Link Input Box */}
             <div className="space-y-1.5">
-              <label className="text-xs text-zinc-400">Direct Room Link</label>
+              <label htmlFor="duel-share-url" className="text-xs text-n1-text-secondary font-medium">
+                Direct Room Link
+              </label>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <input
+                  id="duel-share-url"
                   type="text"
                   readOnly
                   value={shareUrl}
-                  className="w-full bg-zinc-950/80 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs font-mono text-zinc-300 focus:outline-none select-all"
+                  className="w-full min-h-[40px] bg-n1-surface-recessed border border-n1-border rounded-lg px-3 py-2 text-xs font-mono text-n1-text-primary focus-ring select-all"
                 />
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={handleCopyLink}
-                  className="shrink-0 gap-1.5 justify-center"
-                >
+                <Button variant="primary" size="sm" onClick={handleCopyLink} className="shrink-0">
                   {copiedLink ? 'Copied!' : 'Copy Link'}
                 </Button>
               </div>
             </div>
 
-            {/* QR Code expansion */}
             {showQr && qrDataUrl && (
-              <div className="p-4 bg-zinc-950 border border-zinc-800 rounded-xl flex flex-col items-center gap-3 animate-fade-in">
+              <div className="p-4 bg-n1-surface-recessed border border-n1-border rounded-lg flex flex-col items-center gap-3 animate-fade-in">
                 <img
                   src={qrDataUrl}
                   alt="Room QR Code"
-                  className="w-48 h-48 rounded-lg shadow-md border border-zinc-800 p-2 bg-white"
+                  className="w-44 h-44 rounded-lg border border-n1-border p-2 bg-white"
                 />
-                <p className="text-xs text-zinc-400">Scan with phone camera to instantly join</p>
+                <p className="text-xs text-n1-text-secondary">Scan with camera to join instantly</p>
               </div>
             )}
           </div>

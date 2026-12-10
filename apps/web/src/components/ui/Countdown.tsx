@@ -27,7 +27,6 @@ export function Countdown({
 }: CountdownProps) {
   const [mounted, setMounted] = useState(false);
 
-  // Compute total seconds remaining
   const calculateRemaining = useMemo(() => {
     return (): number => {
       if (initialSeconds !== undefined) {
@@ -64,16 +63,16 @@ export function Countdown({
 
   if (!mounted) {
     return (
-      <span className={cn('inline-flex items-center font-mono opacity-50', className)}>--:--</span>
+      <span className={cn('inline-flex items-center type-stat opacity-60', className)}>--:--</span>
     );
   }
 
   const { days, hours, minutes, seconds, formatted } = formatSeconds(secondsRemaining);
-  const isUrgent = secondsRemaining > 0 && secondsRemaining < 300; // < 5 mins
+  const isUrgent = secondsRemaining > 0 && secondsRemaining < 300;
   const isExpired = secondsRemaining === 0;
 
   const clockIcon = (
-    <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -87,11 +86,11 @@ export function Countdown({
     return (
       <div
         className={cn(
-          'flex items-center gap-3 p-4 rounded-xl border font-mono select-none',
+          'flex items-center gap-3 p-4 rounded-xl border type-stat select-none',
           isExpired
-            ? 'bg-red-500/10 border-red-500/30 text-red-400'
+            ? 'bg-n1-error-soft border-n1-error-border text-n1-error-text'
             : isUrgent
-              ? 'bg-amber-500/10 border-amber-500/30 text-amber-400 animate-pulse'
+              ? 'bg-n1-warning-soft border-n1-warning-border text-n1-warning-text'
               : 'bg-n1-surface-raised border-n1-border text-n1-text-primary',
           className
         )}
@@ -128,8 +127,8 @@ export function Countdown({
     return (
       <span
         className={cn(
-          'inline-flex items-center gap-1 font-mono font-medium',
-          isExpired ? 'text-n1-error' : isUrgent ? 'text-n1-warning' : 'text-n1-text-secondary',
+          'inline-flex items-center gap-1 type-stat font-medium',
+          isExpired ? 'text-n1-error-text' : isUrgent ? 'text-n1-warning-text' : 'text-n1-text-secondary',
           className
         )}
       >
@@ -139,22 +138,21 @@ export function Countdown({
     );
   }
 
-  // Default: 'badge' variant
   const sizeStyles: Record<CountdownSize, string> = {
-    sm: 'text-[11px] px-2 py-0.5 rounded-md gap-1',
-    md: 'text-xs px-2.5 py-1 rounded-lg gap-1.5',
-    lg: 'text-sm px-3.5 py-1.5 rounded-xl gap-2',
+    sm: 'text-[11px] px-2 py-0.5 rounded-[5px] gap-1',
+    md: 'text-xs px-2.5 py-1 rounded-md gap-1.5',
+    lg: 'text-sm px-3.5 py-1.5 rounded-lg gap-2',
   };
 
   return (
     <span
       className={cn(
-        'inline-flex items-center font-mono font-medium border select-none transition-colors duration-200',
+        'inline-flex items-center type-stat font-medium border select-none transition-colors duration-200',
         isExpired
-          ? 'bg-red-500/10 border-red-500/30 text-red-400'
+          ? 'bg-n1-error-soft border-n1-error-border text-n1-error-text'
           : isUrgent
-            ? 'bg-amber-500/10 border-amber-500/30 text-amber-400 animate-pulse'
-            : 'bg-n1-purple-dim border-n1-purple-border text-n1-purple-light',
+            ? 'bg-n1-warning-soft border-n1-warning-border text-n1-warning-text'
+            : 'bg-n1-accent-soft border-n1-accent-border text-n1-accent-text',
         sizeStyles[size],
         className
       )}

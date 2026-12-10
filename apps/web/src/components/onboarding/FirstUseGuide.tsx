@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { TOOLS } from '../../lib/tools-data';
+import { BrandMark } from '../brand/BrandLogo';
 
 const STORAGE_KEY = 'n1_onboarding_dismissed_v1';
 
@@ -32,93 +33,105 @@ export function FirstUseGuide() {
   if (isDismissed) return null;
 
   return (
-    <div className="w-full max-w-[1080px] mx-auto mb-8">
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-n1-purple/15 via-n1-surface-raised to-n1-surface border border-n1-purple/30 p-4 sm:p-5 shadow-lg backdrop-blur-sm">
+    <div className="w-full max-w-[1120px] mx-auto mb-8 animate-fade-in">
+      <div className="relative overflow-hidden rounded-xl bg-n1-surface border border-n1-border p-4 sm:p-5 shadow-sm">
         {/* Dismiss Button */}
         <button
           type="button"
           onClick={handleDismiss}
           aria-label="Dismiss first-time guide"
-          className="absolute top-2.5 right-2.5 min-w-[36px] min-h-[36px] flex items-center justify-center text-xs text-n1-text-muted hover:text-n1-text-primary rounded-lg hover:bg-n1-surface transition-colors"
+          className="absolute top-3 right-3 min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-xs text-n1-text-muted hover:text-n1-text-primary rounded-lg hover:bg-n1-surface-raised transition-colors focus-ring cursor-pointer"
         >
-          ✕
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
         </button>
 
-        <div className="flex flex-wrap items-center gap-2 mb-3 pr-10">
-          <span className="text-base">👋</span>
-          <h2 className="text-sm font-bold text-n1-text-primary tracking-tight">
-            Welcome to N1 — The Zero-Account Ephemeral Platform
+        <div className="flex flex-wrap items-center gap-2.5 mb-2.5 pr-12">
+          <BrandMark size="sm" />
+          <h2 className="text-sm font-display font-bold text-n1-text-primary tracking-tight">
+            Welcome to N1 — Zero-Account Ephemeral Workspace
           </h2>
-          <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-n1-purple/20 text-n1-purple-light font-semibold border border-n1-purple/30 shrink-0">
+          <span className="type-meta text-[10px] px-2 py-0.5 rounded bg-n1-accent-soft text-n1-accent-text border border-n1-accent-border shrink-0">
             First Visit
           </span>
         </div>
 
         <p className="text-xs text-n1-text-secondary leading-relaxed mb-4 max-w-2xl">
-          N1 is built for speed and strict privacy. No logins, no tracking cookies, and no persistent profiles. Here is what you can do in seconds:
+          Built for ephemeral sharing, real-time studio collaboration, and local browser utilities with zero sign-up or tracking cookies.
         </p>
 
         {/* 4 Pillars Quick Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           <Link
             href="/drop"
-            className="p-3 rounded-xl bg-n1-surface/75 hover:bg-n1-surface-raised border border-n1-border-subtle hover:border-[#6366F1]/40 transition-all group"
+            className="p-3 rounded-lg bg-n1-surface-recessed hover:bg-n1-surface-raised border border-n1-border-subtle hover:border-n1-drop-border transition-colors group focus-ring"
           >
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-base group-hover:scale-110 transition-transform">📦</span>
+              <span className="w-2 h-2 rounded-full bg-n1-drop shrink-0" aria-hidden="true" />
               <span className="text-xs font-bold text-n1-text-primary">Ephemeral Drop</span>
             </div>
             <p className="text-[11px] text-n1-text-secondary leading-snug">
-              Share encrypted files or text with self-destruct timers.
+              Passphrase-locked files or text with auto-destruct timers.
             </p>
           </Link>
 
           <Link
             href="/board"
-            className="p-3 rounded-xl bg-n1-surface/75 hover:bg-n1-surface-raised border border-n1-border-subtle hover:border-[#06B6D4]/40 transition-all group"
+            className="p-3 rounded-lg bg-n1-surface-recessed hover:bg-n1-surface-raised border border-n1-border-subtle hover:border-n1-board-border transition-colors group focus-ring"
           >
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-base group-hover:scale-110 transition-transform">🎨</span>
+              <span className="w-2 h-2 rounded-full bg-n1-board shrink-0" aria-hidden="true" />
               <span className="text-xs font-bold text-n1-text-primary">Study Board</span>
             </div>
             <p className="text-[11px] text-n1-text-secondary leading-snug">
-              Spin up a real-time collaborative canvas with zero setup.
+              Real-time collaborative canvas synced over WebSockets.
             </p>
           </Link>
 
           <Link
             href="/duel"
-            className="p-3 rounded-xl bg-n1-surface/75 hover:bg-n1-surface-raised border border-n1-border-subtle hover:border-[#EC4899]/40 transition-all group"
+            className="p-3 rounded-lg bg-n1-surface-recessed hover:bg-n1-surface-raised border border-n1-border-subtle hover:border-n1-duel-border transition-colors group focus-ring"
           >
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-base group-hover:scale-110 transition-transform">⚡</span>
+              <span className="w-2 h-2 rounded-full bg-n1-duel shrink-0" aria-hidden="true" />
               <span className="text-xs font-bold text-n1-text-primary">Quably Duel</span>
             </div>
             <p className="text-[11px] text-n1-text-secondary leading-snug">
-              Instant peer matchmaking for competitive timed trivia.
+              60-second peer matchmaking for live technical battles.
             </p>
           </Link>
 
           <Link
             href="/tools"
-            className="p-3 rounded-xl bg-n1-surface/75 hover:bg-n1-surface-raised border border-n1-border-subtle hover:border-[#10B981]/40 transition-all group"
+            className="p-3 rounded-lg bg-n1-surface-recessed hover:bg-n1-surface-raised border border-n1-border-subtle hover:border-n1-tools-border transition-colors group focus-ring"
           >
             <div className="flex items-center gap-2 mb-1">
-              <span className="text-base group-hover:scale-110 transition-transform">🛠️</span>
+              <span className="w-2 h-2 rounded-full bg-n1-tools shrink-0" aria-hidden="true" />
               <span className="text-xs font-bold text-n1-text-primary">{TOOLS.length} Browser Tools</span>
             </div>
             <p className="text-[11px] text-n1-text-secondary leading-snug">
-              Client-side formatters and utilities that never send data away.
+              Formatters, PDF, and HEIC image conversion 100% locally.
             </p>
           </Link>
         </div>
 
         <div className="mt-4 pt-3 border-t border-n1-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-n1-text-muted">
-          <span>Tip: Press <kbd className="font-mono bg-n1-surface px-1.5 py-0.5 rounded border border-n1-border text-n1-text-primary">Ctrl</kbd> + <kbd className="font-mono bg-n1-surface px-1.5 py-0.5 rounded border border-n1-border text-n1-text-primary">K</kbd> anywhere to open the Quick Launcher.</span>
+          <span>
+            Tip: Press{' '}
+            <kbd className="font-mono bg-n1-surface-raised px-1.5 py-0.5 rounded border border-n1-border text-n1-text-primary">
+              Ctrl
+            </kbd>{' '}
+            +{' '}
+            <kbd className="font-mono bg-n1-surface-raised px-1.5 py-0.5 rounded border border-n1-border text-n1-text-primary">
+              K
+            </kbd>{' '}
+            anywhere to open the Quick Launcher.
+          </span>
           <button
             type="button"
             onClick={handleDismiss}
-            className="font-semibold text-n1-purple-light hover:underline self-end sm:self-auto"
+            className="self-start sm:self-auto text-xs text-n1-accent-text hover:underline font-semibold focus-ring rounded px-1 py-0.5 cursor-pointer"
           >
             Got it, dismiss
           </button>

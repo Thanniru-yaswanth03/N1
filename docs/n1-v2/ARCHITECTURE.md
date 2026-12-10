@@ -1,6 +1,6 @@
-# N1 System Architecture (File-Verified — Updated Through Phase 01)
+# N1 System Architecture (File-Verified — Updated Through Phase 02)
 
-> Verified directly against source files on branch `n1-v2` (post-Phase 01 remediation).
+> Verified directly against source files on branch `n1-v2` (post-Phase 02 Design System & Theme Architecture).
 
 ---
 
@@ -36,7 +36,7 @@ graph TD
 |---|---|---|
 | Root (`n1-monorepo`) | Dev tooling only | `typescript 5.9.3`, `eslint 8.57.1`, `prettier 3.9.9`, `@playwright/test 1.63.0`, `pnpm 10.13.1` |
 | `@n1/shared` | None (pure TS) | Types (`Drop`, `Board`, `Duel`, `Admin`), `13` allowed extensions, `9` board templates, `10` duel categories, `calculateDuelReward` |
-| `@n1/config` | `@n1/shared` | `SERVER_DEFAULTS`, `THEME_COLORS`, `THEME_FONTS` |
+| `@n1/config` | `@n1/shared` | `SERVER_DEFAULTS`, `N1_PRIMITIVES`, `N1_SEMANTIC_TOKENS`, `N1_DESIGN_SCALE`, `THEME_COLORS` |
 | `@n1/validation` | `@n1/shared`, `zod 3.25.76` | Zod request & WebSocket message schemas; `vitest 3.2.7` |
 | `@n1/api` | `@n1/{config,shared,validation}`, `express 4.22.3`, `ws 8.22.0`, `mongoose 9.10.2`, `multer 2.4.0`, `archiver 8.0.0`, `bcryptjs 3.0.3`, `helmet 8.3.0`, `cors 2.8.6`, `express-rate-limit 8.7.0`, `dotenv 16.6.1` | `tsx 4.23.15`, `supertest 7.3.0`, `vitest 3.2.7` |
 | `@n1/web` | `@n1/{config,shared,validation}`, `next 15.5.26`, `react 19.3.0`, `react-dom 19.3.0`, `heic-to 1.6.7`, `fflate 0.8.4`, `exifr 7.1.3`, `utif2 4.1.0`, `pdf-lib 1.17.1`, `marked 18.4.1`, `dompurify 3.5.1`, `cron-parser 5.10.7`, `cronstrue 3.66.0`, `qrcode 1.5.4` | `tailwindcss 3.4.19`, `vitest 5.0.2`. **0 WebGL/3D/animation packages installed.** |
@@ -47,18 +47,18 @@ graph TD
 
 | Route | Render Type (`next build`) | First Load JS | Purpose & Primary Modules |
 |---|---|---|---|
-| `/` | Static (`○`) | `133 kB` | Portal home, quick Drop code form, `FirstUseGuide`, 4 pillar summary cards |
-| `/drop` | Static (`○`) | `132 kB` | File/Text upload UI (`XMLHttpRequest` progress, expiry presets, password, burn/view limits) |
-| `/drop/success/[code]` | Dynamic (`ƒ`) | `140 kB` | Share URL, 6-char code, QR (`qrcode`), cryptographic owner deletion trigger, `ShareSheet` |
-| `/d/[code]` | Dynamic (`ƒ`) | `136 kB` | Recipient unlock (`x-unlock-token`), text/inline viewer, single download, streaming ZIP |
-| `/board` | Static (`○`) | `119 kB` | Study Board lobby & 9 preset template starter selector |
-| `/board/[code]` | Dynamic (`ƒ`) | `160 kB` | Collaborative HTML5 Canvas (`BoardCanvas`), `BoardHeader`, `BoardToolbar`, `BoardChatDrawer`, `ParticipantsModal`, `ShareModal` |
-| `/duel` | Static (`○`) | `118 kB` | Quably Duel category/difficulty setup, live matchmaking queue, private code join |
+| `/` | Static (`○`) | `139 kB` | Portal home, `PortalHeroGraphic`, quick Drop code form, `FirstUseGuide`, 4 pillar summary cards |
+| `/drop` | Static (`○`) | `138 kB` | File/Text upload UI (`XMLHttpRequest` progress, expiry presets, password, burn/view limits) |
+| `/drop/success/[code]` | Dynamic (`ƒ`) | `146 kB` | Share URL, 6-char code, QR (`qrcode`), cryptographic owner deletion trigger, `ShareSheet` |
+| `/d/[code]` | Dynamic (`ƒ`) | `141 kB` | Recipient unlock (`x-unlock-token`), text/inline viewer, single download, streaming ZIP |
+| `/board` | Static (`○`) | `121 kB` | Study Board lobby & 9 preset template starter selector |
+| `/board/[code]` | Dynamic (`ƒ`) | `162 kB` | Collaborative HTML5 Canvas (`BoardCanvas` Dark/Light adaptive grid), `BoardHeader`, `BoardToolbar`, `BoardChatDrawer`, `ParticipantsModal`, `ShareModal` |
+| `/duel` | Static (`○`) | `119 kB` | Quably Duel category/difficulty setup, live matchmaking queue, private code join |
 | `/duel/[code]` | Dynamic (`ƒ`) | `132 kB` | 1v1 real-time battle (`DuelLobby`, `DuelArena`, `DuelResults`) over `/ws/duel` |
-| `/tools` | Static (`○`) | `118 kB` | Searchable directory of **32** client-side utilities (`TOOLS`), favorites & recents in `localStorage` |
-| `/tools/[slug]` | SSG (`●` × 32) | `149 kB` | Lazy-routed tool runners (`DeveloperTools`, `TextTools`, `CalculatorTools`, `ImagePdfTools`, dynamic `ImageConverterTool`) |
-| `/admin/login` & `/admin` | Static (`○`) | `127 / 133 kB` | `sessionStorage` bearer token login, drop moderation, abuse queue, IP-hash blocklist, telemetry, audit logs |
-| `/design-system`, `/help`, `/privacy`, `/terms` | Static (`○`) | `124–131 kB` | Token showcase, docs/FAQ, privacy architecture, terms |
+| `/tools` | Static (`○`) | `120 kB` | Searchable directory of **32** client-side utilities (`TOOLS`), favorites & recents in `localStorage` |
+| `/tools/[slug]` | SSG (`●` × 32) | `400 kB` | Lazy-routed tool runners (`DeveloperTools`, `TextTools`, `CalculatorTools`, `ImagePdfTools`, dynamic `ImageConverterTool`) |
+| `/admin/login` & `/admin` | Static (`○`) | `133 / 138 kB` | `sessionStorage` bearer token login, drop moderation, abuse queue, IP-hash blocklist, telemetry, audit logs |
+| `/design-system`, `/help`, `/privacy`, `/terms` | Static (`○`) | `130–137 kB` | Interactive design-system gallery (`27` shared UI exports, brand marks, WOFF2 specimen), docs/FAQ, privacy, terms |
 | `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml` | Static (`○`) | `103 kB` | PWA & crawler metadata (excludes ephemeral `/d/*`, `/board/*`, `/duel/*`, `/admin/*`) |
 
 ---
@@ -100,7 +100,7 @@ Note: Documentation previously claimed `31` tools (including a stale `"31 Client
 
 ## 6. Deployment & State Management Summary
 
-- **Frontend State:** Pure React hooks + `localStorage` (`n1-theme`, `n1_client_recent_drops_v1`, `n1_board_client_id`, `n1_board_host_tokens`, tool favorites/recents) + `sessionStorage` (`n1_admin_token`) + OPFS session cache (`ImageConverterTool`). Zero Redux/Zustand overhead.
+- **Design System & Shell (`apps/web/src/components/{brand,ui}/`, `apps/web/src/fonts/`):** Local `next/font/local` variable WOFF2 typography (`Plus Jakarta Sans`, `Space Grotesk`, `JetBrains Mono`), `BrandLogo`/`BrandMark`/`Graphics` vector assets, `27` semantic `ui` primitives + `SiteShell` (`MainShell` removing top/bottom chrome & `<footer>` inside fullscreen Study Board rooms), `ThemeProvider` (`dark`/`light`/`system`), and `lib/motion.ts` CSS transform tokens. Zero Three.js/WebGL libraries loaded in Phase 02.
 - **Deployment Blueprints:**
   - `vercel.json`: runs `pnpm build:web` -> `apps/web/.next`. Production `main` serves `https://n1-pi-eight.vercel.app`; development branch `n1-v2` builds isolated preview deployments without altering production.
   - `render.yaml`: free-tier Node service running `pnpm install && pnpm build:api` -> `pnpm start:api` (`PORT=10000`, `STORAGE_DRIVER=local`). Note: Render uses ephemeral container disk—restarts wipe `./storage/drops` until `S3StorageService` is implemented.

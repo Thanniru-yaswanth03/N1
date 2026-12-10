@@ -37,7 +37,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label htmlFor={id} className="text-xs font-semibold text-n1-text-secondary select-none">
             {label}
-            {required && <span className="text-n1-error ml-1">*</span>}
+            {required && <span className="text-n1-error-text ml-1">*</span>}
           </label>
         )}
 
@@ -56,8 +56,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={Boolean(error)}
             aria-describedby={error ? errorId : hint ? hintId : undefined}
             className={cn(
-              'w-full bg-n1-surface-raised border border-n1-border text-n1-text-primary placeholder:text-n1-text-muted text-sm rounded-xl px-4 py-2.5 transition-all duration-200 focus-ring',
-              'hover:border-n1-purple/50',
+              'w-full min-h-[44px] bg-n1-surface-recessed border border-n1-border text-n1-text-primary placeholder:text-n1-text-muted text-sm rounded-lg px-3.5 py-2.5 transition-colors duration-150 focus-ring',
+              'hover:border-n1-border-strong',
               'disabled:opacity-50 disabled:cursor-not-allowed',
               leftIcon && 'pl-10',
               rightIcon && 'pr-10',
@@ -77,9 +77,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {error && (
           <p
             id={errorId}
-            className="text-xs font-medium text-n1-error flex items-center gap-1 mt-0.5"
+            role="alert"
+            className="text-xs font-medium text-n1-error-text flex items-center gap-1 mt-0.5"
           >
-            <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+            <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path
                 fillRule="evenodd"
                 d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"

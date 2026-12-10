@@ -934,7 +934,7 @@ export function ImageConverterTool() {
                 key={fmt}
                 className={`px-1.5 py-0.5 rounded font-mono border ${
                   ok
-                    ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
+                    ? 'bg-n1-success-soft border-n1-success-border text-n1-success-text'
                     : 'bg-n1-surface-raised border-n1-border-subtle text-n1-text-muted'
                 }`}
               >
@@ -942,7 +942,7 @@ export function ImageConverterTool() {
               </span>
             );
           })}
-          <span className="px-1.5 py-0.5 rounded font-mono bg-n1-purple/10 border border-n1-purple/25 text-n1-purple-light">
+          <span className="px-1.5 py-0.5 rounded font-mono bg-n1-accent-soft border border-n1-accent-border text-n1-accent-text">
             HEIC/HEIF · {capabilities?.nativeDecoders.heic ? 'Native' : 'libheif WASM/JS'}
           </span>
           <span className="px-1.5 py-0.5 rounded font-mono bg-n1-surface-raised border border-n1-border-subtle text-n1-text-secondary">
@@ -953,7 +953,7 @@ export function ImageConverterTool() {
         <button
           type="button"
           onClick={() => setGuideOpen(true)}
-          className="text-xs font-semibold text-n1-purple-light hover:underline"
+          className="text-xs font-semibold text-n1-accent-text hover:underline"
         >
           Usage &amp; Apple AAE Guide →
         </button>
@@ -1012,7 +1012,7 @@ export function ImageConverterTool() {
               </Button>
               {capabilities?.fileSystemAccessSupported && (
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   size="md"
                   onClick={handlePickDirectoryNative}
                   disabled={isRunning}
@@ -1104,7 +1104,7 @@ export function ImageConverterTool() {
                 onClick={() =>
                   setActiveFilter(prev => (prev === 'aae-unmatched' ? 'all' : 'aae-unmatched'))
                 }
-                className="px-2.5 py-1 rounded-lg border border-amber-500/30 text-amber-300 hover:bg-amber-500/10 font-medium"
+                className="px-2.5 py-1 rounded-lg border border-n1-warning-border text-n1-warning-text hover:bg-n1-warning-soft font-medium"
               >
                 {activeFilter === 'aae-unmatched'
                   ? 'Show All Files'

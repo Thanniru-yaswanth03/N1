@@ -73,26 +73,26 @@ export function BoardChatDrawer({
       role="dialog"
       aria-modal="true"
       aria-label="Classroom Chat and Q&A"
-      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex justify-end bg-n1-backdrop backdrop-blur-xs animate-in fade-in duration-200"
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:w-[380px] md:w-[420px] h-[100dvh] max-h-[100dvh] bg-[#0d0d18] border-l border-white/10 shadow-2xl flex flex-col animate-in slide-in-from-right duration-200 select-none overflow-hidden">
+      <div className="w-full sm:w-[380px] md:w-[420px] h-[100dvh] max-h-[100dvh] bg-n1-surface border-l border-n1-border shadow-2xl flex flex-col animate-in slide-in-from-right duration-200 select-none overflow-hidden text-n1-text-primary">
         {/* Header */}
-        <div className="p-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] sm:p-4 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
+        <div className="p-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] sm:p-4 border-b border-n1-border-subtle flex items-center justify-between bg-n1-surface-raised">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-300 font-bold text-sm">
+            <div className="w-8 h-8 rounded-xl bg-n1-board-soft border border-n1-board-border flex items-center justify-center text-n1-board font-bold text-sm">
               💬
             </div>
             <div>
-              <h2 className="text-sm font-bold text-white flex items-center gap-2">
+              <h2 className="text-sm font-bold text-n1-text-primary flex items-center gap-2">
                 <span>Classroom Chat & Q&A</span>
-                <span className="px-2 py-0.2 rounded-full text-[11px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-semibold">
+                <span className="px-2 py-0.2 rounded-full text-[11px] font-mono bg-n1-board-soft text-n1-board border border-n1-board-border font-semibold">
                   {messages.length}
                 </span>
               </h2>
-              <p className="text-[11px] text-[var(--color-text-muted)]">
+              <p className="text-[11px] text-n1-text-muted">
                 Live messages and quick questions
               </p>
             </div>
@@ -104,10 +104,10 @@ export function BoardChatDrawer({
               type="button"
               onClick={onToggleRaiseHand}
               title={handRaised ? 'Lower your hand' : 'Raise hand to ask question'}
-              className={`px-2.5 py-1 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 ${
+              className={`px-2.5 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 ${
                 handRaised
-                  ? 'bg-amber-500/25 text-amber-300 border-amber-500/50 shadow-sm animate-pulse'
-                  : 'bg-white/5 hover:bg-white/10 text-zinc-300 border-white/10'
+                  ? 'bg-n1-warning-soft text-n1-warning-text border-n1-warning-border shadow-sm animate-pulse'
+                  : 'bg-n1-surface hover:bg-n1-surface-overlay text-n1-text-secondary border-n1-border'
               }`}
             >
               <span>✋</span>
@@ -118,7 +118,7 @@ export function BoardChatDrawer({
               type="button"
               onClick={onClose}
               aria-label="Close chat"
-              className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+              className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-n1-text-muted hover:text-n1-text-primary hover:bg-n1-surface-overlay transition-colors"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -128,8 +128,8 @@ export function BoardChatDrawer({
         </div>
 
         {/* Quick Emoji Reaction Bar (Zoom-style) */}
-        <div className="px-3 py-2 border-b border-white/5 bg-white/[0.015] flex items-center justify-between gap-1">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--color-text-muted)] shrink-0">
+        <div className="px-3 py-2 border-b border-n1-border-subtle bg-n1-surface-recessed flex items-center justify-between gap-1">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-n1-text-muted shrink-0">
             Reactions:
           </span>
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
@@ -139,7 +139,7 @@ export function BoardChatDrawer({
                 type="button"
                 onClick={() => onSendReaction(emoji)}
                 title={`React with ${emoji}`}
-                className="w-8 h-8 rounded-lg hover:bg-white/10 active:scale-125 transition-transform flex items-center justify-center text-base"
+                className="w-8 h-8 rounded-lg hover:bg-n1-surface-raised active:scale-125 transition-transform flex items-center justify-center text-base"
               >
                 {emoji}
               </button>
@@ -150,12 +150,12 @@ export function BoardChatDrawer({
         {/* Message Stream */}
         <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 select-text">
           {messages.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center p-6 text-[var(--color-text-muted)] space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-2xl">
+            <div className="h-full flex flex-col items-center justify-center text-center p-6 text-n1-text-muted space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-n1-board-soft border border-n1-board-border flex items-center justify-center text-2xl">
                 💬
               </div>
               <div className="space-y-1">
-                <div className="text-sm font-semibold text-white">No messages yet</div>
+                <div className="text-sm font-semibold text-n1-text-primary">No messages yet</div>
                 <p className="text-xs max-w-xs">
                   Ask a question, share notes, or send reactions to interact with teacher and peers.
                 </p>
@@ -166,7 +166,7 @@ export function BoardChatDrawer({
                     key={emoji}
                     type="button"
                     onClick={() => onSendReaction(emoji)}
-                    className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-sm border border-white/10 active:scale-110 transition-transform"
+                    className="px-2.5 py-1 rounded-lg bg-n1-surface-raised hover:bg-n1-surface-overlay text-sm border border-n1-border active:scale-110 transition-transform"
                   >
                     {emoji}
                   </button>
@@ -192,7 +192,7 @@ export function BoardChatDrawer({
                   {/* User Avatar */}
                   <div
                     style={{ backgroundColor: msg.userColor || '#00f0ff' }}
-                    className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-black uppercase shrink-0 ring-1 ring-white/20 shadow-sm mt-0.5"
+                    className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-[#0e111b] uppercase shrink-0 ring-1 ring-n1-border shadow-sm mt-0.5"
                     title={msg.userName}
                   >
                     {msg.userName.charAt(0)}
@@ -200,30 +200,30 @@ export function BoardChatDrawer({
 
                   {/* Message Bubble */}
                   <div
-                    className={`max-w-[82%] rounded-2xl p-2.5 text-xs shadow-md space-y-1 ${
+                    className={`max-w-[82%] rounded-2xl p-2.5 text-xs shadow-sm space-y-1 text-n1-text-primary ${
                       isSelf
-                        ? 'bg-cyan-600/25 border border-cyan-500/40 text-cyan-50 rounded-tr-none'
+                        ? 'bg-n1-board-soft border border-n1-board-border rounded-tr-none'
                         : isAuthorAdmin
-                        ? 'bg-purple-950/40 border border-purple-500/40 text-purple-100 rounded-tl-none'
-                        : 'bg-white/5 border border-white/10 text-zinc-200 rounded-tl-none'
+                        ? 'bg-n1-accent-soft border border-n1-accent-border rounded-tl-none'
+                        : 'bg-n1-surface-raised border border-n1-border-subtle rounded-tl-none'
                     }`}
                   >
                     <div className="flex items-center gap-1.5 justify-between">
                       <div className="flex items-center gap-1 truncate">
-                        <span className="font-semibold text-white truncate text-[11px]">
+                        <span className="font-semibold text-n1-text-primary truncate text-[11px]">
                           {msg.userName}
                         </span>
                         {isSelf && (
-                          <span className="text-[9px] font-mono text-cyan-400 bg-cyan-500/20 px-1 rounded">
+                          <span className="text-[9px] font-mono text-n1-board bg-n1-board-soft px-1 rounded">
                             You
                           </span>
                         )}
                         {isOwner ? (
-                          <span className="text-[9px] font-extrabold text-amber-300 bg-amber-500/20 px-1.5 py-0.2 rounded border border-amber-500/40 shadow-xs">
+                          <span className="text-[9px] font-extrabold text-n1-warning-text bg-n1-warning-soft px-1.5 py-0.2 rounded border border-n1-warning-border shadow-xs">
                             👑 Host
                           </span>
                         ) : msg.role === 'admin' ? (
-                          <span className="text-[9px] font-bold text-cyan-300 bg-cyan-500/20 px-1 rounded border border-cyan-500/30">
+                          <span className="text-[9px] font-bold text-n1-board bg-n1-board-soft px-1 rounded border border-n1-board-border">
                             🛡️ Co-Host
                           </span>
                         ) : null}
@@ -238,14 +238,14 @@ export function BoardChatDrawer({
                                   onKickUser(msg.userId);
                                   setConfirmKickUserId(null);
                                 }}
-                                className="text-[9px] text-white px-1.5 py-0.5 rounded bg-rose-600 hover:bg-rose-500 border border-rose-400 font-bold transition-colors"
+                                className="text-[9px] text-n1-accent-fg px-1.5 py-0.5 rounded bg-n1-error hover:bg-n1-error/90 border border-n1-error-border font-bold transition-colors"
                               >
                                 Confirm Kick
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmKickUserId(null)}
-                                className="text-[9px] text-zinc-300 hover:text-white px-1.5 py-0.5 rounded bg-white/10 transition-colors"
+                                className="text-[9px] text-n1-text-secondary hover:text-n1-text-primary px-1.5 py-0.5 rounded bg-n1-surface-overlay transition-colors"
                               >
                                 Cancel
                               </button>
@@ -255,13 +255,13 @@ export function BoardChatDrawer({
                               type="button"
                               onClick={() => setConfirmKickUserId(msg.userId)}
                               title={`Kick ${msg.userName}`}
-                              className="text-[9px] text-rose-400 hover:text-white px-1.5 py-0.5 rounded bg-rose-500/15 hover:bg-rose-600 border border-rose-500/30 transition-all font-semibold"
+                              className="text-[9px] text-n1-error-text hover:text-n1-accent-fg px-1.5 py-0.5 rounded bg-n1-error-soft hover:bg-n1-error border border-n1-error-border transition-all font-semibold"
                             >
                               🚫 Kick
                             </button>
                           )
                         )}
-                        <span className="text-[9px] text-zinc-500 font-mono">
+                        <span className="text-[9px] text-n1-text-muted font-mono">
                           {timeStr}
                         </span>
                       </div>
@@ -275,19 +275,19 @@ export function BoardChatDrawer({
                     {isSelf && msg.status && (
                       <div className="flex items-center justify-end gap-1 text-[9px] pt-0.5">
                         {msg.status === 'sending' && (
-                          <span className="text-cyan-300/70 flex items-center gap-1 font-mono">
-                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                          <span className="text-n1-board flex items-center gap-1 font-mono">
+                            <span className="w-1.5 h-1.5 rounded-full bg-n1-board animate-pulse" />
                             sending...
                           </span>
                         )}
                         {msg.status === 'failed' && (
-                          <div className="flex items-center gap-1.5 text-rose-300 font-medium">
+                          <div className="flex items-center gap-1.5 text-n1-error-text font-medium">
                             <span>⚠️ Failed</span>
                             {onRetrySendMessage && (
                               <button
                                 type="button"
                                 onClick={() => onRetrySendMessage(msg)}
-                                className="underline hover:text-white font-bold cursor-pointer"
+                                className="underline hover:text-n1-text-primary font-bold cursor-pointer"
                               >
                                 Retry
                               </button>
@@ -295,7 +295,7 @@ export function BoardChatDrawer({
                           </div>
                         )}
                         {msg.status === 'sent' && (
-                          <span className="text-cyan-400/60 font-mono" title="Sent">
+                          <span className="text-n1-board font-mono" title="Sent">
                             ✓
                           </span>
                         )}
@@ -312,7 +312,7 @@ export function BoardChatDrawer({
         {/* Input Bar */}
         <form
           onSubmit={handleSend}
-          className="p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] border-t border-white/10 bg-white/[0.02] flex items-center gap-2"
+          className="p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] border-t border-n1-border-subtle bg-n1-surface-raised flex items-center gap-2"
         >
           <input
             ref={inputRef}
@@ -322,14 +322,14 @@ export function BoardChatDrawer({
             onKeyDown={handleKeyDown}
             placeholder="Type a message or question..."
             maxLength={1000}
-            className="flex-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white placeholder-zinc-500 text-xs focus:outline-none focus:border-cyan-500/60 focus:ring-1 focus:ring-cyan-500/30 transition-all"
+            className="flex-1 px-3 py-2 min-h-[40px] rounded-xl bg-n1-surface-recessed border border-n1-border text-n1-text-primary placeholder-n1-text-muted text-xs focus:outline-none focus:border-n1-board transition-all"
           />
 
           <button
             type="submit"
             disabled={!inputText.trim()}
             title="Send Message (Enter)"
-            className="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 disabled:hover:bg-cyan-500 text-black font-bold text-xs transition-all flex items-center justify-center shrink-0 shadow-sm"
+            className="px-3.5 py-2 min-h-[40px] rounded-xl bg-n1-accent hover:bg-n1-accent-hover disabled:opacity-40 text-n1-accent-fg font-bold text-xs transition-all flex items-center justify-center shrink-0 shadow-sm"
           >
             <span>Send</span>
           </button>

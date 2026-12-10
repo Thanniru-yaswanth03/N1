@@ -3,7 +3,7 @@
 import React, { forwardRef } from 'react';
 import { cn } from '../../lib/utils';
 
-export type CardVariant = 'default' | 'raised' | 'overlay' | 'glass';
+export type CardVariant = 'default' | 'raised' | 'recessed' | 'overlay' | 'glass';
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: CardVariant;
@@ -19,6 +19,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
     const variantStyles: Record<CardVariant, string> = {
       default: 'bg-n1-surface border-n1-border-subtle shadow-sm',
       raised: 'bg-n1-surface-raised border-n1-border shadow-md',
+      recessed: 'bg-n1-surface-recessed border-n1-border-subtle shadow-none',
       overlay: 'bg-n1-surface-overlay border-n1-border shadow-lg',
       glass: 'glass shadow-md',
     };
@@ -27,10 +28,10 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
       <div
         ref={ref}
         className={cn(
-          'rounded-2xl border transition-all duration-200 overflow-hidden',
+          'rounded-xl border transition-all duration-200 overflow-hidden',
           variantStyles[variant],
           interactive &&
-            'cursor-pointer hover:border-n1-purple/50 hover:-translate-y-0.5 hover:shadow-purple',
+            'cursor-pointer hover:border-n1-border-strong hover:-translate-y-0.5 hover:shadow-md',
           glow && 'glow-purple',
           className
         )}
@@ -60,7 +61,7 @@ export const CardTitle = forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTM
       <h3
         ref={ref}
         className={cn(
-          'text-lg font-bold text-n1-text-primary tracking-tight leading-snug',
+          'text-lg font-display font-bold text-n1-text-primary tracking-tight leading-snug',
           className
         )}
         {...props}

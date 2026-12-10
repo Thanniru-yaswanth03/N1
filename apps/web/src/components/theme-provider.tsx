@@ -8,6 +8,7 @@ export type ResolvedTheme = 'dark' | 'light';
 interface ThemeContextValue {
   theme: Theme;
   resolvedTheme: ResolvedTheme;
+  prefersReducedMotion: boolean;
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
 }
@@ -21,12 +22,22 @@ function getSystemTheme(): ResolvedTheme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
+function applyDocumentTheme(resolved: ResolvedTheme) {
+  document.documentElement.setAttribute('data-theme', resolved);
+  document.documentElement.style.colorScheme = resolved;
+  const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+  if (metaThemeColor) {
+    metaThemeColor.setAttribute('content', resolved === 'dark' ? '#08090D' : '#F6F7FB');
+  }
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>('system');
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('dark');
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [, startTransition] = useTransition();
 
-  // Read initial stored theme on mount
+  // Read initial stored theme & reduced-motion media preference on mount
   useEffect(() => {
     try {
       const stored = localStorage.getItem(THEME_STORAGE_KEY) as Theme | null;
@@ -38,6 +49,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } catch {
       setThemeState('system');
     }
+
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      setPrefersReducedMotion(motionQuery.matches);
+      const onMotionChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+      motionQuery.addEventListener('change', onMotionChange);
+      return () => motionQuery.removeEventListener('change', onMotionChange);
+    }
+    return undefined;
   }, []);
 
   // Sync theme changes to DOM and localStorage
@@ -49,24 +69,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setResolvedTheme(newResolved);
     });
 
-    document.documentElement.setAttribute('data-theme', newResolved);
+    applyDocumentTheme(newResolved);
 
-    // Update meta theme-color for browser chrome / mobile status bars
-    const metaThemeColor = document.querySelector('meta[name="theme-color"]');
-    if (metaThemeColor) {
-      metaThemeColor.setAttribute('content', isDark ? '#09090F' : '#F8F8FC');
-    }
-
-    // Listen for OS system theme changes if set to system
     if (theme === 'system') {
       const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
       const handleChange = (e: MediaQueryListEvent) => {
         const sysResolved: ResolvedTheme = e.matches ? 'dark' : 'light';
         setResolvedTheme(sysResolved);
-        document.documentElement.setAttribute('data-theme', sysResolved);
-        if (metaThemeColor) {
-          metaThemeColor.setAttribute('content', e.matches ? '#09090F' : '#F8F8FC');
-        }
+        applyDocumentTheme(sysResolved);
       };
 
       mediaQuery.addEventListener('change', handleChange);
@@ -81,7 +91,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, newTheme);
     } catch {
-      // Ignore localStorage write errors (e.g. incognito restrictions)
+      // Ignore localStorage write errors (e.g. private browsing restrictions)
     }
   };
 
@@ -91,7 +101,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider
+      value={{ theme, resolvedTheme, prefersReducedMotion, setTheme, toggleTheme }}
+    >
       {children}
     </ThemeContext.Provider>
   );

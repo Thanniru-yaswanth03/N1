@@ -206,9 +206,9 @@ export function JsonFormatterTool() {
               key={n}
               onClick={() => setIndent(n)}
               className={`px-2.5 py-1 text-xs rounded-md border font-mono transition-colors ${
-                indent === n
-                  ? 'border-purple-500 bg-purple-500/20 text-purple-300 font-semibold'
-                  : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)]'
+                  indent === n
+                    ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-semibold'
+                    : 'border-n1-border-subtle text-n1-text-secondary hover:bg-n1-surface-raised'
               }`}
             >
               {n} spaces
@@ -274,8 +274,8 @@ export function JsonFormatterTool() {
               </p>
             </div>
           ) : (
-            <pre className="w-full h-96 p-4 overflow-auto text-sm font-mono text-emerald-300/90 whitespace-pre">
-              {formatted || <span className="text-[var(--color-text-muted)]">Formatted output will appear here...</span>}
+            <pre className="w-full h-96 p-4 overflow-auto text-sm font-mono text-n1-tools whitespace-pre">
+              {formatted || <span className="text-n1-text-muted">Formatted output will appear here...</span>}
             </pre>
           )}
         </div>
@@ -341,8 +341,8 @@ export function Base64Tool() {
             onClick={() => setMode('encode')}
             className={`px-4 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
               mode === 'encode'
-                ? 'border-purple-500 bg-purple-500/20 text-purple-300'
-                : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)]'
+                ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text'
+                : 'border-n1-border-subtle text-n1-text-secondary hover:bg-n1-surface-raised'
             }`}
           >
             Encode Text &rarr; Base64
@@ -351,8 +351,8 @@ export function Base64Tool() {
             onClick={() => setMode('decode')}
             className={`px-4 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
               mode === 'decode'
-                ? 'border-purple-500 bg-purple-500/20 text-purple-300'
-                : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)]'
+                ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text'
+                : 'border-n1-border-subtle text-n1-text-secondary hover:bg-n1-surface-raised'
             }`}
           >
             Decode Base64 &rarr; Text
@@ -404,7 +404,7 @@ export function Base64Tool() {
               readOnly
               value={output}
               placeholder="Result will appear here..."
-              className="w-full h-80 p-4 bg-transparent text-sm font-mono text-purple-300 resize-none focus:outline-none"
+              className="w-full h-80 p-4 bg-transparent text-sm font-mono text-n1-accent-text resize-none focus:outline-none"
               spellCheck={false}
             />
           )}
@@ -478,14 +478,14 @@ export function UrlEncoderTool() {
               {copied ? 'Copied' : 'Copy'}
             </Button>
           </div>
-          <div className="p-3 rounded-lg bg-[var(--color-surface-raised)] font-mono text-xs text-purple-300 break-all select-all max-h-36 overflow-auto">
+          <div className="p-3 rounded-lg bg-n1-surface-raised font-mono text-xs text-n1-accent-text break-all select-all max-h-36 overflow-auto">
             {encoded || '...'}
           </div>
         </div>
 
-        <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-3">
+        <div className="p-5 rounded-xl border border-n1-border-subtle bg-n1-surface space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--color-text-secondary)]">DECODED STRING</span>
+            <span className="text-xs font-semibold text-n1-text-secondary">DECODED STRING</span>
             <Button
               variant="secondary"
               size="sm"
@@ -498,7 +498,7 @@ export function UrlEncoderTool() {
               Copy
             </Button>
           </div>
-          <div className="p-3 rounded-lg bg-[var(--color-surface-raised)] font-mono text-xs text-emerald-300 break-all select-all max-h-36 overflow-auto">
+          <div className="p-3 rounded-lg bg-n1-surface-raised font-mono text-xs text-n1-tools break-all select-all max-h-36 overflow-auto">
             {decoded || '...'}
           </div>
         </div>
@@ -520,7 +520,7 @@ export function UrlEncoderTool() {
               <tbody className="divide-y divide-[var(--color-border-subtle)]">
                 {queryParams.map((p, idx) => (
                   <tr key={idx} className="hover:bg-[var(--color-surface-raised)]/50">
-                    <td className="py-2.5 px-3 font-semibold text-purple-300">{p.key}</td>
+                    <td className="py-2.5 px-3 font-semibold text-n1-accent-text">{p.key}</td>
                     <td className="py-2.5 px-3 text-[var(--color-text-primary)]">{p.value}</td>
                   </tr>
                 ))}
@@ -577,8 +577,8 @@ export function UuidGeneratorTool() {
                 onClick={() => setCount(n)}
                 className={`px-3 py-1 text-xs rounded-lg border font-mono transition-colors ${
                   count === n
-                    ? 'border-purple-500 bg-purple-500/20 text-purple-300 font-semibold'
-                    : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)]'
+                    ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-semibold'
+                    : 'border-n1-border-subtle text-n1-text-secondary hover:bg-n1-surface-raised'
                 }`}
               >
                 {n}
@@ -639,10 +639,10 @@ export function UuidGeneratorTool() {
               key={index}
               className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--color-surface-raised)] hover:border-purple-500/30 border border-transparent transition-all group"
             >
-              <span className="text-purple-300 font-medium select-all">{id}</span>
+              <span className="text-n1-accent-text font-medium select-all">{id}</span>
               <button
                 onClick={() => navigator.clipboard.writeText(id)}
-                className="opacity-0 group-hover:opacity-100 text-[11px] text-[var(--color-text-secondary)] hover:text-purple-300 transition-opacity px-2 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-border-subtle)]"
+                className="opacity-0 group-hover:opacity-100 text-[11px] text-n1-text-secondary hover:text-n1-accent-text transition-opacity px-2 py-0.5 rounded bg-n1-surface border border-n1-border-subtle"
               >
                 Copy
               </button>
@@ -700,32 +700,32 @@ export function JwtDecoderTool() {
           value={token}
           onChange={e => setToken(e.target.value)}
           placeholder="Paste JWT string (eyJhbGciOi...)"
-          className="w-full h-24 p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-xs font-mono text-purple-300 focus:outline-none focus:border-purple-500 break-all resize-none"
+          className="w-full h-24 p-3 rounded-lg border border-n1-border bg-n1-surface-raised text-xs font-mono text-n1-accent-text focus:outline-none focus:border-n1-accent break-all resize-none"
           spellCheck={false}
         />
       </div>
 
       {error ? (
-        <div className="p-6 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 text-center">
+        <div className="p-6 rounded-xl border border-n1-error-border bg-n1-error-soft text-n1-error-text text-center">
           <p className="font-semibold text-sm">Failed to decode JWT</p>
-          <p className="text-xs font-mono mt-1 text-[var(--color-text-muted)]">{error}</p>
+          <p className="text-xs font-mono mt-1 text-n1-text-muted">{error}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Header */}
-          <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-            <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] flex items-center justify-between text-xs font-semibold text-rose-400">
+          <div className="rounded-xl border border-n1-border-subtle bg-n1-surface overflow-hidden">
+            <div className="px-4 py-2.5 bg-n1-surface-raised border-b border-n1-border-subtle flex items-center justify-between text-xs font-semibold text-n1-error-text">
               <span>HEADER: ALGORITHM & TOKEN TYPE</span>
-              <span className="font-mono text-[11px] text-[var(--color-text-muted)]">{header?.alg || 'None'}</span>
+              <span className="font-mono text-[11px] text-n1-text-muted">{header?.alg || 'None'}</span>
             </div>
-            <pre className="p-4 font-mono text-xs text-rose-300 overflow-auto max-h-80">
+            <pre className="p-4 font-mono text-xs text-n1-error-text overflow-auto max-h-80">
               {JSON.stringify(header, null, 2)}
             </pre>
           </div>
 
           {/* Payload */}
-          <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-            <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] flex items-center justify-between text-xs font-semibold text-purple-400">
+          <div className="rounded-xl border border-n1-border-subtle bg-n1-surface overflow-hidden">
+            <div className="px-4 py-2.5 bg-n1-surface-raised border-b border-n1-border-subtle flex items-center justify-between text-xs font-semibold text-n1-accent-text">
               <span>PAYLOAD: DATA CLAIMS</span>
               {expDate && (
                 <Badge variant={isExpired ? 'error' : 'success'}>
@@ -733,7 +733,7 @@ export function JwtDecoderTool() {
                 </Badge>
               )}
             </div>
-            <pre className="p-4 font-mono text-xs text-purple-300 overflow-auto max-h-80">
+            <pre className="p-4 font-mono text-xs text-n1-accent-text overflow-auto max-h-80">
               {JSON.stringify(payload, null, 2)}
             </pre>
           </div>
@@ -812,7 +812,7 @@ export function RegexTesterTool() {
               type="text"
               value={pattern}
               onChange={e => setPattern(e.target.value)}
-              className="flex-1 min-w-0 py-2 bg-transparent text-purple-300 focus:outline-none"
+              className="flex-1 min-w-0 py-2 bg-transparent text-n1-accent-text focus:outline-none"
               placeholder="Enter regex pattern..."
             />
             <span className="px-3 text-[var(--color-text-muted)] shrink-0">/{activeFlags}</span>
@@ -883,7 +883,7 @@ export function RegexTesterTool() {
                 setIsEvaluating(false);
                 setError('Regex evaluation cancelled by user.');
               }}
-              className="px-2.5 py-1 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25"
+              className="px-2.5 py-1 rounded bg-n1-error-soft text-n1-error-text border border-n1-error-border hover:bg-n1-error/20"
             >
               Cancel Execution
             </button>
@@ -936,7 +936,7 @@ export function RegexTesterTool() {
                     <button
                       type="button"
                       onClick={() => navigator.clipboard.writeText(m.match)}
-                      className="text-[11px] text-[var(--color-text-secondary)] hover:text-white px-2 py-0.5 rounded bg-[var(--color-surface)] shrink-0"
+                      className="text-[11px] text-n1-text-secondary hover:text-n1-text-primary px-2 py-0.5 rounded bg-n1-surface shrink-0 border border-n1-border-subtle"
                     >
                       Copy
                     </button>
@@ -1010,7 +1010,7 @@ export function HashGeneratorTool() {
             className="p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-xs"
           >
             <div className="flex-1 min-w-0">
-              <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold tracking-wider bg-purple-500/20 text-purple-300 border border-purple-500/30 mb-1.5 sm:mb-0 sm:mr-3">
+              <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold tracking-wider bg-n1-accent-soft text-n1-accent-text border border-n1-accent-border mb-1.5 sm:mb-0 sm:mr-3">
                 {algo}
               </span>
               <span className="text-[var(--color-text-primary)] break-all select-all">{hash}</span>
@@ -1067,12 +1067,12 @@ export function TimestampConverterTool() {
   return (
     <div className="space-y-6">
       {/* Live Current Epoch Banner */}
-      <div className="p-6 rounded-2xl border border-purple-500/30 bg-purple-500/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="p-6 rounded-2xl border border-n1-accent-border bg-n1-accent-soft flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
-          <span className="text-xs uppercase tracking-wider text-purple-300 font-semibold block mb-1">
+          <span className="text-xs uppercase tracking-wider text-n1-accent-text font-semibold block mb-1">
             Current Unix Epoch Timestamp
           </span>
-          <div className="text-3xl sm:text-4xl font-mono font-bold text-white tracking-tight">
+          <div className="text-3xl sm:text-4xl font-mono font-bold text-n1-text-primary tracking-tight">
             {nowSec ?? '—'}
           </div>
         </div>
@@ -1091,8 +1091,8 @@ export function TimestampConverterTool() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Epoch to Date */}
-        <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+        <div className="p-5 rounded-xl border border-n1-border-subtle bg-n1-surface space-y-4">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-n1-text-secondary">
             Epoch Timestamp &rarr; Human Date
           </h4>
           <input
@@ -1100,50 +1100,50 @@ export function TimestampConverterTool() {
             value={epochInput}
             onChange={e => setEpochInput(e.target.value)}
             placeholder="e.g. 1774868000"
-            className="w-full p-2.5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-purple-300 focus:outline-none focus:border-purple-500"
+            className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-accent-text focus:outline-none focus:border-n1-accent"
           />
 
           {parsedEpochDate && !isNaN(parsedEpochDate.getTime()) ? (
-            <div className="space-y-2 text-xs font-mono pt-2 border-t border-[var(--color-border-subtle)]">
+            <div className="space-y-2 text-xs font-mono pt-2 border-t border-n1-border-subtle">
               <div>
-                <span className="text-[var(--color-text-muted)] block text-[10px]">UTC Time:</span>
-                <span className="text-white">{parsedEpochDate.toUTCString()}</span>
+                <span className="text-n1-text-muted block text-[10px]">UTC Time:</span>
+                <span className="text-n1-text-primary">{parsedEpochDate.toUTCString()}</span>
               </div>
               <div>
-                <span className="text-[var(--color-text-muted)] block text-[10px]">Local Time:</span>
-                <span className="text-emerald-400">{parsedEpochDate.toString()}</span>
+                <span className="text-n1-text-muted block text-[10px]">Local Time:</span>
+                <span className="text-n1-tools">{parsedEpochDate.toString()}</span>
               </div>
               <div>
-                <span className="text-[var(--color-text-muted)] block text-[10px]">ISO 8601:</span>
-                <span className="text-purple-300">{parsedEpochDate.toISOString()}</span>
+                <span className="text-n1-text-muted block text-[10px]">ISO 8601:</span>
+                <span className="text-n1-accent-text">{parsedEpochDate.toISOString()}</span>
               </div>
             </div>
           ) : (
-            <p className="text-xs text-rose-400">Invalid timestamp format.</p>
+            <p className="text-xs text-n1-error-text">Invalid timestamp format.</p>
           )}
         </div>
 
         {/* Date to Epoch */}
-        <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+        <div className="p-5 rounded-xl border border-n1-border-subtle bg-n1-surface space-y-4">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-n1-text-secondary">
             Human Date &rarr; Epoch Timestamp
           </h4>
           <input
             type="datetime-local"
             value={dateInput}
             onChange={e => setDateInput(e.target.value)}
-            className="w-full p-2.5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-purple-300 focus:outline-none focus:border-purple-500"
+            className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-accent-text focus:outline-none focus:border-n1-accent"
           />
 
           {convertedDateToEpoch ? (
-            <div className="space-y-2 text-xs font-mono pt-2 border-t border-[var(--color-border-subtle)]">
+            <div className="space-y-2 text-xs font-mono pt-2 border-t border-n1-border-subtle">
               <div>
-                <span className="text-[var(--color-text-muted)] block text-[10px]">Seconds (Unix):</span>
-                <span className="text-white font-bold text-sm select-all">{convertedDateToEpoch.sec}</span>
+                <span className="text-n1-text-muted block text-[10px]">Seconds (Unix):</span>
+                <span className="text-n1-text-primary font-bold text-sm select-all">{convertedDateToEpoch.sec}</span>
               </div>
               <div>
-                <span className="text-[var(--color-text-muted)] block text-[10px]">Milliseconds:</span>
-                <span className="text-purple-300 select-all">{convertedDateToEpoch.ms}</span>
+                <span className="text-n1-text-muted block text-[10px]">Milliseconds:</span>
+                <span className="text-n1-accent-text select-all">{convertedDateToEpoch.ms}</span>
               </div>
             </div>
           ) : (
@@ -1216,7 +1216,7 @@ export function SqlFormatterTool() {
           <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-[var(--color-text-secondary)]">
             FORMATTED SQL
           </div>
-          <pre className="w-full h-80 p-4 overflow-auto text-xs font-mono text-purple-300">
+          <pre className="w-full h-80 p-4 overflow-auto text-xs font-mono text-n1-accent-text">
             {formatted || '...'}
           </pre>
         </div>
@@ -1272,7 +1272,7 @@ export function CronParserTool() {
           type="text"
           value={cron}
           onChange={e => setCron(e.target.value)}
-          className="w-full p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-purple-300 focus:outline-none focus:border-purple-500"
+          className="w-full p-3 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-accent-text focus:outline-none focus:border-n1-accent"
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -1318,7 +1318,7 @@ export function CronParserTool() {
               key={p.val}
               type="button"
               onClick={() => setCron(p.val)}
-              className="px-2.5 py-1 text-xs rounded-md bg-[var(--color-surface-raised)] hover:bg-purple-500/20 hover:text-purple-300 border border-[var(--color-border-subtle)] transition-colors text-[var(--color-text-secondary)]"
+              className="px-2.5 py-1 text-xs rounded-md bg-n1-surface-raised hover:bg-n1-accent-soft hover:text-n1-accent-text border border-n1-border-subtle transition-colors text-n1-text-secondary"
             >
               {p.label}
             </button>
@@ -1352,10 +1352,10 @@ export function CronParserTool() {
             <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
               Next {evaluation.nextRuns.length} Real Executions ({evaluation.timezoneUsed} &amp; UTC)
             </h4>
-            <div className="space-y-1.5 font-mono text-xs text-purple-300 max-h-72 overflow-y-auto">
+            <div className="space-y-1.5 font-mono text-xs text-n1-accent-text max-h-72 overflow-y-auto">
               {evaluation.nextRuns.map((r, idx) => (
-                <div key={idx} className="p-2 rounded bg-[var(--color-surface-raised)] flex flex-col gap-0.5">
-                  <span className="text-emerald-300">{r.formattedInZone}</span>
+                <div key={idx} className="p-2 rounded bg-n1-surface-raised flex flex-col gap-0.5">
+                  <span className="text-n1-tools">{r.formattedInZone}</span>
                   <span className="text-[10px] text-[var(--color-text-muted)]">
                     UTC: {r.isoUtc} · Local: {r.formattedLocal}
                   </span>
@@ -1427,8 +1427,8 @@ export function HttpStatusTool() {
               onClick={() => setFilterClass(f)}
               className={`px-3 py-1 text-xs rounded-lg border transition-colors ${
                 filterClass === f
-                  ? 'border-purple-500 bg-purple-500/20 text-purple-300 font-semibold'
-                  : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)]'
+                  ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-semibold'
+                  : 'border-n1-border-subtle text-n1-text-secondary hover:bg-n1-surface-raised'
               }`}
             >
               {f === 'all' ? 'All Codes' : `${f}xx Codes`}

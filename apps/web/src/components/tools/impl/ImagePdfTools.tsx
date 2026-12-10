@@ -203,16 +203,16 @@ export function JpgToPdfTool() {
       </div>
 
       {errorMsg && (
-        <div role="alert" className="p-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-300 text-xs font-mono">
+        <div role="alert" className="p-3.5 rounded-xl border border-n1-error-border bg-n1-error-soft text-n1-error-text text-xs font-mono">
           {errorMsg}
         </div>
       )}
 
       {images.length > 0 && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-n1-border-subtle bg-n1-surface">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-[var(--color-text-secondary)] font-medium mr-1">Page Size:</span>
+              <span className="text-xs text-n1-text-secondary font-medium mr-1">Page Size:</span>
               {(['fit', 'a4', 'letter'] as const).map(sizeOpt => (
                 <button
                   key={sizeOpt}
@@ -220,15 +220,15 @@ export function JpgToPdfTool() {
                   onClick={() => setPageSize(sizeOpt)}
                   className={`px-3 py-1.5 text-xs rounded-lg border font-mono uppercase transition-colors ${
                     pageSize === sizeOpt
-                      ? 'border-purple-500 bg-purple-500/20 text-purple-300 font-semibold'
-                      : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]'
+                      ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-semibold'
+                      : 'border-n1-border-subtle text-n1-text-secondary'
                   }`}
                 >
                   {sizeOpt === 'fit' ? 'Fit to Image' : sizeOpt.toUpperCase()}
                 </button>
               ))}
 
-              <span className="text-xs text-[var(--color-text-secondary)] font-medium ml-2 mr-1">Orientation:</span>
+              <span className="text-xs text-n1-text-secondary font-medium ml-2 mr-1">Orientation:</span>
               {(['auto', 'portrait', 'landscape'] as const).map(orient => (
                 <button
                   key={orient}
@@ -236,8 +236,8 @@ export function JpgToPdfTool() {
                   onClick={() => setOrientation(orient)}
                   className={`px-2.5 py-1.5 text-xs rounded-lg border font-mono capitalize transition-colors ${
                     orientation === orient
-                      ? 'border-cyan-500 bg-cyan-500/20 text-cyan-300 font-semibold'
-                      : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]'
+                      ? 'border-n1-board-border bg-n1-board-soft text-n1-board font-semibold'
+                      : 'border-n1-border-subtle text-n1-text-secondary'
                   }`}
                 >
                   {orient}
@@ -293,7 +293,7 @@ export function JpgToPdfTool() {
                   <button
                     type="button"
                     onClick={() => removeImage(idx)}
-                    className="w-full text-rose-400 hover:text-rose-300 text-xs px-2 py-1 rounded bg-rose-500/10"
+                    className="w-full text-n1-error-text hover:underline text-xs px-2 py-1 rounded bg-n1-error-soft"
                   >
                     Remove
                   </button>
@@ -441,30 +441,30 @@ export function ImageCompressorTool() {
             />
 
             <div className="grid grid-cols-3 gap-3 pt-2 text-center text-xs font-mono">
-              <div className="p-3 rounded-lg bg-[var(--color-surface-raised)]">
-                <span className="text-[var(--color-text-muted)] block text-[10px]">Original Size</span>
-                <span className="text-white font-bold">{originalSize} KB</span>
+              <div className="p-3 rounded-lg bg-n1-surface-raised">
+                <span className="text-n1-text-muted block text-[10px]">Original Size</span>
+                <span className="text-n1-text-primary font-bold">{originalSize} KB</span>
               </div>
-              <div className="p-3 rounded-lg bg-[var(--color-surface-raised)]">
-                <span className="text-[var(--color-text-muted)] block text-[10px]">Compressed Size</span>
-                <span className="text-emerald-400 font-bold">{compressedSize} KB</span>
+              <div className="p-3 rounded-lg bg-n1-surface-raised">
+                <span className="text-n1-text-muted block text-[10px]">Compressed Size</span>
+                <span className="text-n1-tools font-bold">{compressedSize} KB</span>
               </div>
-              <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
-                <span className="text-emerald-300 block text-[10px]">Reduction</span>
-                <span className="text-emerald-400 font-bold">{savedPercent}% Smaller</span>
+              <div className="p-3 rounded-lg bg-n1-success-soft border border-n1-success-border">
+                <span className="text-n1-success-text block text-[10px]">Reduction</span>
+                <span className="text-n1-success-text font-bold">{savedPercent}% Smaller</span>
               </div>
             </div>
           </div>
 
           {/* Side-by-side preview */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-2">
-              <span className="text-xs font-semibold text-[var(--color-text-secondary)]">ORIGINAL</span>
-              <img src={preview} alt="Original" className="w-full h-64 object-contain rounded-lg bg-black/40" />
+            <div className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface space-y-2">
+              <span className="text-xs font-semibold text-n1-text-secondary">ORIGINAL</span>
+              <img src={preview} alt="Original" className="w-full h-64 object-contain rounded-lg bg-n1-surface-recessed" />
             </div>
-            <div className="p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-2">
-              <span className="text-xs font-semibold text-emerald-400">COMPRESSED PREVIEW</span>
-              <img src={compressedUrl} alt="Compressed" className="w-full h-64 object-contain rounded-lg bg-black/40" />
+            <div className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface space-y-2">
+              <span className="text-xs font-semibold text-n1-tools">COMPRESSED PREVIEW</span>
+              <img src={compressedUrl} alt="Compressed" className="w-full h-64 object-contain rounded-lg bg-n1-surface-recessed" />
             </div>
           </div>
         </div>
@@ -574,35 +574,35 @@ export function ImageResizerTool() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div>
-                <label className="block text-[11px] font-semibold text-[var(--color-text-muted)] mb-1">
+                <label className="block text-[11px] font-semibold text-n1-text-muted mb-1">
                   Width (px)
                 </label>
                 <input
                   type="number"
                   value={width}
                   onChange={e => handleWidthChange(Number(e.target.value))}
-                  className="w-28 p-2 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] text-xs font-mono text-white"
+                  className="w-28 p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[var(--color-text-muted)] mb-1">
+                <label className="block text-[11px] font-semibold text-n1-text-muted mb-1">
                   Height (px)
                 </label>
                 <input
                   type="number"
                   value={height}
                   onChange={e => handleHeightChange(Number(e.target.value))}
-                  className="w-28 p-2 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] text-xs font-mono text-white"
+                  className="w-28 p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
                 />
               </div>
 
-              <label className="flex items-center gap-2 text-xs text-[var(--color-text-secondary)] mt-4 cursor-pointer select-none">
+              <label className="flex items-center gap-2 text-xs text-n1-text-secondary mt-4 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={lockAspect}
                   onChange={e => setLockAspect(e.target.checked)}
-                  className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
+                  className="rounded border-n1-border text-n1-accent focus:ring-n1-accent"
                 />
                 <span>Lock Aspect Ratio</span>
               </label>
@@ -613,7 +613,7 @@ export function ImageResizerTool() {
                 <button
                   key={p}
                   onClick={() => setScale(p)}
-                  className="px-2.5 py-1 text-xs font-mono rounded bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] hover:bg-purple-500/20"
+                  className="px-2.5 py-1 text-xs font-mono rounded bg-n1-surface-raised border border-n1-border-subtle hover:bg-n1-accent-soft hover:text-n1-accent-text"
                 >
                   {p}%
                 </button>
@@ -625,7 +625,7 @@ export function ImageResizerTool() {
             </Button>
           </div>
 
-          <div className="flex justify-center p-4 rounded-xl bg-black/30 border border-[var(--color-border-subtle)]">
+          <div className="flex justify-center p-4 rounded-xl bg-n1-surface-recessed border border-n1-border-subtle">
             <img src={preview} alt="Preview" className="max-h-72 object-contain" />
           </div>
         </div>
@@ -849,7 +849,7 @@ export function QrGeneratorTool() {
                   key={tpl.label}
                   type="button"
                   onClick={() => setText(tpl.example)}
-                  className="px-2 py-0.5 text-[11px] rounded bg-[var(--color-surface-raised)] hover:bg-[var(--color-purple)]/20 hover:text-purple-300 border border-[var(--color-border-subtle)] text-[var(--color-text-muted)] transition-colors"
+                  className="px-2 py-0.5 text-[11px] rounded bg-n1-surface-raised hover:bg-n1-accent-soft hover:text-n1-accent-text border border-n1-border-subtle text-n1-text-muted transition-colors"
                 >
                   {tpl.label}
                 </button>
@@ -864,13 +864,13 @@ export function QrGeneratorTool() {
               placeholder="Enter URL, Wi-Fi credentials, contact card, or plain text..."
               rows={4}
               maxLength={2048}
-              className="w-full p-3.5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 font-mono transition-all"
+              className="w-full p-3.5 rounded-xl border border-n1-border bg-n1-surface-raised text-sm text-n1-text-primary placeholder-n1-text-muted focus:outline-none focus:border-n1-accent font-mono transition-all"
             />
             {text && (
               <button
                 type="button"
                 onClick={() => setText('')}
-                className="absolute top-2 right-2 p-1 text-xs text-[var(--color-text-muted)] hover:text-white rounded bg-[var(--color-surface)]/80"
+                className="absolute top-2 right-2 p-1 text-xs text-n1-text-muted hover:text-n1-text-primary rounded bg-n1-surface"
                 title="Clear input"
               >
                 Clear
@@ -878,12 +878,12 @@ export function QrGeneratorTool() {
             )}
           </div>
 
-          <div className="flex justify-between text-xs text-[var(--color-text-muted)]">
+          <div className="flex justify-between text-xs text-n1-text-muted">
             <span>{text.length} / 2048 characters</span>
             {text.startsWith('http://') || text.startsWith('https://') ? (
-              <span className="text-emerald-400 flex items-center gap-1">✓ Valid URL structure</span>
+              <span className="text-n1-tools flex items-center gap-1">✓ Valid URL structure</span>
             ) : text.startsWith('WIFI:') ? (
-              <span className="text-amber-400">Wi-Fi configuration code</span>
+              <span className="text-n1-warning-text">Wi-Fi configuration code</span>
             ) : (
               <span>Plain text payload</span>
             )}
@@ -891,8 +891,8 @@ export function QrGeneratorTool() {
         </div>
 
         {/* Style & Frame Options */}
-        <div className="p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-5 shadow-sm">
-          <label className="block text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
+        <div className="p-6 rounded-2xl border border-n1-border-subtle bg-n1-surface space-y-5 shadow-sm">
+          <label className="block text-xs font-bold uppercase tracking-wider text-n1-text-secondary">
             Presentation Frame & Labels
           </label>
 
@@ -909,19 +909,19 @@ export function QrGeneratorTool() {
                 onClick={() => setFrameStyle(f.id as any)}
                 className={`p-3 rounded-xl border text-left transition-all ${
                   frameStyle === f.id
-                    ? 'border-purple-500 bg-purple-500/10 text-white ring-1 ring-purple-500'
-                    : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] hover:border-white/20'
+                    ? 'border-n1-accent bg-n1-accent-soft text-n1-text-primary ring-1 ring-n1-accent'
+                    : 'border-n1-border-subtle bg-n1-surface-raised text-n1-text-secondary hover:border-n1-border'
                 }`}
               >
                 <div className="text-xs font-semibold">{f.label}</div>
-                <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5">{f.desc}</div>
+                <div className="text-[11px] text-n1-text-muted mt-0.5">{f.desc}</div>
               </button>
             ))}
           </div>
 
           {frameStyle === 'badge' && (
             <div className="pt-2">
-              <label className="block text-xs font-semibold text-[var(--color-text-muted)] mb-1">
+              <label className="block text-xs font-semibold text-n1-text-muted mb-1">
                 Badge Header Text
               </label>
               <input
@@ -929,7 +929,7 @@ export function QrGeneratorTool() {
                 value={frameText}
                 onChange={e => setFrameText(e.target.value)}
                 maxLength={30}
-                className="w-full sm:w-64 px-3 py-1.5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-xs text-white focus:outline-none focus:border-purple-500"
+                className="w-full sm:w-64 px-3 py-1.5 rounded-lg border border-n1-border bg-n1-surface-raised text-xs text-n1-text-primary focus:outline-none focus:border-n1-accent"
               />
             </div>
           )}
@@ -1007,8 +1007,8 @@ export function QrGeneratorTool() {
                     onClick={() => setSize(s)}
                     className={`flex-1 py-1.5 text-xs font-bold rounded-lg border transition-all ${
                       size === s
-                        ? 'border-purple-500 bg-purple-500/20 text-purple-300'
-                        : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)]'
+                        ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text'
+                        : 'border-n1-border-subtle bg-n1-surface-raised text-n1-text-secondary'
                     }`}
                   >
                     {s}
@@ -1018,9 +1018,9 @@ export function QrGeneratorTool() {
             </div>
 
             <div>
-              <div className="flex justify-between text-xs mb-1.5 font-semibold text-[var(--color-text-muted)]">
+              <div className="flex justify-between text-xs mb-1.5 font-semibold text-n1-text-muted">
                 <span>Error Correction</span>
-                <span className="text-[11px] text-[var(--color-text-muted)]">
+                <span className="text-[11px] text-n1-text-muted">
                   {ecc === 'L' ? '~7% recovery' : ecc === 'M' ? '~15% recovery' : ecc === 'Q' ? '~25% recovery' : '~30% high'}
                 </span>
               </div>
@@ -1032,8 +1032,8 @@ export function QrGeneratorTool() {
                     onClick={() => setEcc(lvl)}
                     className={`flex-1 py-1.5 text-xs font-bold rounded-lg border transition-all ${
                       ecc === lvl
-                        ? 'border-purple-500 bg-purple-500/20 text-purple-300'
-                        : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)]'
+                        ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text'
+                        : 'border-n1-border-subtle bg-n1-surface-raised text-n1-text-secondary'
                     }`}
                   >
                     {lvl}
@@ -1047,17 +1047,17 @@ export function QrGeneratorTool() {
 
       {/* ── Right Interactive Output Column (5 cols) ── */}
       <div className="lg:col-span-5 sticky top-24 space-y-6">
-        <div className="p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] shadow-lg flex flex-col items-center justify-center">
-          <div className="w-full flex items-center justify-between mb-4 pb-3 border-b border-[var(--color-border-subtle)]">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Live Preview</span>
-            <span className="text-[11px] px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-300 font-mono border border-purple-500/20">
+        <div className="p-6 rounded-2xl border border-n1-border-subtle bg-n1-surface shadow-lg flex flex-col items-center justify-center">
+          <div className="w-full flex items-center justify-between mb-4 pb-3 border-b border-n1-border-subtle">
+            <span className="text-xs font-bold uppercase tracking-wider text-n1-text-muted">Live Preview</span>
+            <span className="text-[11px] px-2 py-0.5 rounded-full bg-n1-accent-soft text-n1-accent-text font-mono border border-n1-accent-border">
               {size}px · {ecc} Level
             </span>
           </div>
 
           {/* Render Error State */}
           {renderError && (
-            <div className="w-full p-4 mb-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+            <div className="w-full p-4 mb-4 rounded-xl bg-n1-error-soft border border-n1-error-border text-n1-error-text text-xs">
               <div className="font-bold mb-1">QR Generation Error</div>
               <div>{renderError}</div>
             </div>
@@ -1078,9 +1078,9 @@ export function QrGeneratorTool() {
               <div
                 className={`p-3 rounded-2xl transition-all ${
                   frameStyle === 'card'
-                    ? 'border-2 border-purple-500/40 shadow-xl shadow-purple-500/5'
+                    ? 'border-2 border-n1-accent-border shadow-xl'
                     : frameStyle === 'border'
-                    ? 'border border-white/20'
+                    ? 'border border-n1-border'
                     : ''
                 }`}
                 style={{ backgroundColor: bgColor }}
@@ -1093,17 +1093,17 @@ export function QrGeneratorTool() {
               </div>
 
               {frameStyle === 'card' && (
-                <span className="text-[11px] text-[var(--color-text-muted)] mt-2 font-mono">
+                <span className="text-[11px] text-n1-text-muted mt-2 font-mono">
                   Scan with any camera
                 </span>
               )}
             </div>
           ) : (
-            <div className="w-64 h-64 rounded-2xl border-2 border-dashed border-[var(--color-border-subtle)] flex flex-col items-center justify-center p-6 text-center text-[var(--color-text-muted)]">
-              <svg className="w-10 h-10 mb-2 text-white/20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="w-64 h-64 rounded-2xl border-2 border-dashed border-n1-border-subtle flex flex-col items-center justify-center p-6 text-center text-n1-text-muted">
+              <svg className="w-10 h-10 mb-2 text-n1-text-muted opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4v16m8-8H4" />
               </svg>
-              <span className="text-xs font-semibold text-white/50">Awaiting Payload</span>
+              <span className="text-xs font-semibold text-n1-text-secondary">Awaiting Payload</span>
               <span className="text-[11px] mt-1">Enter a URL or text to generate your QR code</span>
             </div>
           )}
@@ -1163,9 +1163,9 @@ export function QrGeneratorTool() {
         </div>
 
         {/* Security / Privacy Guarantee Callout */}
-        <div className="p-4 rounded-xl border border-white/5 bg-[var(--color-surface-raised)]/50 text-xs text-[var(--color-text-muted)] space-y-1">
-          <div className="flex items-center gap-1.5 font-semibold text-white/80">
-            <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface-raised text-xs text-n1-text-muted space-y-1">
+          <div className="flex items-center gap-1.5 font-semibold text-n1-text-primary">
+            <svg className="w-4 h-4 text-n1-tools" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
             <span>100% Client-Side Generation</span>
@@ -1273,8 +1273,8 @@ export function WebpConverterTool() {
                 onClick={() => setTargetFormat('image/webp')}
                 className={`px-3 py-1 text-xs rounded-lg border font-mono ${
                   targetFormat === 'image/webp'
-                    ? 'border-purple-500 bg-purple-500/20 text-purple-300 font-bold'
-                    : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]'
+                    ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-bold'
+                    : 'border-n1-border-subtle text-n1-text-secondary'
                 }`}
               >
                 WebP
@@ -1283,8 +1283,8 @@ export function WebpConverterTool() {
                 onClick={() => setTargetFormat('image/png')}
                 className={`px-3 py-1 text-xs rounded-lg border font-mono ${
                   targetFormat === 'image/png'
-                    ? 'border-purple-500 bg-purple-500/20 text-purple-300 font-bold'
-                    : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]'
+                    ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-bold'
+                    : 'border-n1-border-subtle text-n1-text-secondary'
                 }`}
               >
                 PNG
@@ -1293,8 +1293,8 @@ export function WebpConverterTool() {
                 onClick={() => setTargetFormat('image/jpeg')}
                 className={`px-3 py-1 text-xs rounded-lg border font-mono ${
                   targetFormat === 'image/jpeg'
-                    ? 'border-purple-500 bg-purple-500/20 text-purple-300 font-bold'
-                    : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]'
+                    ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-bold'
+                    : 'border-n1-border-subtle text-n1-text-secondary'
                 }`}
               >
                 JPG
@@ -1303,7 +1303,7 @@ export function WebpConverterTool() {
 
             {targetFormat !== 'image/png' && (
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-[var(--color-text-secondary)]">Quality:</span>
+                <span className="text-n1-text-secondary">Quality:</span>
                 <input
                   type="range"
                   min="0.1"
@@ -1311,9 +1311,9 @@ export function WebpConverterTool() {
                   step="0.05"
                   value={quality}
                   onChange={e => setQuality(parseFloat(e.target.value))}
-                  className="w-24 accent-purple-500"
+                  className="w-24 accent-n1-accent"
                 />
-                <span className="font-mono text-purple-300">{Math.round(quality * 100)}%</span>
+                <span className="font-mono text-n1-accent-text">{Math.round(quality * 100)}%</span>
               </div>
             )}
 
@@ -1323,7 +1323,7 @@ export function WebpConverterTool() {
           </div>
 
           {outputUrl && (
-            <div className="flex justify-center p-4 rounded-xl bg-black/40">
+            <div className="flex justify-center p-4 rounded-xl bg-n1-surface-recessed border border-n1-border-subtle">
               <img src={outputUrl} alt="Converted" className="max-h-72 object-contain rounded-lg" />
             </div>
           )}
@@ -1411,7 +1411,7 @@ export function ImageMetadataTool() {
 
       {metadata && (
         <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-          <div className="px-5 py-3 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-purple-300">
+          <div className="px-5 py-3 bg-n1-surface-raised border-b border-n1-border-subtle text-xs font-semibold text-n1-accent-text">
             TECHNICAL IMAGE METRICS
           </div>
           <div className="p-5 font-mono text-xs divide-y divide-[var(--color-border-subtle)]/40">

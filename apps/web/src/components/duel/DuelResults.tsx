@@ -42,34 +42,26 @@ export function DuelResults({
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-8 animate-fade-in">
       {/* Victory / Defeat / Draw Hero Banner */}
-      <div className="text-center space-y-4">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
-          <span className="w-2 h-2 rounded-full bg-emerald-400" />
-          COMPLETED · Match Concluded
+      <div className="text-center space-y-3">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md text-xs font-mono font-bold uppercase tracking-wider border border-n1-success-border bg-n1-success-soft text-n1-success-text">
+          <span className="w-1.5 h-1.5 rounded-full bg-n1-success" aria-hidden="true" />
+          COMPLETED • Match Concluded
         </div>
 
         {isDraw ? (
-          <h1 className="text-4xl sm:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-200">
-            STALEMATE! DRAW!
-          </h1>
+          <h1 className="type-display text-n1-warning-text">STALEMATE — DRAW</h1>
         ) : isWinner ? (
           <div className="space-y-2">
-            <div className="text-4xl sm:text-5xl">👑</div>
-            <h1 className="text-4xl sm:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 drop-shadow-[0_0_30px_rgba(16,185,129,0.3)]">
-              VICTORY!
-            </h1>
-            <p className="text-zinc-400 text-sm sm:text-base">
-              Outstanding performance. You outscored your rival in speed and precision!
+            <h1 className="type-display text-n1-success-text">VICTORY</h1>
+            <p className="text-n1-text-secondary text-sm sm:text-base">
+              You outscored your rival on accuracy and response speed.
             </p>
           </div>
         ) : (
           <div className="space-y-2">
-            <div className="text-4xl sm:text-5xl">⚡</div>
-            <h1 className="text-4xl sm:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-rose-400 via-pink-400 to-amber-400">
-              DEFEAT
-            </h1>
-            <p className="text-zinc-400 text-sm sm:text-base">
-              A close battle! Challenge your rival to a rematch to claim the win.
+            <h1 className="type-display text-n1-duel">DEFEAT</h1>
+            <p className="text-n1-text-secondary text-sm sm:text-base">
+              Close sprint! Request an instant rematch to run another round.
             </p>
           </div>
         )}
@@ -77,89 +69,87 @@ export function DuelResults({
 
       {/* Head-to-Head Comparative Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {/* User Card */}
         <div
-          className={`rounded-2xl p-6 border shadow-xl relative overflow-hidden ${
+          className={`rounded-xl p-6 border shadow-sm relative overflow-hidden ${
             isWinner
-              ? 'bg-emerald-950/20 border-emerald-500/40 ring-1 ring-emerald-500/20'
-              : 'bg-zinc-900/70 border-zinc-800'
+              ? 'bg-n1-success-soft border-n1-success-border'
+              : 'bg-n1-surface border-n1-border'
           }`}
         >
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-indigo-300 text-lg font-black">
+              <div className="w-12 h-12 rounded-lg bg-n1-accent-soft border border-n1-accent-border flex items-center justify-center text-n1-accent-text text-lg font-bold">
                 {userStats.name.charAt(0).toUpperCase()}
               </div>
               <div>
-                <div className="font-bold text-zinc-100 flex items-center gap-1.5">
+                <div className="font-bold text-n1-text-primary flex items-center gap-1.5">
                   {userStats.name}
-                  <span className="text-xs text-zinc-400 font-normal">(You)</span>
+                  <span className="text-xs text-n1-text-muted font-normal">(You)</span>
                 </div>
-                <div className="text-xs text-indigo-400 font-mono">
+                <div className="text-xs text-n1-accent-text font-mono">
                   Accuracy: {userStats.accuracy}%
                 </div>
               </div>
             </div>
             {isWinner && (
-              <span className="px-2.5 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold rounded-lg uppercase">
+              <span className="px-2.5 py-1 bg-n1-surface text-n1-success-text border border-n1-success-border text-xs font-bold rounded-md uppercase">
                 Winner
               </span>
             )}
           </div>
 
-          <div className="space-y-2 pt-2 border-t border-zinc-800/80">
+          <div className="space-y-2 pt-3 border-t border-n1-border-subtle">
             <div className="flex justify-between items-center text-sm">
-              <span className="text-zinc-400">Final Score:</span>
-              <span className="font-mono font-black text-2xl text-indigo-300">
-                {userStats.score} <span className="text-xs font-normal text-zinc-500">pts</span>
+              <span className="text-n1-text-secondary">Final Score:</span>
+              <span className="type-stat font-bold text-2xl text-n1-accent-text">
+                {userStats.score} <span className="text-xs font-normal text-n1-text-muted">pts</span>
               </span>
             </div>
             <div className="flex justify-between items-center text-sm">
-              <span className="text-zinc-400">Correct Answers:</span>
-              <span className="font-mono font-bold text-zinc-200">
+              <span className="text-n1-text-secondary">Correct Answers:</span>
+              <span className="type-stat font-bold text-n1-text-primary">
                 {userStats.correctCount} / {userStats.totalAnswered}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Opponent Card */}
         <div
-          className={`rounded-2xl p-6 border shadow-xl relative overflow-hidden ${
+          className={`rounded-xl p-6 border shadow-sm relative overflow-hidden ${
             !isWinner && !isDraw
-              ? 'bg-emerald-950/20 border-emerald-500/40 ring-1 ring-emerald-500/20'
-              : 'bg-zinc-900/70 border-zinc-800'
+              ? 'bg-n1-success-soft border-n1-success-border'
+              : 'bg-n1-surface border-n1-border'
           }`}
         >
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-pink-600/30 border border-pink-500/40 flex items-center justify-center text-pink-300 text-lg font-black">
+              <div className="w-12 h-12 rounded-lg bg-n1-duel-soft border border-n1-duel-border flex items-center justify-center text-n1-duel text-lg font-bold">
                 {oppStats.name.charAt(0).toUpperCase()}
               </div>
               <div>
-                <div className="font-bold text-zinc-100">{oppStats.name}</div>
-                <div className="text-xs text-pink-400 font-mono">
+                <div className="font-bold text-n1-text-primary">{oppStats.name}</div>
+                <div className="text-xs text-n1-duel font-mono">
                   Accuracy: {oppStats.accuracy}%
                 </div>
               </div>
             </div>
             {!isWinner && !isDraw && (
-              <span className="px-2.5 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold rounded-lg uppercase">
+              <span className="px-2.5 py-1 bg-n1-surface text-n1-success-text border border-n1-success-border text-xs font-bold rounded-md uppercase">
                 Winner
               </span>
             )}
           </div>
 
-          <div className="space-y-2 pt-2 border-t border-zinc-800/80">
+          <div className="space-y-2 pt-3 border-t border-n1-border-subtle">
             <div className="flex justify-between items-center text-sm">
-              <span className="text-zinc-400">Final Score:</span>
-              <span className="font-mono font-black text-2xl text-pink-300">
-                {oppStats.score} <span className="text-xs font-normal text-zinc-500">pts</span>
+              <span className="text-n1-text-secondary">Final Score:</span>
+              <span className="type-stat font-bold text-2xl text-n1-duel">
+                {oppStats.score} <span className="text-xs font-normal text-n1-text-muted">pts</span>
               </span>
             </div>
             <div className="flex justify-between items-center text-sm">
-              <span className="text-zinc-400">Correct Answers:</span>
-              <span className="font-mono font-bold text-zinc-200">
+              <span className="text-n1-text-secondary">Correct Answers:</span>
+              <span className="type-stat font-bold text-n1-text-primary">
                 {oppStats.correctCount} / {oppStats.totalAnswered}
               </span>
             </div>
@@ -168,11 +158,11 @@ export function DuelResults({
       </div>
 
       {/* Rematch Actions Bar */}
-      <div className="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+      <div className="bg-n1-surface border border-n1-border rounded-xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
         <div>
-          <h3 className="font-bold text-zinc-100">Ready for Round 2?</h3>
-          <p className="text-xs text-zinc-400">
-            Generate an instant rematch with fresh randomized questions in the same category!
+          <h3 className="font-display font-bold text-n1-text-primary">Ready for Round 2?</h3>
+          <p className="text-xs text-n1-text-secondary">
+            Start an instant rematch with fresh randomized questions in this category.
           </p>
         </div>
 
@@ -187,18 +177,12 @@ export function DuelResults({
             variant="primary"
             size="md"
             onClick={handleRematchClick}
-            className="w-full sm:w-auto gap-2 bg-gradient-to-r from-indigo-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 text-white font-bold"
+            className="w-full sm:w-auto gap-2"
           >
             {rematchOfferedBy ? (
               'Accept Rematch Offer!'
             ) : rematchRequested ? (
-              <>
-                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                </svg>
-                Waiting for Rival...
-              </>
+              'Waiting for Rival...'
             ) : (
               'Rematch Rival'
             )}
@@ -206,11 +190,11 @@ export function DuelResults({
         </div>
       </div>
 
-      {/* Comprehensive Question Review Accordion */}
+      {/* Question Review Accordion */}
       <div className="space-y-4">
-        <h2 className="text-xl font-bold text-zinc-100 flex items-center gap-2">
-          <span>Question Review & Explanations</span>
-          <span className="text-xs font-normal text-zinc-400">({results.review.length} Questions)</span>
+        <h2 className="type-section text-n1-text-primary flex items-center gap-2">
+          <span>Question Review &amp; Explanations</span>
+          <span className="text-xs font-normal text-n1-text-muted">({results.review.length} Questions)</span>
         </h2>
 
         <div className="space-y-3">
@@ -221,76 +205,67 @@ export function DuelResults({
             const isUserCorrect = userAnswer === item.correctOption;
 
             return (
-              <div
-                key={questionKey}
-                className="bg-zinc-900/60 border border-zinc-800 rounded-xl p-5 space-y-4 transition-all"
-              >
+              <div key={questionKey} className="bg-n1-surface border border-n1-border rounded-xl p-5 space-y-4">
                 <button
                   type="button"
                   aria-expanded={isExpanded}
-                  className="w-full text-left flex items-start justify-between gap-4 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded-lg"
+                  className="w-full text-left flex items-start justify-between gap-4 cursor-pointer focus-ring rounded-lg p-1"
                   onClick={() => setExpandedQuestion(isExpanded ? null : questionKey)}
                 >
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold text-zinc-500">Q{idx + 1}</span>
+                      <span className="text-xs font-mono font-bold text-n1-text-muted">Q{idx + 1}</span>
                       <span
-                        className={`text-xs px-2 py-0.5 rounded-full font-semibold border ${
+                        className={`text-xs px-2 py-0.5 rounded-md font-semibold border ${
                           isUserCorrect
-                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                            : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+                            ? 'bg-n1-success-soft border-n1-success-border text-n1-success-text'
+                            : 'bg-n1-error-soft border-n1-error-border text-n1-error-text'
                         }`}
                       >
                         {isUserCorrect ? 'Correct (+pts)' : 'Incorrect'}
                       </span>
                     </div>
-                    <div className="font-semibold text-zinc-200 text-sm sm:text-base">
+                    <div className="font-semibold text-n1-text-primary text-sm sm:text-base">
                       {item.question}
                     </div>
                   </div>
 
-                  <span className="text-zinc-500 text-xs shrink-0 mt-1">
+                  <span className="text-n1-text-secondary text-xs shrink-0 mt-1 font-medium">
                     {isExpanded ? 'Hide ▲' : 'Show Details ▼'}
                   </span>
                 </button>
 
-                {/* Code Snippet if present */}
                 {item.codeSnippet && (
-                  <div className="bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-xs font-mono text-indigo-300 overflow-x-auto">
+                  <div className="bg-n1-editor-bg border border-n1-border rounded-lg p-3 text-xs font-mono text-n1-text-primary overflow-x-auto">
                     <pre>{item.codeSnippet}</pre>
                   </div>
                 )}
 
-                {/* Expanded Details */}
                 {isExpanded && (
-                  <div className="space-y-4 pt-3 border-t border-zinc-800/80 animate-fade-in">
-                    {/* 4 Options Grid */}
+                  <div className="space-y-4 pt-3 border-t border-n1-border-subtle animate-fade-in">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                       {item.options.map((opt, oIdx) => {
                         const isCorrectOption = oIdx === item.correctOption;
                         const isUserSelected = oIdx === userAnswer;
 
-                        let cardClass = 'bg-zinc-950/40 border-zinc-800 text-zinc-400';
+                        let cardClass = 'bg-n1-surface-recessed border-n1-border text-n1-text-secondary';
                         if (isCorrectOption) {
-                          cardClass = 'bg-emerald-950/40 border-emerald-500 text-emerald-200 font-semibold';
+                          cardClass = 'bg-n1-success-soft border-n1-success text-n1-success-text font-semibold';
                         } else if (isUserSelected && !isCorrectOption) {
-                          cardClass = 'bg-rose-950/40 border-rose-500 text-rose-300';
+                          cardClass = 'bg-n1-error-soft border-n1-error text-n1-error-text';
                         }
 
                         return (
-                          <div
-                            key={oIdx}
-                            className={`p-3 rounded-lg border flex items-center justify-between gap-2 ${cardClass}`}
-                          >
+                          <div key={oIdx} className={`p-3 rounded-lg border flex items-center justify-between gap-2 ${cardClass}`}>
                             <span className="leading-snug">{opt}</span>
                             <div className="flex items-center gap-1 shrink-0">
                               {isCorrectOption && (
-                                <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-bold">
+                                <span className="text-[10px] bg-n1-surface border border-n1-success-border text-n1-success-text px-1.5 py-0.5 rounded font-bold">
                                   Correct
                                 </span>
                               )}
                               {isUserSelected && (
-                                <span className="text-[10px] bg-indigo-500/20 text-indigo-300 px-1.5 py-0.5 rounded">
+                                <span className="text-[10px] bg-n1-accent-soft border border-n1-accent-border text-n1-accent-text px-1.5 py-0.5 rounded">
                                   Your Pick
                                 </span>
                               )}
@@ -300,9 +275,8 @@ export function DuelResults({
                       })}
                     </div>
 
-                    {/* Server Explanation */}
-                    <div className="bg-indigo-950/30 border border-indigo-500/20 rounded-xl p-4 text-xs text-indigo-200 leading-relaxed">
-                      <strong className="text-indigo-400 block mb-1">Explanation:</strong>
+                    <div className="bg-n1-accent-soft border border-n1-accent-border rounded-lg p-4 text-xs text-n1-text-primary leading-relaxed">
+                      <strong className="text-n1-accent-text block mb-1">Explanation:</strong>
                       {item.explanation}
                     </div>
                   </div>

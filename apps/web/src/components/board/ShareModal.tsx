@@ -129,34 +129,34 @@ export function ShareModal({ isOpen, onClose, roomCode, roomTitle, isCreator = f
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-150 pointer-events-auto"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-n1-backdrop backdrop-blur-md animate-in fade-in duration-150 pointer-events-auto"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="Share Study Room"
     >
       <div
-        className="w-full max-w-md p-5 sm:p-6 rounded-3xl border border-cyan-500/30 bg-[#0f0f1a] shadow-2xl space-y-4 animate-in zoom-in-95 duration-150 select-none text-left"
+        className="w-full max-w-md p-5 sm:p-6 rounded-panel border border-n1-board-border bg-n1-surface shadow-2xl space-y-4 animate-in zoom-in-95 duration-150 select-none text-left text-n1-text-primary"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-white/10">
+        <div className="flex items-center justify-between pb-3 border-b border-n1-border-subtle">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-300">
+            <div className="w-9 h-9 rounded-xl bg-n1-board-soft border border-n1-board-border flex items-center justify-center text-n1-board">
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
               </svg>
             </div>
             <div>
-              <h3 className="text-base font-bold text-white tracking-tight">Share Study Room</h3>
-              <p className="text-xs text-[var(--color-text-secondary)] truncate max-w-[240px]">{roomTitle}</p>
+              <h3 className="text-base font-bold text-n1-text-primary tracking-tight">Share Study Room</h3>
+              <p className="text-xs text-n1-text-secondary truncate max-w-[240px]">{roomTitle}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close share modal"
-            className="p-1.5 rounded-lg text-[var(--color-text-muted)] hover:text-white hover:bg-white/5 transition-colors"
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg text-n1-text-muted hover:text-n1-text-primary hover:bg-n1-surface-raised transition-colors"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -165,12 +165,12 @@ export function ShareModal({ isOpen, onClose, roomCode, roomTitle, isCreator = f
         </div>
 
         {/* Room Code Badge */}
-        <div className="p-3.5 rounded-2xl border border-cyan-500/20 bg-cyan-500/5 flex items-center justify-between">
+        <div className="p-3.5 rounded-2xl border border-n1-board-border bg-n1-board-soft flex items-center justify-between">
           <div>
-            <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-bold">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-n1-board font-bold">
               Room Code
             </div>
-            <div className="text-2xl sm:text-3xl font-mono font-black tracking-widest text-cyan-300">
+            <div className="text-2xl sm:text-3xl font-mono font-black tracking-widest text-n1-board">
               {roomCode}
             </div>
           </div>
@@ -187,15 +187,15 @@ export function ShareModal({ isOpen, onClose, roomCode, roomTitle, isCreator = f
 
         {/* Share Link Row */}
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-[var(--color-text-secondary)] block">
+          <label className="text-xs font-semibold text-n1-text-secondary block">
             Direct Room URL
           </label>
-          <div className="flex items-center gap-2 p-1.5 rounded-xl bg-black/40 border border-white/10">
+          <div className="flex items-center gap-2 p-1.5 rounded-xl bg-n1-surface-recessed border border-n1-border">
             <input
               type="text"
               readOnly
               value={shareUrl}
-              className="flex-1 bg-transparent px-2.5 py-1 text-xs text-cyan-200 font-mono select-all focus:outline-none truncate"
+              className="flex-1 bg-transparent px-2.5 py-1 text-xs text-n1-board font-mono select-all focus:outline-none truncate"
             />
             <Button
               type="button"
@@ -211,17 +211,17 @@ export function ShareModal({ isOpen, onClose, roomCode, roomTitle, isCreator = f
 
         {/* Host Secret Link for Room Owner */}
         {isCreator && creatorToken && (
-          <div className="p-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 space-y-2">
+          <div className="p-3 rounded-2xl border border-n1-warning-border bg-n1-warning-soft space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-amber-300 flex items-center gap-1">
+              <span className="text-[11px] font-bold text-n1-warning-text flex items-center gap-1">
                 <span>👑</span>
                 <span>Host Secret Link (Super Admin)</span>
               </span>
-              <span className="text-[9px] font-mono text-amber-400 bg-amber-500/20 px-1.5 py-0.5 rounded border border-amber-500/30">
+              <span className="text-[9px] font-mono text-n1-warning-text bg-n1-warning-soft px-1.5 py-0.5 rounded border border-n1-warning-border">
                 Keep Secret
               </span>
             </div>
-            <p className="text-[11px] text-zinc-300">
+            <p className="text-[11px] text-n1-text-secondary">
               Open this link on your phone or other devices to instantly regain full Host authority and kicking powers.
             </p>
             <div className="flex items-center gap-2">
@@ -229,19 +229,21 @@ export function ShareModal({ isOpen, onClose, roomCode, roomTitle, isCreator = f
                 type="text"
                 readOnly
                 value={`${shareUrl}?host=${creatorToken}`}
-                className="flex-1 bg-black/40 px-2.5 py-1 text-xs text-amber-200 font-mono select-all focus:outline-none truncate rounded-lg border border-amber-500/20"
+                className="flex-1 bg-n1-surface-recessed px-2.5 py-1.5 text-xs text-n1-warning-text font-mono select-all focus:outline-none truncate rounded-lg border border-n1-warning-border"
               />
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   navigator.clipboard.writeText(`${shareUrl}?host=${creatorToken}`);
                   setCopiedHostLink(true);
                   setTimeout(() => setCopiedHostLink(false), 2000);
                 }}
-                className="px-3 py-1 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-black rounded-lg transition-all shadow-sm shrink-0"
+                className="text-xs font-bold shrink-0 border-n1-warning-border text-n1-warning-text"
               >
                 {copiedHostLink ? 'Copied!' : 'Copy Host Link'}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -253,7 +255,7 @@ export function ShareModal({ isOpen, onClose, roomCode, roomTitle, isCreator = f
               type="button"
               variant="primary"
               onClick={handleNativeShare}
-              className="w-full text-xs font-bold py-2 bg-cyan-500 hover:bg-cyan-400 text-black flex items-center justify-center gap-1.5"
+              className="w-full text-xs font-bold py-2 flex items-center justify-center gap-1.5"
             >
               <span>📱</span>
               <span>Native Share</span>
@@ -263,7 +265,7 @@ export function ShareModal({ isOpen, onClose, roomCode, roomTitle, isCreator = f
               type="button"
               variant="primary"
               onClick={handleCopyLink}
-              className="w-full text-xs font-bold py-2 bg-cyan-500 hover:bg-cyan-400 text-black flex items-center justify-center gap-1.5"
+              className="w-full text-xs font-bold py-2 flex items-center justify-center gap-1.5"
             >
               <span>🔗</span>
               <span>{copiedLink ? 'URL Copied' : 'Share Link'}</span>
@@ -283,8 +285,8 @@ export function ShareModal({ isOpen, onClose, roomCode, roomTitle, isCreator = f
 
         {/* QR Code Canvas & Download */}
         {showQr && (
-          <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 flex flex-col items-center justify-center gap-2.5 animate-in fade-in duration-150">
-            <div className="p-2 bg-white rounded-xl shadow-inner">
+          <div className="p-3.5 rounded-2xl bg-n1-surface-raised border border-n1-border flex flex-col items-center justify-center gap-2.5 animate-in fade-in duration-150">
+            <div className="p-2 bg-white rounded-xl shadow-inner border border-n1-border-subtle">
               <canvas ref={qrCanvasRef} className="block rounded-lg" />
             </div>
             <Button
@@ -301,12 +303,12 @@ export function ShareModal({ isOpen, onClose, roomCode, roomTitle, isCreator = f
         )}
 
         {/* Privacy Note */}
-        <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-[var(--color-text-muted)]">
-          <span className="flex items-center gap-1 text-emerald-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+        <div className="pt-2 border-t border-n1-border-subtle flex items-center justify-between text-[11px] text-n1-text-muted">
+          <span className="flex items-center gap-1 text-n1-success-text">
+            <span className="w-1.5 h-1.5 rounded-full bg-n1-success" />
             Zero Accounts Required
           </span>
-          <span className="font-mono text-zinc-400">Ephemeral Sync</span>
+          <span className="font-mono text-n1-text-muted">Ephemeral Sync</span>
         </div>
      </div>
     </div>,

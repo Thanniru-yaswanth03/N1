@@ -122,70 +122,66 @@ export default function DuelHubPage() {
   };
 
   return (
-    <div className="min-h-screen text-n1-text-primary py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto space-y-10 animate-fade-in">
-        <Breadcrumbs items={[{ label: 'Duel', active: true }]} className="mb-2 justify-center" />
-        {/* Header Hero */}
-        <div className="text-center space-y-4 max-w-2xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-n1-purple/30 bg-n1-purple/10 text-n1-purple-light text-xs font-semibold uppercase tracking-wider">
-            <span className="w-2 h-2 rounded-full bg-n1-purple-light animate-ping" />
-            N1 Quably Duel
-          </div>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-n1-text-primary font-brand">
-            Anonymous Multiplayer{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-n1-purple-light via-purple-300 to-n1-gold">
-              Quiz Arena
-            </span>
-          </h1>
-          <p className="text-n1-text-secondary text-base sm:text-lg">
-            Create a live 1v1 challenge, share the link with a friend, and compete in a synchronized 60-second speed quiz with real-time scoring!
-          </p>
-        </div>
+    <div className="min-h-screen text-n1-text-primary py-8 sm:py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto space-y-8 animate-fade-in">
+        <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Duel', active: true }]} className="mb-2" />
 
-        {/* Quick Join Bar */}
-        <div className="bg-n1-surface-raised border border-n1-border rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 max-w-2xl mx-auto shadow-xl">
-          <div className="text-left w-full sm:w-auto">
-            <div className="text-xs font-semibold text-n1-text-muted uppercase tracking-wider">
+        {/* Arena Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-n1-border-subtle">
+          <div className="space-y-3 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md border border-n1-duel-border bg-n1-duel-soft text-n1-duel type-meta">
+              <span className="w-1.5 h-1.5 rounded-full bg-n1-duel" aria-hidden="true" />
+              <span>N1 Quably Duel • 1v1 Sprint</span>
+            </div>
+            <h1 className="type-display text-n1-text-primary">
+              Anonymous Multiplayer{' '}
+              <span className="text-n1-duel">Quiz Arena</span>
+            </h1>
+            <p className="text-n1-text-secondary text-sm sm:text-base leading-relaxed">
+              Launch a live 1v1 challenge, invite a peer by room code, and compete under an authoritative 60-second server clock.
+            </p>
+          </div>
+
+          {/* Direct Room Code Entry */}
+          <div className="w-full md:w-auto md:min-w-[320px] bg-n1-surface border border-n1-border rounded-xl p-4 shadow-sm">
+            <div className="text-xs font-semibold text-n1-text-secondary mb-2">
               Have a Challenge Code?
             </div>
-            <div className="text-sm font-medium text-n1-text-primary">
-              Join an existing duel room directly
-            </div>
+            <form onSubmit={handleJoinDirect} className="flex items-center gap-2">
+              <input
+                type="text"
+                aria-label="Enter 6-character duel room code"
+                placeholder="e.g. 7K2M9X"
+                value={joinCode}
+                onChange={e => setJoinCode(e.target.value.toUpperCase())}
+                maxLength={6}
+                className="flex-1 min-h-[40px] bg-n1-surface-recessed border border-n1-border rounded-lg px-3 py-1.5 text-center text-sm font-mono tracking-widest uppercase text-n1-duel font-bold placeholder:text-n1-text-muted focus-ring"
+              />
+              <Button type="submit" variant="secondary" size="sm" className="shrink-0">
+                Join Duel
+              </Button>
+            </form>
           </div>
-
-          <form onSubmit={handleJoinDirect} className="flex items-center gap-2 w-full sm:w-auto">
-            <input
-              type="text"
-              placeholder="e.g. 7K2M9X"
-              value={joinCode}
-              onChange={e => setJoinCode(e.target.value.toUpperCase())}
-              maxLength={6}
-              className="w-full sm:w-32 bg-n1-surface border border-n1-border rounded-xl px-3 py-2 text-center text-sm font-mono tracking-widest uppercase text-n1-purple-light font-bold focus:outline-none focus:border-n1-purple"
-            />
-            <Button type="submit" variant="secondary" size="sm" className="shrink-0">
-              Join Duel
-            </Button>
-          </form>
         </div>
 
         {errorMessage && (
-          <div className="max-w-2xl mx-auto p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-300 text-sm text-center">
+          <div role="alert" className="p-4 bg-n1-error-soft border border-n1-error-border rounded-xl text-n1-error-text text-sm text-center">
             {errorMessage}
           </div>
         )}
 
         {/* Challenge Configurator */}
-        <div className="bg-n1-surface border border-n1-border rounded-3xl p-6 sm:p-8 space-y-8 shadow-2xl backdrop-blur-sm">
+        <div className="bg-n1-surface border border-n1-border rounded-xl p-5 sm:p-8 space-y-8 shadow-sm">
           {/* Step 1: Select Category */}
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-n1-text-primary flex items-center gap-2">
-                <span className="w-6 h-6 rounded-lg bg-n1-purple/15 text-n1-purple-light border border-n1-purple/30 flex items-center justify-center text-xs font-mono">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h2 className="text-lg font-display font-bold text-n1-text-primary flex items-center gap-2.5">
+                <span className="w-6 h-6 rounded-md bg-n1-duel-soft text-n1-duel border border-n1-duel-border flex items-center justify-center text-xs font-mono">
                   1
                 </span>
                 Choose Category
               </h2>
-              <span className="text-xs text-n1-text-secondary">10 Competencies Available</span>
+              <span className="type-meta text-n1-text-muted">10 Technical Tracks</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -195,25 +191,26 @@ export default function DuelHubPage() {
                   <button
                     key={cat.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`p-4 rounded-xl border text-left transition-all relative overflow-hidden group flex flex-col justify-between h-28 ${
+                    className={`p-3.5 rounded-lg border text-left transition-colors relative group flex flex-col justify-between min-h-[104px] focus-ring cursor-pointer ${
                       isSelected
-                        ? 'bg-n1-purple/15 border-n1-purple ring-1 ring-n1-purple shadow-lg'
-                        : 'bg-n1-surface-raised border-n1-border-subtle hover:border-n1-purple/40 hover:bg-n1-surface-overlay'
+                        ? 'bg-n1-duel-soft border-n1-duel ring-1 ring-n1-duel shadow-sm'
+                        : 'bg-n1-surface-recessed border-n1-border-subtle hover:border-n1-border-strong hover:bg-n1-surface-raised'
                     }`}
                   >
                     <div>
-                      <div className="font-bold text-sm text-n1-text-primary group-hover:text-n1-purple-light transition-colors">
+                      <div className={`font-bold text-sm transition-colors ${isSelected ? 'text-n1-duel' : 'text-n1-text-primary'}`}>
                         {cat.name}
                       </div>
-                      <p className="text-[11px] text-n1-text-muted line-clamp-2 mt-1 leading-snug">
+                      <p className="text-[11px] text-n1-text-secondary line-clamp-2 mt-1 leading-snug">
                         {cat.shortDesc}
                       </p>
                     </div>
 
                     <div className="flex items-center justify-between mt-2 pt-2 border-t border-n1-border-subtle text-[10px] font-mono text-n1-text-muted">
-                      <span>60s match</span>
-                      {isSelected && <span className="text-n1-purple-light font-bold">Selected</span>}
+                      <span>60s sprint</span>
+                      {isSelected && <span className="text-n1-duel font-bold">Active</span>}
                     </div>
                   </button>
                 );
@@ -221,16 +218,15 @@ export default function DuelHubPage() {
             </div>
           </div>
 
-          {/* Step 2 & 3: Difficulty & Question Count */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t border-n1-border-subtle">
-            {/* Difficulty Selector */}
+          {/* Step 2, 3, 4: Difficulty, Question Count & Nickname */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-5 border-t border-n1-border-subtle">
             <div className="space-y-3">
-              <label className="text-sm font-bold text-n1-text-primary flex items-center gap-2">
-                <span className="w-5 h-5 rounded-lg bg-n1-purple/15 text-n1-purple-light border border-n1-purple/30 flex items-center justify-center text-xs font-mono">
+              <div className="text-sm font-bold text-n1-text-primary flex items-center gap-2">
+                <span className="w-5 h-5 rounded bg-n1-duel-soft text-n1-duel border border-n1-duel-border flex items-center justify-center text-xs font-mono">
                   2
                 </span>
                 Difficulty
-              </label>
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 {(['easy', 'medium', 'hard', 'mixed'] as DuelDifficulty[]).map(diff => {
                   const isSelected = selectedDifficulty === diff;
@@ -238,11 +234,12 @@ export default function DuelHubPage() {
                     <button
                       key={diff}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => setSelectedDifficulty(diff)}
-                      className={`py-2 px-3 rounded-xl border text-xs font-bold capitalize transition-all ${
+                      className={`min-h-[40px] py-2 px-3 rounded-lg border text-xs font-bold capitalize transition-colors focus-ring cursor-pointer ${
                         isSelected
-                          ? 'bg-n1-purple border-n1-purple text-white shadow-md'
-                          : 'bg-n1-surface-raised border-n1-border-subtle text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-overlay'
+                          ? 'bg-n1-accent border-n1-accent text-n1-accent-fg shadow-sm'
+                          : 'bg-n1-surface-recessed border-n1-border text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
                       }`}
                     >
                       {diff}
@@ -252,14 +249,13 @@ export default function DuelHubPage() {
               </div>
             </div>
 
-            {/* Question Count Selector */}
             <div className="space-y-3">
-              <label className="text-sm font-bold text-n1-text-primary flex items-center gap-2">
-                <span className="w-5 h-5 rounded-lg bg-n1-purple/15 text-n1-purple-light border border-n1-purple/30 flex items-center justify-center text-xs font-mono">
+              <div className="text-sm font-bold text-n1-text-primary flex items-center gap-2">
+                <span className="w-5 h-5 rounded bg-n1-duel-soft text-n1-duel border border-n1-duel-border flex items-center justify-center text-xs font-mono">
                   3
                 </span>
                 Question Count
-              </label>
+              </div>
               <div className="flex items-center gap-2">
                 {[3, 5, 10, 15, 20].map(cnt => {
                   const isSelected = questionCount === cnt;
@@ -267,11 +263,12 @@ export default function DuelHubPage() {
                     <button
                       key={cnt}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => setQuestionCount(cnt)}
-                      className={`flex-1 py-2 rounded-xl border text-xs font-mono font-bold transition-all ${
+                      className={`flex-1 min-h-[40px] py-2 rounded-lg border text-xs font-mono font-bold transition-colors focus-ring cursor-pointer ${
                         isSelected
-                          ? 'bg-n1-purple border-n1-purple text-white shadow-md'
-                          : 'bg-n1-surface-raised border-n1-border-subtle text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-overlay'
+                          ? 'bg-n1-accent border-n1-accent text-n1-accent-fg shadow-sm'
+                          : 'bg-n1-surface-recessed border-n1-border text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
                       }`}
                     >
                       {cnt}
@@ -281,104 +278,95 @@ export default function DuelHubPage() {
               </div>
             </div>
 
-            {/* Nickname Input */}
             <div className="space-y-3">
-              <label className="text-sm font-bold text-n1-text-primary flex items-center gap-2">
-                <span className="w-5 h-5 rounded-lg bg-n1-purple/15 text-n1-purple-light border border-n1-purple/30 flex items-center justify-center text-xs font-mono">
+              <label htmlFor="duel-nickname-input" className="text-sm font-bold text-n1-text-primary flex items-center gap-2">
+                <span className="w-5 h-5 rounded bg-n1-duel-soft text-n1-duel border border-n1-duel-border flex items-center justify-center text-xs font-mono">
                   4
                 </span>
                 Your Nickname
               </label>
               <input
+                id="duel-nickname-input"
                 type="text"
                 placeholder="e.g. MasterCoder"
                 maxLength={20}
                 value={playerName}
                 onChange={e => setPlayerName(e.target.value)}
-                className="w-full bg-n1-surface-raised border border-n1-border rounded-xl px-3 py-2 text-sm text-n1-text-primary focus:outline-none focus:border-n1-purple placeholder-n1-text-muted"
+                className="w-full min-h-[40px] bg-n1-surface-recessed border border-n1-border rounded-lg px-3.5 py-2 text-sm text-n1-text-primary placeholder:text-n1-text-muted focus-ring"
               />
             </div>
           </div>
 
-          {/* Action CTA & Matchmaking Queue */}
           {hasCancelled && (
-            <div className="pt-4 animate-fade-in">
-              <div className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-4 flex items-center justify-between text-sm text-rose-300">
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-rose-500/20 text-rose-400 border border-rose-500/30">
-                    CANCELLED
-                  </span>
-                  <span>Matchmaking search was cancelled. You can queue up anytime or challenge a friend directly.</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setHasCancelled(false)}
-                  className="text-xs text-rose-400 hover:text-rose-200"
-                >
-                  Dismiss
-                </button>
+            <div role="status" className="bg-n1-warning-soft border border-n1-warning-border rounded-lg p-3.5 flex items-center justify-between gap-3 text-xs text-n1-warning-text">
+              <div className="flex items-center gap-2">
+                <span className="type-meta px-2 py-0.5 rounded bg-n1-surface border border-n1-warning-border">
+                  Cancelled
+                </span>
+                <span>Matchmaking paused. Queue again anytime or start a private duel room.</span>
               </div>
+              <button
+                type="button"
+                onClick={() => setHasCancelled(false)}
+                className="font-semibold hover:underline focus-ring rounded px-1.5 py-0.5 cursor-pointer"
+              >
+                Dismiss
+              </button>
             </div>
           )}
 
           {isMatchmaking ? (
-            <div className="pt-6 border-t border-n1-border-subtle">
-              <div className="bg-gradient-to-r from-n1-purple/20 via-purple-900/20 to-n1-purple/20 border border-n1-purple/40 rounded-2xl p-6 text-center space-y-4 shadow-xl">
-                <div className="flex items-center justify-center gap-3">
-                  <span className="relative flex h-4 w-4">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-n1-purple-light opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-4 w-4 bg-n1-purple"></span>
-                  </span>
+            <div className="pt-5 border-t border-n1-border-subtle">
+              <div className="bg-n1-surface-raised border border-n1-accent-border rounded-xl p-6 text-center space-y-4">
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <span className="w-2.5 h-2.5 rounded-full bg-n1-accent animate-pulse" aria-hidden="true" />
                   <span className="text-base font-bold text-n1-text-primary">
                     {matchFoundStatus ? 'Match Confirmed!' : `Searching for an opponent in ${selectedCategory.toUpperCase()}...`}
                   </span>
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border ${
-                    matchFoundStatus
-                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 animate-pulse'
-                      : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                  }`}>
-                    {matchFoundStatus ? 'MATCH FOUND' : 'WAITING'}
+                  <span
+                    className={`type-meta px-2.5 py-0.5 rounded border ${
+                      matchFoundStatus
+                        ? 'bg-n1-success-soft text-n1-success-text border-n1-success-border'
+                        : 'bg-n1-warning-soft text-n1-warning-text border-n1-warning-border'
+                    }`}
+                  >
+                    {matchFoundStatus ? 'Match Found' : 'Waiting'}
                   </span>
                 </div>
 
                 {matchFoundStatus ? (
-                  <p className="text-sm text-emerald-400 font-medium animate-pulse">
-                    {matchFoundStatus}
-                  </p>
+                  <p className="text-sm text-n1-success-text font-medium">{matchFoundStatus}</p>
                 ) : (
-                  <div className="text-xs text-n1-text-muted flex items-center justify-center gap-6 font-mono">
-                    <div>⏱️ Time in queue: <span className="text-n1-purple-light font-bold">{queueSeconds}s</span></div>
-                    <div>🎯 Queue position: <span className="text-n1-purple-light font-bold">#{queuePosition}</span></div>
+                  <div className="text-xs text-n1-text-secondary flex items-center justify-center gap-6 font-mono type-stat">
+                    <div>
+                      Elapsed: <span className="text-n1-accent-text font-bold">{queueSeconds}s</span>
+                    </div>
+                    <div>
+                      Queue position: <span className="text-n1-accent-text font-bold">#{queuePosition}</span>
+                    </div>
                   </div>
                 )}
 
                 {!matchFoundStatus && (
-                  <div className="pt-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={handleCancelMatchmaking}
-                      className="text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 border border-rose-500/20"
-                    >
-                      Cancel Search
-                    </Button>
-                  </div>
+                  <Button variant="danger" size="sm" onClick={handleCancelMatchmaking}>
+                    Cancel Search
+                  </Button>
                 )}
               </div>
             </div>
           ) : (
-            <div className="pt-6 border-t border-n1-border-subtle flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="text-xs text-n1-text-muted space-y-1 text-center sm:text-left">
-                <div>⚡ 100% Anonymous & Zero Accounts Required</div>
-                <div>Server-authoritative matchmaking · Synchronized 60-second timer</div>
+            <div className="pt-5 border-t border-n1-border-subtle flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="text-xs text-n1-text-secondary space-y-1 text-center sm:text-left">
+                <div className="font-medium text-n1-text-primary">100% Anonymous • Server-Authoritative Scoring</div>
+                <div>Synchronized 60-second clock with isolated WebSocket room validation</div>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
                 <Button
                   variant="secondary"
                   size="md"
                   onClick={handleCreateChallenge}
-                  disabled={isCreating}
+                  isLoading={isCreating}
                   className="w-full sm:w-auto px-5"
                 >
                   {isCreating ? 'Generating Room...' : 'Create Challenge Room'}
@@ -388,9 +376,8 @@ export default function DuelHubPage() {
                   variant="primary"
                   size="lg"
                   onClick={handleStartMatchmaking}
-                  className="w-full sm:w-auto px-8 gap-2 shadow-lg shadow-n1-purple/30 font-bold bg-gradient-to-r from-n1-purple to-purple-600 hover:brightness-110"
+                  className="w-full sm:w-auto px-7"
                 >
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                   Find Online Opponent
                 </Button>
               </div>

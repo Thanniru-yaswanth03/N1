@@ -80,27 +80,27 @@ export function ParticipantsModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="participants-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-n1-backdrop backdrop-blur-md animate-in fade-in duration-150"
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-3xl border border-cyan-500/30 bg-[#0c0c16] shadow-[0_20px_60px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col max-h-[90dvh]">
+      <div className="w-full max-w-lg rounded-panel border border-n1-board-border bg-n1-surface shadow-2xl overflow-hidden flex flex-col max-h-[90dvh] text-n1-text-primary">
         {/* Header */}
-        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
+        <div className="px-4 py-3.5 sm:px-6 sm:py-4 border-b border-n1-border-subtle flex items-center justify-between bg-n1-surface-raised">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500/20 to-cyan-500/20 border border-amber-500/30 flex items-center justify-center text-lg shadow-sm">
+            <div className="w-10 h-10 rounded-2xl bg-n1-warning-soft border border-n1-warning-border flex items-center justify-center text-lg shadow-sm">
               👑
             </div>
             <div>
-              <h2 id="participants-title" className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+              <h2 id="participants-title" className="text-sm sm:text-base font-bold text-n1-text-primary flex items-center gap-2">
                 <span>Classroom Participants</span>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-n1-board-soft text-n1-board border border-n1-board-border font-bold">
                   {connectedUsers.length} Online
                 </span>
               </h2>
-              <p className="text-[11px] text-[var(--color-text-muted)] truncate max-w-[240px] sm:max-w-xs">
-                Room <strong className="text-cyan-300 font-mono">{roomCode}</strong> • {roomTitle}
+              <p className="text-[11px] text-n1-text-muted truncate max-w-[240px] sm:max-w-xs">
+                Room <strong className="text-n1-board font-mono">{roomCode}</strong> • {roomTitle}
               </p>
             </div>
           </div>
@@ -109,7 +109,7 @@ export function ParticipantsModal({
             type="button"
             onClick={onClose}
             aria-label="Close participants modal"
-            className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+            className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-xl text-n1-text-muted hover:text-n1-text-primary hover:bg-n1-surface-overlay transition-colors"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -118,13 +118,13 @@ export function ParticipantsModal({
         </div>
 
         {/* Presentation & Editing Permissions Control Bar */}
-        <div className="p-3 sm:p-4 bg-white/[0.015] border-b border-white/5 space-y-2.5">
+        <div className="p-3 sm:p-4 bg-n1-surface-recessed border-b border-n1-border-subtle space-y-2.5">
           {presenterUserId ? (
-            <div className="p-3 rounded-2xl bg-purple-500/15 border border-purple-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+            <div className="p-3 rounded-2xl bg-n1-accent-soft border border-n1-accent-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-purple-400 animate-ping shrink-0" />
-                <span className="text-xs text-purple-200">
-                  <strong className="text-white font-semibold">
+                <span className="w-2.5 h-2.5 rounded-full bg-n1-accent animate-ping shrink-0" />
+                <span className="text-xs text-n1-accent-text">
+                  <strong className="text-n1-text-primary font-semibold">
                     {isCurrentPresenter ? 'You are' : `${presenter?.name || 'The Host'} is`}
                   </strong>{' '}
                   broadcasting the board live
@@ -147,8 +147,8 @@ export function ParticipantsModal({
                     onClick={onToggleFollowPresenter}
                     className={`px-3 py-1 rounded-xl text-xs font-semibold border transition-all ${
                       isFollowingPresenter
-                        ? 'bg-purple-500/30 text-purple-200 border-purple-500/50'
-                        : 'bg-white/5 hover:bg-white/10 text-zinc-300 border-white/10'
+                        ? 'bg-n1-accent-soft text-n1-accent-text border-n1-accent-border'
+                        : 'bg-n1-surface hover:bg-n1-surface-overlay text-n1-text-secondary border-n1-border'
                     }`}
                   >
                     {isFollowingPresenter ? '👁️ Following Host' : '🎯 Follow View'}
@@ -158,16 +158,16 @@ export function ParticipantsModal({
             </div>
           ) : (
             isAdmin && (
-              <div className="flex items-center justify-between p-2.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/20">
-                <div className="text-xs text-cyan-200">
-                  <span className="font-semibold text-white">Broadcast Screen to Students</span>
-                  <p className="text-[11px] text-cyan-300/80">Lock all viewers to your viewport & zoom</p>
+              <div className="flex items-center justify-between p-2.5 rounded-2xl bg-n1-board-soft border border-n1-board-border">
+                <div className="text-xs text-n1-text-secondary">
+                  <span className="font-semibold text-n1-text-primary">Broadcast Screen to Students</span>
+                  <p className="text-[11px] text-n1-board">Lock all viewers to your viewport & zoom</p>
                 </div>
                 <Button
                   variant="primary"
                   size="sm"
                   onClick={onStartPresenting}
-                  className="text-xs py-1 px-3 bg-cyan-500 hover:bg-cyan-400 text-black font-bold shrink-0"
+                  className="text-xs py-1 px-3 font-bold shrink-0"
                 >
                   📡 Start Broadcast
                 </Button>
@@ -177,15 +177,15 @@ export function ParticipantsModal({
 
           {/* Admin toggle for all participant editing */}
           {isAdmin && onToggleParticipantEditing && (
-            <div className="flex items-center justify-between p-2.5 rounded-2xl bg-white/5 border border-white/10">
+            <div className="flex items-center justify-between p-2.5 rounded-2xl bg-n1-surface border border-n1-border">
               <div>
-                <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                <div className="text-xs font-bold text-n1-text-primary flex items-center gap-1.5">
                   <span>Student Canvas Editing</span>
-                  <span className={`text-[10px] font-mono px-1.5 rounded ${allowParticipantEditing ? 'text-emerald-300 bg-emerald-500/20' : 'text-amber-300 bg-amber-500/20'}`}>
+                  <span className={`text-[10px] font-mono px-1.5 rounded ${allowParticipantEditing ? 'text-n1-success-text bg-n1-success-soft' : 'text-n1-warning-text bg-n1-warning-soft'}`}>
                     {allowParticipantEditing ? 'Unlocked' : 'Locked'}
                   </span>
                 </div>
-                <div className="text-[11px] text-[var(--color-text-muted)]">
+                <div className="text-[11px] text-n1-text-muted">
                   {allowParticipantEditing
                     ? 'All students can draw and add notes'
                     : 'Board is Read-Only for students (Only Admins draw)'}
@@ -196,8 +196,8 @@ export function ParticipantsModal({
                 onClick={() => onToggleParticipantEditing(!allowParticipantEditing)}
                 className={`px-3 py-1 rounded-xl text-xs font-bold transition-all border shrink-0 ${
                   allowParticipantEditing
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30'
-                    : 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30'
+                    ? 'bg-n1-success-soft text-n1-success-text border-n1-success-border hover:bg-n1-success/20'
+                    : 'bg-n1-warning-soft text-n1-warning-text border-n1-warning-border hover:bg-n1-warning/20'
                 }`}
               >
                 {allowParticipantEditing ? '🔓 Unlocked' : '🔒 Locked'}
@@ -207,15 +207,15 @@ export function ParticipantsModal({
 
           {/* Bulk Hand Lowering */}
           {isAdmin && raisedHandsCount > 0 && onLowerAllHands && (
-            <div className="flex items-center justify-between p-2 rounded-xl bg-amber-500/10 border border-amber-500/30">
-              <span className="text-xs text-amber-300 font-semibold flex items-center gap-1">
+            <div className="flex items-center justify-between p-2 rounded-xl bg-n1-warning-soft border border-n1-warning-border">
+              <span className="text-xs text-n1-warning-text font-semibold flex items-center gap-1">
                 <span>✋</span>
                 <span>{raisedHandsCount} participant{raisedHandsCount > 1 ? 's have' : ' has'} raised hand</span>
               </span>
               <button
                 type="button"
                 onClick={onLowerAllHands}
-                className="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 transition-all"
+                className="px-2.5 py-1 rounded-lg text-xs font-bold bg-n1-warning-soft hover:bg-n1-warning/20 text-n1-warning-text border border-n1-warning-border transition-all"
               >
                 Lower All Hands
               </button>
@@ -227,18 +227,18 @@ export function ParticipantsModal({
         <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4">
           {/* ── 1. SUPREME HOST SECTION ── */}
           <div className="space-y-1.5">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-bold px-1 flex items-center gap-1">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-n1-warning-text font-bold px-1 flex items-center gap-1">
               <span>👑</span>
               <span>Room Host & Super Admin</span>
             </div>
 
             {hostUser ? (
-              <div className="p-3 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-yellow-500/10 to-transparent space-y-2 shadow-lg shadow-amber-500/5">
+              <div className="p-3 rounded-2xl border border-n1-warning-border bg-n1-warning-soft space-y-2 shadow-sm">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
                       style={{ backgroundColor: hostUser.color || '#f59e0b' }}
-                      className="w-10 h-10 rounded-2xl flex items-center justify-center text-sm font-black text-black uppercase shrink-0 ring-2 ring-amber-400 shadow-md relative"
+                      className="w-10 h-10 rounded-2xl flex items-center justify-center text-sm font-black text-[#0e111b] uppercase shrink-0 ring-2 ring-n1-warning shadow-md relative"
                     >
                       {hostUser.name.charAt(0)}
                       <span className="absolute -top-1.5 -right-1 text-xs">👑</span>
@@ -246,35 +246,35 @@ export function ParticipantsModal({
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-sm font-extrabold text-white truncate">
+                        <span className="text-sm font-extrabold text-n1-text-primary truncate">
                           {hostUser.name}
                         </span>
                         {hostUser.id === currentUser?.id && (
-                          <span className="px-2 py-0.2 rounded-full text-[10px] font-mono bg-amber-400 text-black font-extrabold">
+                          <span className="px-2 py-0.2 rounded-full text-[10px] font-mono bg-n1-warning text-[#0e111b] font-extrabold">
                             YOU (HOST)
                           </span>
                         )}
                         {hostUser.id === presenterUserId && (
-                          <span className="px-2 py-0.2 rounded-full text-[10px] font-bold bg-purple-500/30 text-purple-200 border border-purple-500/50 animate-pulse">
+                          <span className="px-2 py-0.2 rounded-full text-[10px] font-bold bg-n1-accent-soft text-n1-accent-text border border-n1-accent-border animate-pulse">
                             📡 Live
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] font-semibold text-amber-300 flex items-center gap-1 mt-0.5">
+                      <div className="text-[11px] font-semibold text-n1-warning-text flex items-center gap-1 mt-0.5">
                         <span>Supreme Authority</span>
-                        <span className="text-zinc-500">•</span>
-                        <span className="text-[10px] text-zinc-400">Immune to Kick</span>
+                        <span className="text-n1-border-strong">•</span>
+                        <span className="text-[10px] text-n1-text-muted">Immune to Kick</span>
                       </div>
                     </div>
                   </div>
 
-                  <span className="px-2.5 py-1 rounded-xl text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 uppercase shrink-0">
+                  <span className="px-2.5 py-1 rounded-xl text-[10px] font-mono font-bold bg-n1-warning-soft text-n1-warning-text border border-n1-warning-border uppercase shrink-0">
                     Host
                   </span>
                 </div>
               </div>
             ) : (
-              <div className="p-3 rounded-2xl border border-dashed border-white/10 text-xs text-zinc-400 text-center">
+              <div className="p-3 rounded-2xl border border-dashed border-n1-border text-xs text-n1-text-muted text-center">
                 Room Host is offline. Enter Host Key below to claim authority.
               </div>
             )}
@@ -283,7 +283,7 @@ export function ParticipantsModal({
           {/* ── 2. CO-HOSTS (ADMINS) SECTION ── */}
           {coHostUsers.length > 0 && (
             <div className="space-y-1.5">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-400 font-bold px-1 flex items-center gap-1">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-n1-board font-bold px-1 flex items-center gap-1">
                 <span>🛡️</span>
                 <span>Co-Hosts & Classroom Admins ({coHostUsers.length})</span>
               </div>
@@ -296,32 +296,32 @@ export function ParticipantsModal({
                   return (
                     <div
                       key={user.id}
-                      className="flex items-center justify-between p-2.5 rounded-2xl border border-cyan-500/20 bg-cyan-500/[0.04] gap-2"
+                      className="flex items-center justify-between p-2.5 rounded-2xl border border-n1-board-border bg-n1-board-soft gap-2"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div
                           style={{ backgroundColor: user.color || '#00f0ff' }}
-                          className="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold text-black uppercase shrink-0 ring-1 ring-cyan-400"
+                          className="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold text-[#0e111b] uppercase shrink-0 ring-1 ring-n1-board"
                         >
                           {user.name.charAt(0)}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-xs sm:text-sm font-bold text-white truncate">
+                            <span className="text-xs sm:text-sm font-bold text-n1-text-primary truncate">
                               {user.name}
                             </span>
                             {isUserSelf && (
-                              <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-white/10 text-zinc-300">
+                              <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-n1-surface text-n1-text-secondary border border-n1-border-subtle">
                                 You
                               </span>
                             )}
                             {isUserPresenting && (
-                              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-purple-500/25 text-purple-300 border border-purple-500/40 animate-pulse">
+                              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-n1-accent-soft text-n1-accent-text border border-n1-accent-border animate-pulse">
                                 📡 Presenting
                               </span>
                             )}
                           </div>
-                          <div className="text-[10px] text-cyan-300 font-semibold mt-0.5">
+                          <div className="text-[10px] text-n1-board font-semibold mt-0.5">
                             🛡️ Promoted Co-Host
                           </div>
                         </div>
@@ -335,7 +335,7 @@ export function ParticipantsModal({
                               type="button"
                               onClick={() => onRevokeAdmin(user.id)}
                               title={`Revoke admin privileges from ${user.name}`}
-                              className="px-2.5 py-1 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-zinc-300 border border-white/10 transition-all"
+                              className="px-2.5 py-1 rounded-xl text-xs font-semibold bg-n1-surface hover:bg-n1-surface-raised text-n1-text-secondary border border-n1-border transition-all"
                             >
                               Revoke
                             </button>
@@ -343,7 +343,7 @@ export function ParticipantsModal({
                               type="button"
                               onClick={() => setTargetToKick(user)}
                               title={`Kick ${user.name} from room`}
-                              className="px-3 py-1 rounded-xl text-xs font-bold bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/50 hover:border-rose-400 shadow-sm transition-all flex items-center gap-1 cursor-pointer"
+                              className="px-3 py-1 rounded-xl text-xs font-bold bg-n1-error-soft hover:bg-n1-error text-n1-error-text hover:text-n1-accent-fg border border-n1-error-border shadow-sm transition-all flex items-center gap-1 cursor-pointer"
                             >
                               <span>🚫 Kick</span>
                             </button>
@@ -359,12 +359,12 @@ export function ParticipantsModal({
 
           {/* ── 3. REGULAR PARTICIPANTS SECTION ── */}
           <div className="space-y-1.5">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--color-text-muted)] font-bold px-1 flex items-center justify-between">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-n1-text-muted font-bold px-1 flex items-center justify-between">
               <span>👥 Students & Participants ({regularParticipants.length})</span>
             </div>
 
             {regularParticipants.length === 0 ? (
-              <div className="p-4 rounded-2xl border border-white/5 bg-white/[0.01] text-center text-xs text-zinc-500">
+              <div className="p-4 rounded-2xl border border-n1-border-subtle bg-n1-surface-recessed text-center text-xs text-n1-text-muted">
                 No other participants currently in room. Share the room code to invite students.
               </div>
             ) : (
@@ -375,33 +375,33 @@ export function ParticipantsModal({
                   return (
                     <div
                       key={user.id}
-                      className="flex items-center justify-between p-2.5 rounded-2xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-colors gap-2"
+                      className="flex items-center justify-between p-2.5 rounded-2xl border border-n1-border-subtle bg-n1-surface-raised hover:border-n1-border transition-colors gap-2"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div
                           style={{ backgroundColor: user.color || '#00f0ff' }}
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-black uppercase shrink-0 ring-1 ring-white/20 shadow-sm"
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-[#0e111b] uppercase shrink-0 ring-1 ring-n1-border shadow-sm"
                         >
                           {user.name.charAt(0)}
                         </div>
 
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-xs sm:text-sm font-semibold text-white truncate">
+                            <span className="text-xs sm:text-sm font-semibold text-n1-text-primary truncate">
                               {user.name}
                             </span>
                             {isUserSelf && (
-                              <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-white/10 text-zinc-300">
+                              <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-n1-surface text-n1-text-secondary border border-n1-border-subtle">
                                 You
                               </span>
                             )}
                             {user.handRaised && (
-                              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500/25 text-amber-300 border border-amber-500/40 animate-pulse flex items-center gap-0.5">
+                              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-n1-warning-soft text-n1-warning-text border border-n1-warning-border animate-pulse flex items-center gap-0.5">
                                 ✋ Raised Hand
                               </span>
                             )}
                           </div>
-                          <div className="text-[10px] text-zinc-400 mt-0.5">
+                          <div className="text-[10px] text-n1-text-muted mt-0.5">
                             👤 Participant
                           </div>
                         </div>
@@ -415,7 +415,7 @@ export function ParticipantsModal({
                             type="button"
                             onClick={() => onLowerHand(user.id)}
                             title="Lower student's hand"
-                            className="px-2.5 py-1 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition-all flex items-center gap-1"
+                            className="px-2.5 py-1 rounded-xl text-xs font-semibold bg-n1-warning-soft hover:bg-n1-warning/20 text-n1-warning-text border border-n1-warning-border transition-all flex items-center gap-1"
                           >
                             ✋ Lower
                           </button>
@@ -427,7 +427,7 @@ export function ParticipantsModal({
                             type="button"
                             onClick={() => onPromoteUser(user.id)}
                             title={`Promote ${user.name} to Co-Host`}
-                            className="px-2.5 py-1 rounded-xl text-xs font-bold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 transition-all flex items-center gap-1 shadow-sm"
+                            className="px-2.5 py-1 rounded-xl text-xs font-bold bg-n1-board-soft hover:bg-n1-board/20 text-n1-board border border-n1-board-border transition-all flex items-center gap-1 shadow-sm"
                           >
                             <span>🛡️ Make Admin</span>
                           </button>
@@ -439,7 +439,7 @@ export function ParticipantsModal({
                             type="button"
                             onClick={() => setTargetToKick(user)}
                             title={`Remove ${user.name} from room`}
-                            className="px-3 py-1 rounded-xl text-xs font-bold bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/50 hover:border-rose-400 shadow-sm transition-all flex items-center gap-1 active:scale-95 cursor-pointer"
+                            className="px-3 py-1 rounded-xl text-xs font-bold bg-n1-error-soft hover:bg-n1-error text-n1-error-text hover:text-n1-accent-fg border border-n1-error-border shadow-sm transition-all flex items-center gap-1 active:scale-95 cursor-pointer"
                           >
                             <span>🚫 Kick</span>
                           </button>
@@ -454,17 +454,17 @@ export function ParticipantsModal({
 
           {/* ── 4. HOST KEY / CLAIM HOST CONTROLS ── */}
           {isCreator && creatorToken ? (
-            <div className="p-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 space-y-1.5 text-left">
+            <div className="p-3 rounded-2xl border border-n1-warning-border bg-n1-warning-soft space-y-1.5 text-left">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-amber-300 flex items-center gap-1">
+                <span className="text-[11px] font-bold text-n1-warning-text flex items-center gap-1">
                   <span>👑</span>
                   <span>Your Host Secret Key</span>
                 </span>
-                <span className="text-[9px] font-mono text-amber-400 bg-amber-500/20 px-1.5 py-0.5 rounded font-bold">
+                <span className="text-[9px] font-mono text-n1-warning-text bg-n1-warning-soft px-1.5 py-0.5 rounded font-bold border border-n1-warning-border">
                   Keep Secret
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-300">
+              <p className="text-[11px] text-n1-text-secondary">
                 Use this key or the Host Secret Link to regain Host authority on any device or browser.
               </p>
               <div className="flex items-center gap-2 pt-1">
@@ -472,31 +472,33 @@ export function ParticipantsModal({
                   type="text"
                   readOnly
                   value={creatorToken}
-                  className="flex-1 bg-black/50 px-2.5 py-1 text-xs text-amber-200 font-mono select-all focus:outline-none truncate rounded-xl border border-amber-500/20"
+                  className="flex-1 bg-n1-surface-recessed px-2.5 py-1 text-xs text-n1-warning-text font-mono select-all focus:outline-none truncate rounded-xl border border-n1-warning-border"
                 />
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     navigator.clipboard.writeText(creatorToken);
                     setCopiedKey(true);
                     setTimeout(() => setCopiedKey(false), 2000);
                   }}
-                  className="px-3 py-1 text-xs font-bold bg-amber-400 hover:bg-amber-300 text-black rounded-xl transition-all shadow-sm shrink-0 cursor-pointer"
+                  className="text-xs font-bold shrink-0 cursor-pointer border-n1-warning-border text-n1-warning-text"
                 >
                   {copiedKey ? '✓ Copied' : 'Copy Key'}
-                </button>
+                </Button>
               </div>
             </div>
           ) : !isCreator && onClaimHost ? (
-            <div className="p-3 rounded-2xl border border-white/10 bg-white/[0.02] space-y-2 text-left">
+            <div className="p-3 rounded-2xl border border-n1-border bg-n1-surface-recessed space-y-2 text-left">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                <span className="text-xs font-bold text-n1-text-primary flex items-center gap-1.5">
                   <span>🔑</span>
                   <span>Are you the Classroom Host?</span>
                 </span>
-                <span className="text-[10px] text-zinc-400">Claim Authority</span>
+                <span className="text-[10px] text-n1-text-muted">Claim Authority</span>
               </div>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-[11px] text-n1-text-muted">
                 Enter your Host Secret Key to unlock Host Controls and participant management.
               </p>
               <form
@@ -526,18 +528,20 @@ export function ParticipantsModal({
                   placeholder="Paste Host Key (e.g. cr_...)"
                   value={claimKeyInput}
                   onChange={e => setClaimKeyInput(e.target.value)}
-                  className="flex-1 bg-black/40 px-2.5 py-1 text-xs text-amber-200 font-mono rounded-xl border border-white/10 placeholder-zinc-500 focus:outline-none focus:border-amber-400"
+                  className="flex-1 bg-n1-surface px-2.5 py-1 text-xs text-n1-warning-text font-mono rounded-xl border border-n1-border placeholder-n1-text-muted focus:outline-none focus:border-n1-warning"
                 />
-                <button
+                <Button
                   type="submit"
+                  variant="primary"
+                  size="sm"
                   disabled={isClaiming || !claimKeyInput.trim()}
-                  className="px-3 py-1 text-xs font-bold bg-amber-400 hover:bg-amber-300 text-black rounded-xl transition-all disabled:opacity-50 shrink-0 cursor-pointer"
+                  className="text-xs font-bold shrink-0 cursor-pointer"
                 >
                   {isClaiming ? 'Verifying...' : 'Claim Host'}
-                </button>
+                </Button>
               </form>
               {claimMessage && (
-                <div className={`text-[11px] font-semibold mt-1 ${claimMessage.error ? 'text-rose-400' : 'text-emerald-400'}`}>
+                <div className={`text-[11px] font-semibold mt-1 ${claimMessage.error ? 'text-n1-error-text' : 'text-n1-success-text'}`}>
                   {claimMessage.text}
                 </div>
               )}
@@ -551,43 +555,43 @@ export function ParticipantsModal({
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="kick-dialog-title"
-            className="absolute inset-0 z-20 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-150"
+            className="absolute inset-0 z-20 flex items-center justify-center p-4 bg-n1-backdrop backdrop-blur-md animate-in fade-in duration-150"
             onClick={e => {
               if (e.target === e.currentTarget) setTargetToKick(null);
             }}
           >
-            <div className="w-full max-w-sm p-5 sm:p-6 rounded-3xl border border-rose-500/50 bg-[#141424] shadow-[0_20px_50px_rgba(244,63,94,0.25)] space-y-4 animate-in zoom-in-95 duration-150 text-left">
+            <div className="w-full max-w-sm p-5 sm:p-6 rounded-panel border border-n1-error-border bg-n1-surface shadow-2xl space-y-4 animate-in zoom-in-95 duration-150 text-left">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 text-xl shrink-0">
+                <div className="w-11 h-11 rounded-2xl bg-n1-error-soft border border-n1-error-border flex items-center justify-center text-n1-error-text text-xl shrink-0">
                   🚫
                 </div>
                 <div>
-                  <h3 id="kick-dialog-title" className="text-sm font-bold text-white">
+                  <h3 id="kick-dialog-title" className="text-sm font-bold text-n1-text-primary">
                     Remove Participant?
                   </h3>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-n1-text-muted">
                     Immediate expulsion from study room
                   </p>
                 </div>
               </div>
 
               {/* Target Participant Identity */}
-              <div className="p-3 rounded-2xl border border-white/10 bg-white/[0.03] flex items-center gap-2.5">
+              <div className="p-3 rounded-2xl border border-n1-border bg-n1-surface-raised flex items-center gap-2.5">
                 <div
                   style={{ backgroundColor: targetToKick.color || '#00f0ff' }}
-                  className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-black uppercase shrink-0 ring-1 ring-white/20"
+                  className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-[#0e111b] uppercase shrink-0 ring-1 ring-n1-border"
                 >
                   {targetToKick.name.charAt(0)}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-white truncate">{targetToKick.name}</div>
-                  <div className="text-[10px] text-zinc-400 capitalize">
+                  <div className="text-xs font-bold text-n1-text-primary truncate">{targetToKick.name}</div>
+                  <div className="text-[10px] text-n1-text-muted capitalize">
                     Role: {targetToKick.role === 'admin' ? '🛡️ Co-Host' : '👤 Participant'}
                   </div>
                 </div>
               </div>
 
-              <p className="text-xs text-rose-200/90 leading-relaxed">
+              <p className="text-xs text-n1-error-text leading-relaxed">
                 Are you sure you want to kick <strong>{targetToKick.name}</strong> from this study room?
                 They will be disconnected immediately and permanently barred from re-entering.
               </p>
@@ -596,7 +600,7 @@ export function ParticipantsModal({
                 <button
                   type="button"
                   onClick={() => setTargetToKick(null)}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-medium text-zinc-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
+                  className="px-3.5 py-1.5 rounded-xl text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary bg-n1-surface-raised hover:bg-n1-surface-overlay border border-n1-border transition-colors"
                 >
                   Cancel
                 </button>
@@ -606,7 +610,7 @@ export function ParticipantsModal({
                     onKickUser(targetToKick.id);
                     setTargetToKick(null);
                   }}
-                  className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 shadow-md shadow-rose-900/40 transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-1.5 rounded-xl text-xs font-bold text-n1-accent-fg bg-n1-error hover:bg-n1-error/90 shadow-md transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Confirm Kick</span>
                 </button>
@@ -616,11 +620,11 @@ export function ParticipantsModal({
         )}
 
         {/* Footer info */}
-        <div className="px-4 py-3 border-t border-white/10 bg-white/[0.02] flex items-center justify-between text-xs text-[var(--color-text-muted)]">
+        <div className="px-4 py-3 border-t border-n1-border-subtle bg-n1-surface-raised flex items-center justify-between text-xs text-n1-text-muted">
           <div className="flex items-center gap-1.5">
             <span
               className={`w-2 h-2 rounded-full ${
-                connectionStatus === 'CONNECTED' ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                connectionStatus === 'CONNECTED' ? 'bg-n1-success animate-pulse' : 'bg-n1-warning'
               }`}
             />
             <span>Connection: {connectionStatus}</span>
@@ -629,7 +633,7 @@ export function ParticipantsModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1 rounded-xl hover:bg-white/10 text-white font-medium text-xs transition-colors cursor-pointer"
+            className="px-3 py-1 rounded-xl hover:bg-n1-surface-overlay text-n1-text-primary font-medium text-xs transition-colors cursor-pointer"
           >
             Done
           </button>

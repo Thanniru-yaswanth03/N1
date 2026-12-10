@@ -2,1007 +2,723 @@
 
 import React, { useState } from 'react';
 import {
+  Badge,
+  Breadcrumbs,
   Button,
-  Input,
-  Textarea,
-  Select,
   Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
-  CardDescription,
-  CardContent,
-  Badge,
+  Checkbox,
+  CodeBlock,
+  Countdown,
+  DropdownMenu,
+  EmptyState,
+  ErrorState,
+  FileCard,
+  Input,
+  LoadingOverlay,
   Modal,
-  ModalFooter,
+  ProgressBar,
+  RadioGroup,
+  ResponsiveTable,
+  Select,
+  Sheet,
+  Skeleton,
+  Slider,
+  Spinner,
+  StatusIndicator,
+  Switch,
   Tabs,
+  TabsContent,
   TabsList,
   TabsTrigger,
-  TabsContent,
-  ProgressBar,
-  Countdown,
-  FileCard,
-  CodeBlock,
-  EmptyState,
-  Spinner,
-  Skeleton,
-  LoadingOverlay,
-  ErrorState,
+  Textarea,
+  Tooltip,
+  WorkspacePanel,
+  type TableColumn,
 } from '../../components/ui';
-import { useTheme } from '../../components/theme-provider';
+import { BrandLogo, BrandMark } from '../../components/brand/BrandLogo';
+import {
+  EmptyVaultGraphic,
+  PillarMotif,
+  PortalSpatialAperture,
+  SignalFaultGraphic,
+} from '../../components/brand/Graphics';
+import { useTheme, type Theme } from '../../components/theme-provider';
 import { useToast } from '../../hooks/use-toast';
+import { MOTION_DURATIONS, MOTION_EASINGS, MOTION_SPRINGS } from '../../lib/motion';
 
-export default function DesignSystemShowcasePage() {
-  const { theme, resolvedTheme, setTheme } = useTheme();
+interface TokenRow {
+  token: string;
+  role: string;
+  cssVar: string;
+  sample: string;
+}
+
+const TOKEN_MATRIX: TokenRow[] = [
+  { token: 'bg-n1-bg', role: 'Canvas / App Shell Base', cssVar: '--n1-bg', sample: 'Obsidian #08090D / Paper #F6F7FB' },
+  { token: 'bg-n1-surface', role: 'Primary Elevated Surface', cssVar: '--n1-surface', sample: 'Graphite #11131B / Alabaster #FFFFFF' },
+  { token: 'bg-n1-surface-raised', role: 'Controls & Cards Surface', cssVar: '--n1-surface-raised', sample: 'Slate #171A24 / Mineral #EEF1F8' },
+  { token: 'bg-n1-surface-recessed', role: 'Code & Dropzone Wells', cssVar: '--n1-surface-recessed', sample: 'Deep #0A0C12 / Chalk #E7EAF2' },
+  { token: 'text-n1-text-primary', role: 'Primary Ink (WCAG AAA)', cssVar: '--n1-text-primary', sample: 'Crisp #F2F4FA / Charcoal #0E111B' },
+  { token: 'text-n1-text-secondary', role: 'Secondary Body Ink (AA)', cssVar: '--n1-text-secondary', sample: 'Cool #A8B0C6 / Ink #424A63' },
+  { token: 'bg-n1-accent', role: 'Core Interactive Accent', cssVar: '--n1-accent', sample: 'Electric Iris #7C5CFF / Deep #5B3DF5' },
+  { token: 'text-n1-drop', role: 'Drop Pillar Signal', cssVar: '--n1-pillar-drop', sample: 'Cobalt Iris #818CF8 / #4338CA' },
+  { token: 'text-n1-board', role: 'Board Pillar Signal', cssVar: '--n1-pillar-board', sample: 'Cyan Mineral #22D3EE / #0E7490' },
+  { token: 'text-n1-duel', role: 'Duel Pillar Signal', cssVar: '--n1-pillar-duel', sample: 'Rose Coral #FB7185 / #BE123C' },
+  { token: 'text-n1-tools', role: 'Tools Pillar Signal', cssVar: '--n1-pillar-tools', sample: 'Emerald #34D399 / #047857' },
+];
+
+const SURFACE_SWATCHES = [
+  { name: 'App Canvas', varName: '--n1-bg', label: '--n1-bg' },
+  { name: 'Surface', varName: '--n1-surface', label: '--n1-surface' },
+  { name: 'Raised', varName: '--n1-surface-raised', label: '--n1-surface-raised' },
+  { name: 'Recessed', varName: '--n1-surface-recessed', label: '--n1-surface-recessed' },
+  { name: 'Overlay', varName: '--n1-surface-overlay', label: '--n1-surface-overlay' },
+  { name: 'Border', varName: '--n1-border', label: '--n1-border' },
+];
+
+const SEMANTIC_SWATCHES = [
+  { name: 'Primary Accent', bgVar: '--n1-accent', softVar: '--n1-accent-soft', textVar: '--n1-accent-text' },
+  { name: 'Editorial Gold', bgVar: '--n1-gold', softVar: '--n1-gold-soft', textVar: '--n1-gold-text' },
+  { name: 'Success', bgVar: '--n1-success', softVar: '--n1-success-soft', textVar: '--n1-success-text' },
+  { name: 'Warning', bgVar: '--n1-warning', softVar: '--n1-warning-soft', textVar: '--n1-warning-text' },
+  { name: 'Error / Destructive', bgVar: '--n1-error', softVar: '--n1-error-soft', textVar: '--n1-error-text' },
+  { name: 'Info Signal', bgVar: '--n1-info', softVar: '--n1-info-soft', textVar: '--n1-info-text' },
+];
+
+const SAMPLE_TOKEN_CODE = `{
+  "theme": "precision-obsidian | warm-mineral-paper",
+  "fonts": {
+    "display": "Space Grotesk (Local Variable WOFF2)",
+    "sans": "Plus Jakarta Sans (Local Variable WOFF2)",
+    "mono": "JetBrains Mono (Local Variable WOFF2)"
+  },
+  "touchTargetMin": "44px",
+  "zIndexScale": { "base": 0, "sticky": 20, "header": 45, "modal": 60, "toast": 75 }
+}`;
+
+export default function DesignSystemPage() {
+  const { theme, resolvedTheme, setTheme, prefersReducedMotion } = useTheme();
   const { toast } = useToast();
 
-  // Interactive states for showcase
+  // Interactive Component Gallery State
+  const [sectionTab, setSectionTab] = useState('components');
+  const [underlineTab, setUnderlineTab] = useState('overview');
+  const [emailInput, setEmailInput] = useState('');
+  const [notesInput, setNotesInput] = useState('Ephemeral session payload ready.');
+  const [expiryOption, setExpiryOption] = useState('1h');
+  const [showErrorState, setShowErrorState] = useState(false);
+  const [autoDestroy, setAutoDestroy] = useState(true);
+  const [stripExif, setStripExif] = useState(true);
+  const [qualityTier, setQualityTier] = useState('balanced');
+  const [progressValue, setProgressValue] = useState(72);
   const [modalOpen, setModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('overview');
-  const [progressVal, setProgressVal] = useState(65);
-  const [inputVal, setInputVal] = useState('');
-  const [textareaVal, setTextareaVal] = useState(
-    'N1 ensures complete zero-knowledge privacy by running ephemeral memory drops that auto-destruct on read or timeout.'
-  );
-  const [selectedExpiry, setSelectedExpiry] = useState('1h');
-  const [btnLoading, setBtnLoading] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetSide, setSheetSide] = useState<'bottom' | 'right'>('bottom');
+  const [motionPulse, setMotionPulse] = useState(false);
 
-  const copyToClipboard = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
-    toast({
-      variant: 'success',
-      title: 'Copied to clipboard',
-      description: `${label}: ${text}`,
-    });
-  };
+  const tokenColumns: TableColumn<TokenRow>[] = [
+    {
+      key: 'token',
+      header: 'Tailwind / Token',
+      render: row => <code className="font-mono text-xs text-n1-accent-text">{row.token}</code>,
+    },
+    {
+      key: 'cssVar',
+      header: 'CSS Custom Property',
+      render: row => (
+        <span className="inline-flex items-center gap-2 font-mono text-xs">
+          <span
+            className="w-3.5 h-3.5 rounded-sm border border-n1-border shrink-0"
+            style={{ backgroundColor: `var(${row.cssVar})` }}
+          />
+          <span>{row.cssVar}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'role',
+      header: 'Semantic Purpose',
+      render: row => <span className="text-n1-text-secondary">{row.role}</span>,
+    },
+    {
+      key: 'sample',
+      header: 'Calibrated Pairing (Dark / Light)',
+      render: row => <span className="font-mono text-[11px] text-n1-text-muted">{row.sample}</span>,
+    },
+  ];
 
-  const handleSimulateAction = () => {
-    setBtnLoading(true);
-    setTimeout(() => {
-      setBtnLoading(false);
-      toast({
-        variant: 'success',
-        title: 'Action completed',
-        description: 'The simulated asynchronous task finished successfully.',
-      });
-    }, 1500);
-  };
-
-  const colorTokens = [
-    { name: 'Dark Background', hex: '#09090F', bgClass: 'bg-[#09090F]', border: true },
-    { name: 'Card Surface', hex: '#111118', bgClass: 'bg-[#111118]', border: true },
-    { name: 'Raised Surface', hex: '#1A1A26', bgClass: 'bg-[#1A1A26]', border: true },
-    { name: 'Overlay Surface', hex: '#20202E', bgClass: 'bg-[#20202E]', border: true },
-    { name: 'Border Default', hex: '#2A2A3C', bgClass: 'bg-[#2A2A3C]' },
-    { name: 'Border Subtle', hex: '#1E1E2C', bgClass: 'bg-[#1E1E2C]' },
-    { name: 'Primary Purple', hex: '#7C3AED', bgClass: 'bg-[#7C3AED]' },
-    { name: 'Primary Light', hex: '#9D5FF5', bgClass: 'bg-[#9D5FF5]' },
-    { name: 'Gold Accent', hex: '#F5C518', bgClass: 'bg-[#F5C518]' },
-    { name: 'Primary Text', hex: '#F0F0F8', bgClass: 'bg-[#F0F0F8]', textDark: true },
-    { name: 'Secondary Text', hex: '#8A8AA8', bgClass: 'bg-[#8A8AA8]', textDark: true },
-    { name: 'Muted Text', hex: '#52526A', bgClass: 'bg-[#52526A]' },
+  const themeOptions: Array<{ value: Theme; label: string }> = [
+    { value: 'dark', label: 'Dark · Obsidian' },
+    { value: 'light', label: 'Light · Mineral Paper' },
+    { value: 'system', label: 'System Auto' },
   ];
 
   return (
-    <div className="max-w-[1080px] mx-auto px-4 sm:px-6 py-8 space-y-16">
-      {/* Page Header */}
-      <section className="relative flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-n1-border-subtle">
-        <div>
-          <div className="flex items-center gap-2 mb-3">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10 overflow-x-hidden">
+      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Design System', active: true }]} />
+
+      {/* ── Architectural Hero & Live Theme Control ── */}
+      <header className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center border-b border-n1-border pb-8">
+        <div className="lg:col-span-7 space-y-4 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge variant="primary" dot pulse>
-              Phase 2 Active
+              N1 2.0 Visual Architecture
             </Badge>
-            <Badge variant="gold">Design System</Badge>
-            <Badge variant="muted">v1.0.0</Badge>
+            <Badge variant="outline">WCAG AA Contrast</Badge>
+            <Badge variant="tools">Zero External Fonts</Badge>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-n1-text-primary">
-            N1 Design System & Component Library
+
+          <h1 className="type-display font-bold text-n1-text-primary">
+            Calibrated tokens, local typography, and shared UI primitives.
           </h1>
-          <p className="mt-2 text-sm text-n1-text-secondary max-w-2xl">
-            A production-grade, accessible, dark-first design foundation crafted for N1. Built with
-            Next.js, React 19, TypeScript, and Tailwind CSS.
+
+          <p className="type-body text-n1-text-secondary max-w-2xl">
+            Every surface, control, canvas grid, and interactive component in N1 reads from this single semantic token contract. Dark and Light themes are crafted separately rather than color-inverted.
           </p>
-        </div>
 
-        {/* Live Theme Controller */}
-        <div className="flex flex-col gap-2 shrink-0">
-          <span className="text-xs font-semibold text-n1-text-muted uppercase tracking-wider">
-            Theme (Active: {theme} / {resolvedTheme})
-          </span>
-          <div className="inline-flex p-1 bg-n1-surface-raised border border-n1-border rounded-xl">
-            {(['dark', 'light', 'system'] as const).map(t => (
-              <button
-                key={t}
-                onClick={() => setTheme(t)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${
-                  theme === t
-                    ? 'bg-n1-purple text-white shadow-sm'
-                    : 'text-n1-text-secondary hover:text-n1-text-primary'
-                }`}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 1. Color Palette Tokens */}
-      <section className="space-y-6">
-        <div>
-          <h2 className="text-xl font-bold text-n1-text-primary flex items-center gap-2">
-            <span>1. Master Color Tokens</span>
-            <Badge variant="outline" size="sm">
-              Click token to copy
-            </Badge>
-          </h2>
-          <p className="text-xs text-n1-text-secondary mt-1">
-            Exact hex values implemented from the N1 design specification.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5">
-          {colorTokens.map(token => (
-            <button
-              key={token.hex}
-              onClick={() => copyToClipboard(token.hex, token.name)}
-              className="group p-3 rounded-xl bg-n1-surface-raised border border-n1-border hover:border-n1-purple/50 transition-all text-left flex flex-col gap-2.5 focus-ring"
-            >
-              <div
-                className={`w-full h-12 rounded-lg ${token.bgClass} ${
-                  token.border ? 'border border-white/10' : ''
-                } shadow-inner transition-transform group-hover:scale-[1.02]`}
-              />
-              <div>
-                <p className="text-xs font-semibold text-n1-text-primary truncate">{token.name}</p>
-                <p className="text-[11px] font-mono text-n1-text-muted mt-0.5">{token.hex}</p>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* 2. Typography Hierarchy */}
-      <section className="space-y-6">
-        <div>
-          <h2 className="text-xl font-bold text-n1-text-primary">2. Typography Hierarchy</h2>
-          <p className="text-xs text-n1-text-secondary mt-1">
-            Clean typography scale with Inter and Satoshi brand fonts.
-          </p>
-        </div>
-
-        <Card variant="raised" className="divide-y divide-n1-border-subtle">
-          <div className="p-5 flex flex-col md:flex-row md:items-baseline justify-between gap-2">
-            <span className="text-xs font-mono text-n1-text-muted w-32 shrink-0">Display</span>
-            <span className="text-4xl font-extrabold tracking-tight text-n1-text-primary font-brand">
-              Anonymous Temporary Sharing
-            </span>
-          </div>
-          <div className="p-5 flex flex-col md:flex-row md:items-baseline justify-between gap-2">
-            <span className="text-xs font-mono text-n1-text-muted w-32 shrink-0">Heading 1</span>
-            <span className="text-2xl sm:text-3xl font-bold tracking-tight text-n1-text-primary">
-              Drop Files and Text Instantly
-            </span>
-          </div>
-          <div className="p-5 flex flex-col md:flex-row md:items-baseline justify-between gap-2">
-            <span className="text-xs font-mono text-n1-text-muted w-32 shrink-0">Heading 2</span>
-            <span className="text-xl font-bold text-n1-text-primary">
-              Zero Accounts. Maximum Privacy.
-            </span>
-          </div>
-          <div className="p-5 flex flex-col md:flex-row md:items-baseline justify-between gap-2">
-            <span className="text-xs font-mono text-n1-text-muted w-32 shrink-0">Heading 3</span>
-            <span className="text-base font-semibold text-n1-text-primary">
-              Self-Destructing Storage Architecture
-            </span>
-          </div>
-          <div className="p-5 flex flex-col md:flex-row md:items-baseline justify-between gap-2">
-            <span className="text-xs font-mono text-n1-text-muted w-32 shrink-0">Body Regular</span>
-            <span className="text-sm text-n1-text-secondary leading-relaxed">
-              Files and snippets uploaded to N1 automatically expire after your chosen duration or
-              immediately after first retrieval.
-            </span>
-          </div>
-          <div className="p-5 flex flex-col md:flex-row md:items-baseline justify-between gap-2">
-            <span className="text-xs font-mono text-n1-text-muted w-32 shrink-0">Code / Mono</span>
-            <span className="text-xs font-mono text-n1-purple-light">
-              curl -X POST https://n1.local/api/drop -F file=@payload.zip
-            </span>
-          </div>
-        </Card>
-      </section>
-
-      {/* 3. Glassmorphism & Ambient Glow Surfaces */}
-      <section className="space-y-6">
-        <div>
-          <h2 className="text-xl font-bold text-n1-text-primary">
-            3. Glassmorphism & Background Glows
-          </h2>
-          <p className="text-xs text-n1-text-secondary mt-1">
-            Backdrop blur layers combined with subtle ambient radial glow fields.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="glass p-6 rounded-2xl flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-n1-text-primary">Standard Glass</span>
-              <Badge variant="muted" size="sm">
-                .glass
-              </Badge>
-            </div>
-            <p className="text-xs text-n1-text-secondary">
-              Blur 16px with subtle border. Ideal for floating bars and overlay chips.
-            </p>
-          </div>
-
-          <div className="glass-raised glow-purple p-6 rounded-2xl flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-n1-text-primary">
-                Raised + Purple Glow
-              </span>
-              <Badge variant="primary" size="sm">
-                .glow-purple
-              </Badge>
-            </div>
-            <p className="text-xs text-n1-text-secondary">
-              Blur 20px with active purple ambient bloom for hero callouts.
-            </p>
-          </div>
-
-          <div className="glass-overlay glow-gold p-6 rounded-2xl flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-n1-text-primary">
-                Overlay + Gold Glow
-              </span>
-              <Badge variant="gold" size="sm">
-                .glow-gold
-              </Badge>
-            </div>
-            <p className="text-xs text-n1-text-secondary">
-              High contrast overlay blur 24px with warm gold accent glow.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Buttons */}
-      <section className="space-y-6">
-        <div>
-          <h2 className="text-xl font-bold text-n1-text-primary">4. Buttons</h2>
-          <p className="text-xs text-n1-text-secondary mt-1">
-            Variants, sizes, loading states, and icon configurations.
-          </p>
-        </div>
-
-        <Card variant="raised" className="p-6 space-y-6">
-          {/* Variants row */}
-          <div>
-            <h4 className="text-xs font-semibold text-n1-text-muted uppercase tracking-wider mb-3">
-              Variants
-            </h4>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button variant="primary">Primary</Button>
-              <Button variant="secondary">Secondary</Button>
-              <Button variant="subtle">Subtle</Button>
-              <Button variant="ghost">Ghost</Button>
-              <Button variant="gold">Gold Action</Button>
-              <Button variant="danger">Danger</Button>
-            </div>
-          </div>
-
-          {/* Sizes row */}
-          <div>
-            <h4 className="text-xs font-semibold text-n1-text-muted uppercase tracking-wider mb-3">
-              Sizes
-            </h4>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button size="sm">Small (sm)</Button>
-              <Button size="md">Medium (md)</Button>
-              <Button size="lg">Large (lg)</Button>
-            </div>
-          </div>
-
-          {/* Interactive States */}
-          <div>
-            <h4 className="text-xs font-semibold text-n1-text-muted uppercase tracking-wider mb-3">
-              States & Icons
-            </h4>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button
-                variant="primary"
-                isLoading={btnLoading}
-                onClick={handleSimulateAction}
-                leftIcon={
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M13 10V3L4 14h7v7l9-11h-7z"
-                    />
-                  </svg>
-                }
-              >
-                {btnLoading ? 'Processing...' : 'Click to Test Loading'}
-              </Button>
-              <Button disabled variant="primary">
-                Disabled State
-              </Button>
-              <Button
-                variant="secondary"
-                rightIcon={
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M14 5l7 7m0 0l-7 7m7-7H3"
-                    />
-                  </svg>
-                }
-              >
-                Next Step
-              </Button>
-            </div>
-          </div>
-        </Card>
-      </section>
-
-      {/* 5. Form Controls */}
-      <section className="space-y-6">
-        <div>
-          <h2 className="text-xl font-bold text-n1-text-primary">5. Form Controls</h2>
-          <p className="text-xs text-n1-text-secondary mt-1">
-            Input, Textarea, and Select with focus states, hints, validation, and character counts.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card variant="raised" className="p-6 space-y-4">
-            <h3 className="text-sm font-bold text-n1-text-primary">Input Fields</h3>
-
-            <Input
-              label="Recipient or Short Code"
-              placeholder="e.g. 7X9-K2M"
-              hint="Codes are 6 characters case-insensitive."
-              value={inputVal}
-              onChange={e => setInputVal(e.target.value)}
-              leftIcon={
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"
-                  />
-                </svg>
+          {/* Live Theme Mode Switcher */}
+          <div className="pt-2 flex flex-wrap items-center gap-2">
+            <span className="type-meta text-n1-text-muted mr-1">Active Theme Mode:</span>
+            {themeOptions.map(opt => {
+              const active = theme === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setTheme(opt.value)}
+                  className={`min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-n1-accent text-n1-accent-fg border-n1-accent shadow-n1-sm'
+                      : 'bg-n1-surface-raised border-n1-border text-n1-text-secondary hover:text-n1-text-primary'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+            <StatusIndicator
+              status={prefersReducedMotion ? 'warning' : 'online'}
+              label={
+                prefersReducedMotion
+                  ? `resolved: ${resolvedTheme} · reduced-motion`
+                  : `resolved: ${resolvedTheme}`
               }
+              compact
             />
-
-            <Input
-              label="Field with Validation Error"
-              defaultValue="invalid-drop-code!!!"
-              error="Code format is invalid. Expected 6 alphanumeric characters."
-            />
-
-            <Select
-              label="Auto-destruction TTL"
-              value={selectedExpiry}
-              onChange={e => setSelectedExpiry(e.target.value)}
-              hint="Item is deleted permanently when time expires."
-              options={[
-                { value: '10m', label: '10 Minutes' },
-                { value: '1h', label: '1 Hour (Recommended)' },
-                { value: '24h', label: '24 Hours' },
-                { value: 'burn', label: 'Burn after 1 read' },
-              ]}
-            />
-          </Card>
-
-          <Card variant="raised" className="p-6 space-y-4">
-            <h3 className="text-sm font-bold text-n1-text-primary">Textarea with Counter</h3>
-
-            <Textarea
-              label="Drop Message / Note"
-              placeholder="Paste sensitive text, notes, or secrets..."
-              showCharCount
-              maxLength={200}
-              value={textareaVal}
-              onChange={e => setTextareaVal(e.target.value)}
-              hint="Text is held only in memory and never logged."
-              rows={4}
-            />
-
-            <Textarea
-              label="Disabled Textarea"
-              disabled
-              defaultValue="This content is read-only and cannot be modified."
-              rows={2}
-            />
-          </Card>
-        </div>
-      </section>
-
-      {/* 6. Cards & Badges */}
-      <section className="space-y-6">
-        <div>
-          <h2 className="text-xl font-bold text-n1-text-primary">6. Cards & Badges</h2>
-          <p className="text-xs text-n1-text-secondary mt-1">
-            Structured cards across all surface levels with status badges.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card variant="default">
-            <CardHeader>
-              <Badge variant="muted" size="sm" className="w-fit mb-1">
-                Default Surface
-              </Badge>
-              <CardTitle>Base Card (#111118)</CardTitle>
-              <CardDescription>Default surface for content groupings.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-n1-text-secondary">Standard card border #1E1E2C.</p>
-            </CardContent>
-          </Card>
-
-          <Card variant="raised" interactive>
-            <CardHeader>
-              <Badge variant="primary" dot size="sm" className="w-fit mb-1">
-                Interactive Raised
-              </Badge>
-              <CardTitle>Raised Card (#1A1A26)</CardTitle>
-              <CardDescription>Hover over this card to see elevation.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-n1-text-secondary">Used for clickable Drop cards.</p>
-            </CardContent>
-          </Card>
-
-          <Card variant="overlay">
-            <CardHeader>
-              <Badge variant="gold" size="sm" className="w-fit mb-1">
-                Overlay Surface
-              </Badge>
-              <CardTitle>Overlay Card (#20202E)</CardTitle>
-              <CardDescription>Highest elevation container surface.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-n1-text-secondary">Used for modals and popovers.</p>
-            </CardContent>
-          </Card>
-
-          <Card variant="glass" glow>
-            <CardHeader>
-              <Badge variant="success" dot pulse size="sm" className="w-fit mb-1">
-                Glassmorphic
-              </Badge>
-              <CardTitle>Glass + Purple Glow</CardTitle>
-              <CardDescription>Frosted glass effect with ambient halo.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-n1-text-secondary">For hero highlights.</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Badges showcase */}
-        <Card variant="raised" className="p-6">
-          <h4 className="text-xs font-semibold text-n1-text-muted uppercase tracking-wider mb-3">
-            Badge Palette & Indicators
-          </h4>
-          <div className="flex flex-wrap items-center gap-3">
-            <Badge variant="primary">Primary Purple</Badge>
-            <Badge variant="primary" dot pulse>
-              Live Pulse
-            </Badge>
-            <Badge variant="gold">Gold Accent</Badge>
-            <Badge variant="gold" dot>
-              Active
-            </Badge>
-            <Badge variant="success">Success</Badge>
-            <Badge variant="success" dot>
-              Online
-            </Badge>
-            <Badge variant="warning">Warning</Badge>
-            <Badge variant="error">Error</Badge>
-            <Badge variant="muted">Muted Badge</Badge>
-            <Badge variant="outline">Outline</Badge>
           </div>
-        </Card>
-      </section>
-
-      {/* 7. Segmented Tabs */}
-      <section className="space-y-6">
-        <div>
-          <h2 className="text-xl font-bold text-n1-text-primary">7. Segmented Pill Tabs</h2>
-          <p className="text-xs text-n1-text-secondary mt-1">
-            Keyboard accessible segmented controls for mode switching.
-          </p>
         </div>
 
-        <Card variant="raised" className="p-6">
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList>
-              <TabsTrigger
-                value="overview"
-                icon={
-                  <svg
-                    className="w-3.5 h-3.5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                }
-              >
-                Overview
-              </TabsTrigger>
-              <TabsTrigger
-                value="security"
-                icon={
-                  <svg
-                    className="w-3.5 h-3.5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-                    />
-                  </svg>
-                }
-              >
-                Security Specs
-              </TabsTrigger>
-              <TabsTrigger
-                value="audit"
-                icon={
-                  <svg
-                    className="w-3.5 h-3.5"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-                    />
-                  </svg>
-                }
-              >
-                Audit Log
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="overview">
-              <div className="p-4 rounded-xl bg-n1-surface border border-n1-border-subtle text-xs text-n1-text-secondary leading-relaxed">
-                N1 Drop enables effortless anonymous communication between two devices. No phone
-                numbers, no email addresses, and zero tracking cookies.
-              </div>
-            </TabsContent>
-
-            <TabsContent value="security">
-              <div className="p-4 rounded-xl bg-n1-surface border border-n1-border-subtle text-xs text-n1-text-secondary leading-relaxed space-y-2">
-                <p className="font-semibold text-n1-text-primary">Zero-Trust Specifications:</p>
-                <ul className="list-disc list-inside space-y-1">
-                  <li>Client-side end-to-end passphrase encryption support.</li>
-                  <li>In-memory TTL counters with automated garbage collection.</li>
-                  <li>One-time access tokens burned upon verification.</li>
-                </ul>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="audit">
-              <div className="p-4 rounded-xl bg-n1-surface border border-n1-border-subtle text-xs text-n1-text-secondary leading-relaxed font-mono">
-                [2026-09-29 11:00:00] Design system initialized.
-                <br />
-                [2026-09-29 11:00:01] 17 UI components loaded with zero errors.
-              </div>
-            </TabsContent>
-          </Tabs>
-        </Card>
-      </section>
-
-      {/* 8. Progress Bars & Live Countdown */}
-      <section className="space-y-6">
-        <div>
-          <h2 className="text-xl font-bold text-n1-text-primary">
-            8. Progress Bars & Live Countdowns
-          </h2>
-          <p className="text-xs text-n1-text-secondary mt-1">
-            Dynamic upload indicators and self-destruct countdown timers.
-          </p>
+        <div className="lg:col-span-5">
+          <PortalSpatialAperture className="max-w-[360px]" />
         </div>
+      </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card variant="raised" className="p-6 space-y-5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-n1-text-primary">Progress Bar Variants</h3>
-              <div className="flex items-center gap-1.5">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setProgressVal(Math.max(0, progressVal - 15))}
-                >
-                  -15%
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setProgressVal(Math.min(100, progressVal + 15))}
-                >
-                  +15%
+      {/* ── Quick Navigation Tabs ── */}
+      <Tabs value={sectionTab} onValueChange={setSectionTab} variant="segmented">
+        <TabsList aria-label="Design System Sections" className="w-full sm:w-auto">
+          <TabsTrigger value="components">Interactive Gallery</TabsTrigger>
+          <TabsTrigger value="brand">Brand &amp; Vector System</TabsTrigger>
+          <TabsTrigger value="tokens">Semantic Tokens &amp; Typography</TabsTrigger>
+          <TabsTrigger value="motion">Motion &amp; Feedback</TabsTrigger>
+        </TabsList>
+
+        {/* ── TAB 1: Interactive Component Gallery ── */}
+        <TabsContent value="components" className="space-y-8 pt-6">
+          {/* Buttons & Badges */}
+          <WorkspacePanel
+            title="Actions, Badges & Inline Triggers"
+            subtitle="Every primary control honors a minimum >= 40–44px interactive target on touch screens."
+            actions={
+              <DropdownMenu
+                ariaLabel="Sample Workspace Actions"
+                triggerLabel="Actions ▾"
+                items={[
+                  {
+                    id: 'toast-info',
+                    label: 'Fire Info Toast',
+                    onSelect: () => toast({ title: 'Synced Local Token', description: 'Dark/Light variables applied.', variant: 'info' }),
+                  },
+                  {
+                    id: 'toast-success',
+                    label: 'Fire Success Toast',
+                    onSelect: () => toast({ title: 'Action Complete', description: 'Processed locally.', variant: 'success' }),
+                  },
+                  {
+                    id: 'open-modal',
+                    label: 'Open Focus-Trapped Modal',
+                    onSelect: () => setModalOpen(true),
+                  },
+                ]}
+              />
+            }
+          >
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button variant="primary">Primary Action</Button>
+                <Button variant="secondary">Secondary</Button>
+                <Button variant="subtle">Subtle Accent</Button>
+                <Button variant="outline">Outline</Button>
+                <Button variant="ghost">Ghost</Button>
+                <Button variant="gold">Host Gold</Button>
+                <Button variant="danger">Destructive</Button>
+                <Button variant="primary" isLoading>
+                  Processing
                 </Button>
               </div>
-            </div>
 
-            <ProgressBar
-              value={progressVal}
-              label="Primary Gradient (Purple)"
-              showLabel
-              variant="primary"
-            />
-            <ProgressBar value={85} label="Gold Variant" showLabel variant="gold" />
-            <ProgressBar value={100} label="Success Completed" showLabel variant="success" />
-            <ProgressBar indeterminate label="Indeterminate Uploading State" showLabel />
-          </Card>
-
-          <Card variant="raised" className="p-6 space-y-5">
-            <h3 className="text-sm font-bold text-n1-text-primary">Live Countdown Timers</h3>
-
-            <div>
-              <p className="text-xs text-n1-text-muted mb-2 font-medium">Full Timer Display:</p>
-              <Countdown initialSeconds={3665} variant="timer" />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              <div>
-                <p className="text-xs text-n1-text-muted mb-1 font-medium">Standard Badge:</p>
-                <Countdown initialSeconds={1820} variant="badge" />
-              </div>
-
-              <div>
-                <p className="text-xs text-n1-text-muted mb-1 font-medium">
-                  Urgent Alert (&lt;5m):
-                </p>
-                <Countdown initialSeconds={180} variant="badge" />
-              </div>
-
-              <div>
-                <p className="text-xs text-n1-text-muted mb-1 font-medium">Compact Text:</p>
-                <Countdown initialSeconds={720} variant="compact" />
+              <div className="pt-4 border-t border-n1-border-subtle flex flex-wrap items-center gap-2">
+                <Badge variant="primary" dot pulse>
+                  Core Accent
+                </Badge>
+                <Badge variant="drop">N1 Drop</Badge>
+                <Badge variant="board">Study Board</Badge>
+                <Badge variant="duel">Quably Duel</Badge>
+                <Badge variant="tools">Tools Studio</Badge>
+                <Badge variant="gold">👑 Host Authority</Badge>
+                <Badge variant="success">Verified</Badge>
+                <Badge variant="warning">Expiring</Badge>
+                <Badge variant="error">Alert</Badge>
+                <Badge variant="info">Syncing</Badge>
+                <Badge variant="muted">Anonymous</Badge>
               </div>
             </div>
-          </Card>
-        </div>
-      </section>
+          </WorkspacePanel>
 
-      {/* 9. File Cards */}
-      <section className="space-y-6">
-        <div>
-          <h2 className="text-xl font-bold text-n1-text-primary">9. File Cards</h2>
-          <p className="text-xs text-n1-text-secondary mt-1">
-            Display for attached files with extension detection and actions.
-          </p>
-        </div>
+          {/* Form & Control Primitives */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <WorkspacePanel
+              title="Form Controls & Validation States"
+              subtitle="Accessible labels, hints, native color-scheme support, and live validation."
+            >
+              <div className="space-y-4">
+                <Input
+                  label="Access Alias or Passphrase Hint"
+                  placeholder="Enter anonymous callsign..."
+                  value={emailInput}
+                  onChange={e => setEmailInput(e.target.value)}
+                  error={showErrorState ? 'Passphrase cannot match reserved admin keywords.' : undefined}
+                  hint={showErrorState ? undefined : 'Processed locally inside browser memory.'}
+                />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FileCard
-            name="n1-architecture-whitepaper.pdf"
-            sizeBytes={2457600}
-            onDownload={() =>
-              toast({
-                variant: 'info',
-                title: 'Downloading file',
-                description: 'n1-architecture-whitepaper.pdf',
-              })
-            }
-            onDelete={() =>
-              toast({
-                variant: 'warning',
-                title: 'File removed',
-                description: 'File was deleted from memory.',
-              })
-            }
-          />
+                <Select
+                  label="Ephemeral TTL Preset"
+                  value={expiryOption}
+                  onChange={e => setExpiryOption(e.target.value)}
+                  options={[
+                    { value: '15m', label: '15 Minutes (Burn Quick)' },
+                    { value: '1h', label: '1 Hour (Recommended)' },
+                    { value: '24h', label: '24 Hours' },
+                    { value: '7d', label: '7 Days Max' },
+                  ]}
+                />
 
-          <FileCard
-            name="dashboard-hero-mockup.png"
-            sizeBytes={1048576}
-            onDownload={() =>
-              toast({
-                variant: 'info',
-                title: 'Downloading file',
-                description: 'dashboard-hero-mockup.png',
-              })
-            }
-            onDelete={() =>
-              toast({
-                variant: 'warning',
-                title: 'File removed',
-                description: 'File was deleted from memory.',
-              })
-            }
-          />
+                <Textarea
+                  label="Encrypted Payload Preview"
+                  value={notesInput}
+                  onChange={e => setNotesInput(e.target.value)}
+                  rows={3}
+                  maxLength={240}
+                  showCharCount
+                />
 
-          <FileCard
-            name="system-backup-v2.zip"
-            sizeBytes={15728640}
-            status="uploading"
-            progress={72}
-          />
+                <Checkbox
+                  label="Strip sensitive EXIF & GPS telemetry"
+                  description="Applies before generating output blobs inside Image Converter."
+                  checked={stripExif}
+                  onChange={e => setStripExif(e.target.checked)}
+                />
+              </div>
+            </WorkspacePanel>
 
-          <FileCard
-            name="design-tokens.ts"
-            sizeBytes={8192}
-            onDownload={() =>
-              toast({ variant: 'info', title: 'Downloading file', description: 'design-tokens.ts' })
-            }
-            onDelete={() =>
-              toast({
-                variant: 'warning',
-                title: 'File removed',
-                description: 'File was deleted from memory.',
-              })
-            }
-          />
-        </div>
-      </section>
+            <WorkspacePanel
+              title="Sliders, Switches, Overlays & Diagnostics"
+              subtitle="Touch-friendly toggles, radio quality tiers, keyboard-trapped modals, and sheets."
+            >
+              <div className="space-y-5">
+                <Switch
+                  label="Simulate Error Validation State"
+                  description="Toggles inline aria-invalid feedback across Inputs."
+                  checked={showErrorState}
+                  onCheckedChange={setShowErrorState}
+                />
 
-      {/* 10. Code Block */}
-      <section className="space-y-6">
-        <div>
-          <h2 className="text-xl font-bold text-n1-text-primary">
-            10. Code Block with Copy Feedback
-          </h2>
-          <p className="text-xs text-n1-text-secondary mt-1">
-            Syntax container with terminal decorations, line numbering, and copy toast.
-          </p>
-        </div>
+                <Switch
+                  label="Burn After First Download"
+                  description="Immediately unlinks object blobs after recipient reads."
+                  checked={autoDestroy}
+                  onCheckedChange={setAutoDestroy}
+                />
 
-        <CodeBlock
-          filename="DropService.ts"
-          language="typescript"
-          showLineNumbers
-          code={`import { DropMetadata } from '@n1/shared';
+                <Slider
+                  label="Encoder Quality / Progress Preview"
+                  value={progressValue}
+                  onValueChange={setProgressValue}
+                  min={10}
+                  max={100}
+                  unit="%"
+                />
 
-export async function createDropPayload(data: FormData): Promise<DropMetadata> {
-  const shortCode = generateShortCode(); // 6 chars
-  const ttlSeconds = 3600; // 1 hour self-destruct
+                <ProgressBar value={progressValue} showLabel label="Worker Batch Throughput" variant="primary" />
 
-  return {
-    code: shortCode,
-    expiresAt: new Date(Date.now() + ttlSeconds * 1000).toISOString(),
-    hasFiles: true,
-    burnOnRead: true,
-  };
-}`}
-        />
-      </section>
+                <RadioGroup
+                  label="Adaptive Visual Quality Tier"
+                  value={qualityTier}
+                  onValueChange={setQualityTier}
+                  options={[
+                    { value: 'ultra', label: 'Ultra', description: 'Full interactive lighting & shaders on desktop GPUs' },
+                    { value: 'balanced', label: 'Balanced (Default)', description: 'Responsive hardware-conscious visual cadence' },
+                    { value: 'low', label: 'Low / Power Saver', description: 'Minimal GPU load for Web Worker priority' },
+                  ]}
+                />
 
-      {/* 11. Modal Dialog & 12. Toasts */}
-      <section className="space-y-6">
-        <div>
-          <h2 className="text-xl font-bold text-n1-text-primary">
-            11. Modal Dialog & 12. Interactive Toasts
-          </h2>
-          <p className="text-xs text-n1-text-secondary mt-1">
-            Accessible modal with keyboard focus handling, backdrop blur, and notification stack.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card variant="raised" className="p-6 flex flex-col justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-n1-text-primary">Modal Component</h3>
-              <p className="text-xs text-n1-text-secondary mt-1">
-                Portaled to document.body, locks scroll, closes on Escape or backdrop click.
-              </p>
-            </div>
-            <div className="mt-6">
-              <Button variant="primary" onClick={() => setModalOpen(true)}>
-                Open Demo Modal Dialog
-              </Button>
-            </div>
-          </Card>
-
-          <Card variant="raised" className="p-6">
-            <h3 className="text-sm font-bold text-n1-text-primary mb-1">Trigger Live Toasts</h3>
-            <p className="text-xs text-n1-text-secondary mb-4">
-              Dispatches auto-dismissing notifications into the global viewport queue.
-            </p>
-            <div className="flex flex-wrap gap-2.5">
-              <Button
-                size="sm"
-                variant="subtle"
-                onClick={() =>
-                  toast({
-                    variant: 'info',
-                    title: 'System Notification',
-                    description: 'Your connection to N1 is encrypted and zero-knowledge.',
-                  })
-                }
-              >
-                Info Toast
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() =>
-                  toast({
-                    variant: 'success',
-                    title: 'Drop Created Successfully',
-                    description: 'Short code 8M4-P9X is ready to share.',
-                  })
-                }
-              >
-                Success Toast
-              </Button>
-              <Button
-                size="sm"
-                variant="gold"
-                onClick={() =>
-                  toast({
-                    variant: 'warning',
-                    title: 'Approaching Expiration',
-                    description: 'This Drop will self-destruct in 4 minutes.',
-                  })
-                }
-              >
-                Warning Toast
-              </Button>
-              <Button
-                size="sm"
-                variant="danger"
-                onClick={() =>
-                  toast({
-                    variant: 'error',
-                    title: 'Drop Expired or Burned',
-                    description: 'The requested short code no longer exists.',
-                  })
-                }
-              >
-                Error Toast
-              </Button>
-            </div>
-          </Card>
-        </div>
-      </section>
-
-      {/* 13. System States: Empty, Loading, Error */}
-      <section className="space-y-6">
-        <div>
-          <h2 className="text-xl font-bold text-n1-text-primary">13. System States</h2>
-          <p className="text-xs text-n1-text-secondary mt-1">
-            Empty, loading, and error fallback components.
-          </p>
-        </div>
-
-        <div className="space-y-6">
-          {/* Empty State */}
-          <EmptyState
-            title="No Active Drops Yet"
-            description="Create your first temporary drop to share encrypted text and files anonymously."
-            actionLabel="Create New Drop"
-            onAction={() =>
-              toast({
-                variant: 'info',
-                title: 'Action Triggered',
-                description: 'Navigating to Drop creator...',
-              })
-            }
-          />
-
-          {/* Loading Skeletons & Spinners */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <Card variant="raised" className="p-6 space-y-4">
-              <h3 className="text-sm font-bold text-n1-text-primary">Skeleton Shimmer Loaders</h3>
-              <div className="space-y-2.5">
-                <Skeleton height={20} className="w-3/4" />
-                <Skeleton height={14} className="w-full" />
-                <Skeleton height={14} className="w-5/6" />
-                <div className="flex items-center gap-3 pt-2">
-                  <Skeleton circle width={36} height={36} />
-                  <div className="space-y-1 flex-1">
-                    <Skeleton height={12} className="w-1/2" />
-                    <Skeleton height={10} className="w-1/3" />
-                  </div>
+                <div className="flex flex-wrap items-center gap-2 pt-2">
+                  <Tooltip content="Press Esc or Tab inside modal to test focus trapping">
+                    <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+                      Open Modal Dialog
+                    </Button>
+                  </Tooltip>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setSheetSide('bottom');
+                      setSheetOpen(true);
+                    }}
+                  >
+                    Open Bottom Sheet
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSheetSide('right');
+                      setSheetOpen(true);
+                    }}
+                  >
+                    Open Right Drawer
+                  </Button>
                 </div>
               </div>
-            </Card>
-
-            <Card variant="raised" className="p-6 space-y-4">
-              <h3 className="text-sm font-bold text-n1-text-primary">Spinners & Overlay</h3>
-              <div className="flex items-center justify-around py-4">
-                <Spinner size="sm" color="purple" />
-                <Spinner size="md" color="purple" />
-                <Spinner size="lg" color="gold" />
-                <Spinner size="xl" color="white" />
-              </div>
-              <LoadingOverlay message="Synchronizing encrypted channels..." size="md" />
-            </Card>
+            </WorkspacePanel>
           </div>
 
-          {/* Error State */}
-          <ErrorState
-            title="Drop Decryption Failed"
-            message="The secret passphrase provided does not match the HMAC authentication tag for this drop."
-            details={`Error: HMAC_VERIFICATION_FAILED
-Payload: 0x8a92f03...
-Timestamp: 2026-09-29T11:00:00Z`}
-            onRetry={() =>
-              toast({
-                variant: 'info',
-                title: 'Retrying verification',
-                description: 'Attempting to re-derive key...',
-              })
-            }
-            actionLabel="Return to Home"
-            onAction={() =>
-              toast({
-                variant: 'info',
-                title: 'Returning home',
-                description: 'Back to main portal.',
-              })
-            }
-          />
-        </div>
-      </section>
+          {/* Underline Tabs, Countdown & FileCard */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card variant="raised">
+              <CardHeader>
+                <CardTitle>Underline Tabs &amp; Telemetry Cards</CardTitle>
+                <CardDescription>Keyboard Left/Right arrows navigate tabs with instant focus parity.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Tabs value={underlineTab} onValueChange={setUnderlineTab} variant="underline">
+                  <TabsList aria-label="Telemetry Views">
+                    <TabsTrigger value="overview">Live File Card</TabsTrigger>
+                    <TabsTrigger value="code">Token CodeBlock</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="overview" className="pt-4 space-y-4">
+                    <FileCard
+                      name="IMG_4082_HDR.HEIC"
+                      sizeBytes={4821900}
+                      mimeType="image/heic"
+                      status="ready"
+                      onDownload={() =>
+                        toast({ title: 'Local Export Ready', description: 'Simulated download trigger.', variant: 'success' })
+                      }
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-n1-surface-recessed border border-n1-border-subtle">
+                      <span className="text-xs font-medium text-n1-text-secondary">Auto-Destruct Window</span>
+                      <Countdown initialSeconds={3600} variant="badge" size="sm" />
+                    </div>
+                  </TabsContent>
+                  <TabsContent value="code" className="pt-4">
+                    <CodeBlock code={SAMPLE_TOKEN_CODE} language="json" filename="tokens.n1.json" showLineNumbers />
+                  </TabsContent>
+                </Tabs>
+              </CardContent>
+              <CardFooter>
+                <StatusIndicator status="online" label="Client Workers Idle" compact />
+                <StatusIndicator status="secure" label="Zero External Uploads" compact />
+              </CardFooter>
+            </Card>
 
-      {/* Interactive Showcase Modal */}
+            <div className="space-y-4">
+              <EmptyState
+                title="Empty Session Queue"
+                description="Rendered with custom inline EmptyVaultGraphic SVG automatically adapting to Dark & Light ink."
+                actionLabel="Simulate Drop Event"
+                onAction={() => toast({ title: 'Session Initialized', description: 'Queue listener armed.', variant: 'info' })}
+              />
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* ── TAB 2: Brand & Vector System ── */}
+        <TabsContent value="brand" className="space-y-8 pt-6">
+          <WorkspacePanel
+            title="Primary N1 Monogram & Brand Variants"
+            subtitle="Precision optical construction scaling from 16px favicon to 56px hero lockups."
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              {(['auto', 'dark', 'light', 'monochrome', 'high-contrast'] as const).map(variant => (
+                <div
+                  key={variant}
+                  className={`p-4 rounded-xl border border-n1-border flex flex-col items-center justify-center gap-3 min-h-[120px] ${
+                    variant === 'light'
+                      ? 'bg-[#FFFFFF] text-[#0E111B]'
+                      : variant === 'dark'
+                      ? 'bg-[#08090D] text-[#F2F4FA]'
+                      : 'bg-n1-surface-raised'
+                  }`}
+                >
+                  <BrandLogo size="md" themeVariant={variant} />
+                  <span className="type-meta opacity-80">{variant}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 pt-6 border-t border-n1-border-subtle grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {(['drop', 'board', 'duel', 'tools'] as const).map(pillar => (
+                <div
+                  key={pillar}
+                  className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface-raised flex items-center justify-between gap-3"
+                >
+                  <BrandLogo size="sm" pillar={pillar} />
+                  <PillarMotif pillar={pillar} />
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 pt-6 border-t border-n1-border-subtle flex flex-wrap items-center gap-6">
+              <div className="flex items-center gap-3">
+                <BrandMark size="xs" />
+                <BrandMark size="sm" />
+                <BrandMark size="md" />
+                <BrandMark size="lg" />
+                <BrandMark size="xl" />
+              </div>
+              <div className="flex items-center gap-4">
+                <EmptyVaultGraphic />
+                <SignalFaultGraphic />
+              </div>
+            </div>
+          </WorkspacePanel>
+        </TabsContent>
+
+        {/* ── TAB 3: Semantic Tokens & Local Typography ── */}
+        <TabsContent value="tokens" className="space-y-8 pt-6">
+          <WorkspacePanel
+            title="Bundled Local Variable Typefaces (SIL OFL 1.1)"
+            subtitle="Zero Google Fonts network requests. Loaded locally as subsetted WOFF2 assets."
+          >
+            <div className="space-y-6">
+              <div className="space-y-1 border-b border-n1-border-subtle pb-4">
+                <span className="type-meta text-n1-text-muted">.type-display · Space Grotesk</span>
+                <p className="type-display font-bold text-n1-text-primary">
+                  Zero-Account Ephemeral Creative Studio
+                </p>
+              </div>
+              <div className="space-y-1 border-b border-n1-border-subtle pb-4">
+                <span className="type-meta text-n1-text-muted">.type-title · Space Grotesk</span>
+                <p className="type-title font-bold text-n1-text-primary">
+                  Hardware-Conscious Batch Processing Engine
+                </p>
+              </div>
+              <div className="space-y-1 border-b border-n1-border-subtle pb-4">
+                <span className="type-meta text-n1-text-muted">.type-body · Plus Jakarta Sans</span>
+                <p className="type-body text-n1-text-secondary">
+                  Legible technical prose, tool controls, and clean UI density from 320px smartphones up to 3840px displays.
+                </p>
+              </div>
+              <div className="space-y-1">
+                <span className="type-meta text-n1-text-muted">.type-stat / .font-mono · JetBrains Mono (tabular-nums)</span>
+                <p className="type-stat text-2xl font-bold text-n1-accent-text">
+                  4,096 × 2,160 · 90.0 KB WOFF2 · 00:59:58
+                </p>
+              </div>
+            </div>
+          </WorkspacePanel>
+
+          {/* Surfaces & Semantic Accents */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <WorkspacePanel title="Surface Elevation Ladder" subtitle="Layered surfaces separate workspace wells from controls.">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {SURFACE_SWATCHES.map(sw => (
+                  <div key={sw.name} className="rounded-xl border border-n1-border overflow-hidden">
+                    <div className="h-14 border-b border-n1-border-subtle" style={{ backgroundColor: `var(${sw.varName})` }} />
+                    <div className="p-2.5 bg-n1-surface">
+                      <div className="text-xs font-semibold text-n1-text-primary">{sw.name}</div>
+                      <div className="text-[10px] font-mono text-n1-text-muted">{sw.label}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </WorkspacePanel>
+
+            <WorkspacePanel title="Semantic Signal Tokens" subtitle="Each signal owns solid, soft container, and readable text tokens.">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {SEMANTIC_SWATCHES.map(sw => (
+                  <div
+                    key={sw.name}
+                    className="p-3 rounded-xl border border-n1-border flex items-center justify-between gap-3"
+                    style={{ backgroundColor: `var(${sw.softVar})` }}
+                  >
+                    <span className="text-xs font-bold" style={{ color: `var(${sw.textVar})` }}>
+                      {sw.name}
+                    </span>
+                    <span
+                      className="w-6 h-6 rounded-md border border-n1-border shrink-0"
+                      style={{ backgroundColor: `var(${sw.bgVar})` }}
+                    />
+                  </div>
+                ))}
+              </div>
+            </WorkspacePanel>
+          </div>
+
+          <ResponsiveTable
+            caption="Semantic Design Token Matrix"
+            columns={tokenColumns}
+            rows={TOKEN_MATRIX}
+            rowKey={r => r.cssVar}
+          />
+        </TabsContent>
+
+        {/* ── TAB 4: Motion & Operational States ── */}
+        <TabsContent value="motion" className="space-y-8 pt-6">
+          <WorkspacePanel
+            title="Motion Scale & Reduced-Motion Foundations"
+            subtitle="Shared timing and spring specifications consumed across CSS transitions and Phase 03 scenes."
+            actions={
+              <Button size="sm" variant="secondary" onClick={() => setMotionPulse(p => !p)}>
+                Trigger Transition
+              </Button>
+            }
+          >
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              <div className="p-4 rounded-xl bg-n1-surface-recessed border border-n1-border-subtle font-mono text-xs space-y-1">
+                <div className="text-n1-accent-text font-bold">Durations (ms)</div>
+                {Object.entries(MOTION_DURATIONS).map(([k, v]) => (
+                  <div key={k} className="flex justify-between text-n1-text-secondary">
+                    <span>{k}</span>
+                    <span>{v}ms</span>
+                  </div>
+                ))}
+              </div>
+              <div className="p-4 rounded-xl bg-n1-surface-recessed border border-n1-border-subtle font-mono text-xs space-y-1">
+                <div className="text-n1-board font-bold">Easings</div>
+                {Object.entries(MOTION_EASINGS).map(([k, v]) => (
+                  <div key={k} className="text-n1-text-secondary truncate" title={v}>
+                    <span className="text-n1-text-primary">{k}:</span> {v}
+                  </div>
+                ))}
+              </div>
+              <div className="p-4 rounded-xl bg-n1-surface-recessed border border-n1-border-subtle font-mono text-xs space-y-1">
+                <div className="text-n1-tools font-bold">Spring Presets</div>
+                {Object.entries(MOTION_SPRINGS).map(([k, v]) => (
+                  <div key={k} className="flex justify-between text-n1-text-secondary">
+                    <span>{k}</span>
+                    <span>
+                      {v.stiffness}/{v.damping}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl border border-n1-border bg-n1-surface-raised flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="text-xs font-bold text-n1-text-primary">Reduced-Motion Compliance Preview</div>
+                <div className="text-xs text-n1-text-secondary">
+                  Transform motion honors <code>@media (prefers-reduced-motion: reduce)</code> automatically.
+                </div>
+              </div>
+              <div
+                className={`px-4 py-2 rounded-lg bg-n1-accent text-n1-accent-fg text-xs font-semibold transition-transform duration-300 ${
+                  motionPulse && !prefersReducedMotion ? 'translate-x-4 scale-105' : 'translate-x-0 scale-100'
+                }`}
+              >
+                Calibrated Motion Node
+              </div>
+            </div>
+          </WorkspacePanel>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Card variant="raised">
+              <CardHeader>
+                <CardTitle>Loading &amp; Skeleton Primitives</CardTitle>
+                <CardDescription>Zero layout shift during local worker hydration.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <LoadingOverlay message="Decoding HEIF color profile..." size="md" />
+                <div className="flex items-center gap-3">
+                  <Spinner size="sm" />
+                  <Skeleton height={16} className="flex-1" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <ErrorState
+              title="Graceful Transport Fault"
+              message="Demonstrates accessible role='alert' error recovery with SignalFaultGraphic."
+              details="E_NETWORK_OFFLINE: Local client workers remain available offline."
+              onRetry={() => toast({ title: 'Retry Invoked', description: 'Re-establishing transport channel.', variant: 'warning' })}
+            />
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      {/* Live Focus-Trapped Modal */}
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="N1 Drop Configuration"
-        description="Configure parameters for your encrypted ephemeral drop."
+        title="Accessible Keyboard Focus Trap"
+        description="Tab and Shift+Tab remain scoped inside this dialog until dismissed via Close or Escape."
         size="md"
       >
         <div className="space-y-4">
-          <Input label="Drop Title (Optional)" placeholder="Project Briefing" />
-          <Select
-            label="Self-Destruct Duration"
-            defaultValue="1h"
-            options={[
-              { value: '10m', label: '10 Minutes' },
-              { value: '1h', label: '1 Hour' },
-              { value: '24h', label: '24 Hours' },
-            ]}
-          />
-          <Textarea label="Optional Note" placeholder="Add confidential instructions..." rows={3} />
+          <Input label="Session Alias" placeholder="Type anything and press Tab..." />
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setModalOpen(false);
+                toast({ title: 'Confirmed Modal State', variant: 'success' });
+              }}
+            >
+              Confirm
+            </Button>
+          </div>
         </div>
-
-        <ModalFooter className="-mx-6 -mb-6 mt-6">
-          <Button variant="ghost" size="sm" onClick={() => setModalOpen(false)}>
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => {
-              setModalOpen(false);
-              toast({
-                variant: 'success',
-                title: 'Configuration Saved',
-                description: 'Drop parameters have been updated.',
-              });
-            }}
-          >
-            Confirm & Save
-          </Button>
-        </ModalFooter>
       </Modal>
+
+      {/* Live Safe-Area Aware Sheet */}
+      <Sheet
+        isOpen={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        side={sheetSide}
+        title={sheetSide === 'bottom' ? 'Mobile Bottom Sheet' : 'Inspector Side Drawer'}
+        description="Safe-area-inset aware container with Escape dismissal and focus restoration."
+      >
+        <div className="space-y-4">
+          <p className="text-xs text-n1-text-secondary leading-relaxed">
+            Drawers and sheets automatically clamp to <code>100dvh</code> so mobile toolbars and virtual keyboards never clip primary actions.
+          </p>
+          <StatusIndicator status="online" label="Safe Area Insets Active" />
+          <div className="pt-2 flex justify-end">
+            <Button variant="primary" onClick={() => setSheetOpen(false)}>
+              Dismiss Sheet
+            </Button>
+          </div>
+        </div>
+      </Sheet>
     </div>
   );
 }

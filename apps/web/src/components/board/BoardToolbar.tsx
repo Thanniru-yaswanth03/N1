@@ -116,16 +116,16 @@ export function BoardToolbar({
         aria-label="Viewer navigation controls"
         className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-6 left-1/2 -translate-x-1/2 z-40 select-none max-w-[96vw]"
       >
-        <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-2xl border border-white/10 bg-[#10101c]/95 backdrop-blur-xl shadow-2xl">
+        <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-2xl border border-n1-border bg-n1-nav-bg backdrop-blur-xl shadow-2xl text-n1-text-primary">
           {/* View Only Tag */}
-          <div className="flex items-center gap-1 px-2 py-1 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold shrink-0">
+          <div className="flex items-center gap-1 px-2 py-1 rounded-xl bg-n1-warning-soft border border-n1-warning-border text-n1-warning-text text-xs font-semibold shrink-0">
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
             <span className="inline">View Only</span>
           </div>
 
-          <div className="w-[1px] h-5 bg-white/10 shrink-0" />
+          <div className="w-[1px] h-5 bg-n1-border shrink-0" />
 
           {/* Pan Tool */}
           <button
@@ -134,8 +134,8 @@ export function BoardToolbar({
             title="Pan / Swipe Tool (Drag canvas to navigate)"
             className={`px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1 transition-all min-h-[38px] ${
               activeTool === 'hand'
-                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm'
-                : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                ? 'bg-n1-board-soft text-n1-board border border-n1-board-border shadow-sm'
+                : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
             }`}
           >
             <span className="text-sm">✋</span>
@@ -149,15 +149,15 @@ export function BoardToolbar({
             title="Select Tool (Tap elements to inspect)"
             className={`px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1 transition-all min-h-[38px] ${
               activeTool === 'select'
-                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm'
-                : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                ? 'bg-n1-board-soft text-n1-board border border-n1-board-border shadow-sm'
+                : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
             }`}
           >
             <span className="text-sm">↖</span>
             <span className="text-xs font-semibold">Select</span>
           </button>
 
-          <div className="w-[1px] h-5 bg-white/10 shrink-0" />
+          <div className="w-[1px] h-5 bg-n1-border shrink-0" />
 
           {/* Integrated Zoom Controls */}
           <div className="flex items-center gap-1">
@@ -165,7 +165,7 @@ export function BoardToolbar({
               type="button"
               onClick={() => setZoom(z => Math.max(0.25, Math.round((z - 0.1) * 10) / 10))}
               title="Zoom Out (-)"
-              className="w-8 h-8 rounded-lg hover:bg-white/10 text-zinc-300 hover:text-white flex items-center justify-center font-bold text-sm"
+              className="w-8 h-8 rounded-lg hover:bg-n1-surface-raised text-n1-text-secondary hover:text-n1-text-primary flex items-center justify-center font-bold text-sm"
             >
               −
             </button>
@@ -173,7 +173,7 @@ export function BoardToolbar({
               type="button"
               onClick={resetZoom}
               title="Reset Zoom to 100%"
-              className="px-2 py-1 rounded text-[11px] font-mono font-bold text-zinc-300 hover:text-white hover:bg-white/10"
+              className="px-2 py-1 rounded text-[11px] font-mono font-bold text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised"
             >
               {Math.round(zoom * 100)}%
             </button>
@@ -181,7 +181,7 @@ export function BoardToolbar({
               type="button"
               onClick={() => setZoom(z => Math.min(3.0, Math.round((z + 0.1) * 10) / 10))}
               title="Zoom In (+)"
-              className="w-8 h-8 rounded-lg hover:bg-white/10 text-zinc-300 hover:text-white flex items-center justify-center font-bold text-sm"
+              className="w-8 h-8 rounded-lg hover:bg-n1-surface-raised text-n1-text-secondary hover:text-n1-text-primary flex items-center justify-center font-bold text-sm"
             >
               +
             </button>
@@ -190,7 +190,7 @@ export function BoardToolbar({
                 type="button"
                 onClick={onFitToScreen}
                 title="Fit to Screen"
-                className="w-8 h-8 rounded-lg hover:bg-white/10 text-zinc-300 hover:text-cyan-300 flex items-center justify-center text-xs ml-0.5 border-l border-white/10 pl-1"
+                className="w-8 h-8 rounded-lg hover:bg-n1-surface-raised text-n1-text-secondary hover:text-n1-board flex items-center justify-center text-xs ml-0.5 border-l border-n1-border pl-1"
               >
                 ⛶
               </button>
@@ -211,7 +211,7 @@ export function BoardToolbar({
       >
         {/* Expandable Color & Stroke Tray (Floating above toolbar) */}
         {colorTrayOpen && canEdit && (
-          <div className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[calc(100vw-1.5rem)] max-w-sm sm:max-w-md p-3 rounded-2xl border border-cyan-500/30 bg-[#10101c]/95 backdrop-blur-xl shadow-2xl space-y-3 z-50 animate-in fade-in slide-in-from-bottom-2 duration-150">
+          <div className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[calc(100vw-1.5rem)] max-w-sm sm:max-w-md p-3 rounded-2xl border border-n1-board-border bg-n1-surface-overlay backdrop-blur-xl shadow-2xl space-y-3 z-50 animate-in fade-in slide-in-from-bottom-2 duration-150">
             {/* Row 1: Presets + RGB Picker + Hex */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -226,20 +226,20 @@ export function BoardToolbar({
                     title={p.name}
                     aria-label={`Select color ${p.name}`}
                     style={{ backgroundColor: p.hex }}
-                    className={`w-7 h-7 sm:w-6 sm:h-6 rounded-full transition-transform cursor-pointer ${
+                    className={`w-7 h-7 sm:w-6 sm:h-6 rounded-full border border-n1-border transition-transform cursor-pointer ${
                       activeColor.toLowerCase() === p.hex.toLowerCase()
-                        ? 'scale-115 ring-2 ring-cyan-400 ring-offset-2 ring-offset-[#09090f]'
-                        : 'opacity-80 hover:opacity-100 hover:scale-110'
+                        ? 'scale-115 ring-2 ring-n1-board ring-offset-2 ring-offset-n1-surface-overlay'
+                        : 'opacity-85 hover:opacity-100 hover:scale-110'
                     }`}
                   />
                 ))}
               </div>
 
               {/* RGB / Hex Picker */}
-              <div className="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-xl px-2 py-1 shrink-0">
+              <div className="flex items-center gap-1.5 bg-n1-surface-recessed border border-n1-border rounded-xl px-2 py-1 shrink-0">
                 <label
                   title="Open Color Wheel Dialog"
-                  className="relative w-5 h-5 rounded-full cursor-pointer overflow-hidden transition-transform hover:scale-110 shrink-0 ring-1 ring-white/30 flex items-center justify-center"
+                  className="relative w-5 h-5 rounded-full cursor-pointer overflow-hidden transition-transform hover:scale-110 shrink-0 ring-1 ring-n1-border flex items-center justify-center"
                   style={{
                     background:
                       'conic-gradient(from 180deg at 50% 50%, #ff0000 0deg, #ffff00 60deg, #00ff00 120deg, #00ffff 180deg, #0000ff 240deg, #ff00ff 300deg, #ff0000 360deg)',
@@ -255,7 +255,7 @@ export function BoardToolbar({
                     className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
                   />
                 </label>
-                <span className="text-[10px] font-mono text-zinc-400 font-bold">#</span>
+                <span className="text-[10px] font-mono text-n1-text-muted font-bold">#</span>
                 <input
                   type="text"
                   maxLength={6}
@@ -268,18 +268,18 @@ export function BoardToolbar({
                     }
                   }}
                   placeholder="00f0ff"
-                  className="w-14 bg-transparent text-[11px] font-mono text-white outline-none uppercase font-semibold"
+                  className="w-14 bg-transparent text-[11px] font-mono text-n1-text-primary outline-none uppercase font-semibold"
                 />
                 <div
                   style={{ backgroundColor: activeColor }}
-                  className="w-3.5 h-3.5 rounded-full ring-1 ring-white/20 shrink-0"
+                  className="w-3.5 h-3.5 rounded-full border border-n1-border shrink-0"
                 />
               </div>
             </div>
 
             {/* Row 2: Stroke Widths */}
-            <div className="flex items-center justify-between pt-2 border-t border-white/10">
-              <span className="text-[11px] font-mono text-zinc-400 font-semibold">Stroke Width</span>
+            <div className="flex items-center justify-between pt-2 border-t border-n1-border-subtle">
+              <span className="text-[11px] font-mono text-n1-text-muted font-semibold">Stroke Width</span>
               <div className="flex items-center gap-1.5">
                 {[
                   { w: 2, label: 'Thin' },
@@ -293,8 +293,8 @@ export function BoardToolbar({
                     title={`${label} (${w}px)`}
                     className={`px-2.5 py-1 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
                       strokeWidth === w
-                        ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 shadow-sm'
-                        : 'bg-white/5 text-zinc-400 hover:text-white hover:bg-white/10 border border-white/5'
+                        ? 'bg-n1-board-soft text-n1-board border border-n1-board-border shadow-sm'
+                        : 'bg-n1-surface-raised text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-overlay border border-n1-border-subtle'
                     }`}
                   >
                     <div
@@ -310,7 +310,7 @@ export function BoardToolbar({
         )}
 
         {/* ── MOBILE TOOLBAR (< sm screens): Compact 6-tool + Undo/Redo dock with zero 320px overflow ── */}
-        <div className="flex sm:hidden items-center gap-0.5 min-[360px]:gap-1 p-1 rounded-2xl border border-cyan-500/25 bg-[#10101c]/95 backdrop-blur-xl shadow-2xl max-w-[calc(100vw-0.75rem)] overflow-x-auto">
+        <div className="flex sm:hidden items-center gap-0.5 min-[360px]:gap-1 p-1 rounded-2xl border border-n1-board-border bg-n1-nav-bg backdrop-blur-xl shadow-2xl max-w-[calc(100vw-0.75rem)] overflow-x-auto">
           {/* 1. Navigate / Select Toggle */}
           <button
             type="button"
@@ -319,8 +319,8 @@ export function BoardToolbar({
             aria-label="Toggle Select or Pan"
             className={`w-[34px] min-[375px]:w-10 h-10 shrink-0 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
               activeTool === 'select' || activeTool === 'hand'
-                ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 shadow-sm shadow-cyan-500/20'
-                : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                ? 'bg-n1-board-soft text-n1-board border border-n1-board-border shadow-sm'
+                : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
             }`}
           >
             <span className="text-sm leading-none">{activeTool === 'hand' ? '✋' : '↖'}</span>
@@ -341,8 +341,8 @@ export function BoardToolbar({
             aria-label="Toggle Draw Pen or Highlighter"
             className={`w-[34px] min-[375px]:w-10 h-10 shrink-0 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
               activeTool === 'pen' || activeTool === 'highlighter'
-                ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 shadow-sm shadow-cyan-500/20'
-                : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                ? 'bg-n1-board-soft text-n1-board border border-n1-board-border shadow-sm'
+                : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
             }`}
           >
             <span className="text-sm leading-none">{activeTool === 'highlighter' ? '🖍️' : '✏️'}</span>
@@ -361,8 +361,8 @@ export function BoardToolbar({
               aria-label="Open shapes menu"
               className={`w-[34px] min-[375px]:w-10 h-10 shrink-0 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
                 activeTool === 'shape' || activeTool === 'arrow' || shapeMenuOpen
-                  ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 shadow-sm shadow-cyan-500/20'
-                  : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                  ? 'bg-n1-board-soft text-n1-board border border-n1-board-border shadow-sm'
+                  : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
               }`}
             >
               <span className="text-sm leading-none">{activeTool === 'arrow' ? '➔' : (SHAPES.find(s => s.id === activeShape)?.icon || '▭')}</span>
@@ -370,13 +370,13 @@ export function BoardToolbar({
             </button>
 
             {shapeMenuOpen && (
-              <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 p-2.5 rounded-2xl border border-cyan-500/30 bg-[#12121e]/98 shadow-2xl w-[min(270px,calc(100vw-1rem))] z-50 animate-in fade-in zoom-in-95 duration-100">
-                <div className="text-[10px] font-mono uppercase text-zinc-400 font-bold px-1 mb-1.5 flex items-center justify-between">
+              <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 p-2.5 rounded-2xl border border-n1-board-border bg-n1-surface-overlay shadow-2xl w-[min(270px,calc(100vw-1rem))] z-50 animate-in fade-in zoom-in-95 duration-100">
+                <div className="text-[10px] font-mono uppercase text-n1-text-muted font-bold px-1 mb-1.5 flex items-center justify-between">
                   <span>Shapes & Connectors</span>
                   <button
                     type="button"
                     onClick={() => setShapeMenuOpen(false)}
-                    className="text-zinc-500 hover:text-white text-xs"
+                    className="text-n1-text-muted hover:text-n1-text-primary text-xs"
                   >
                     ✕
                   </button>
@@ -391,8 +391,8 @@ export function BoardToolbar({
                     }}
                     className={`p-2 rounded-xl text-center flex flex-col items-center justify-center transition-all ${
                       activeTool === 'arrow'
-                        ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 font-bold'
-                        : 'bg-white/5 text-zinc-300 hover:bg-white/10'
+                        ? 'bg-n1-board-soft text-n1-board border border-n1-board-border font-bold'
+                        : 'bg-n1-surface-raised text-n1-text-secondary hover:bg-n1-surface'
                     }`}
                   >
                     <span className="text-base leading-none">➔</span>
@@ -411,8 +411,8 @@ export function BoardToolbar({
                       }}
                       className={`p-2 rounded-xl text-center flex flex-col items-center justify-center transition-all ${
                         activeTool === 'shape' && activeShape === s.id
-                          ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 font-bold'
-                          : 'bg-white/5 text-zinc-300 hover:bg-white/10'
+                          ? 'bg-n1-board-soft text-n1-board border border-n1-board-border font-bold'
+                          : 'bg-n1-surface-raised text-n1-text-secondary hover:bg-n1-surface'
                       }`}
                     >
                       <span className="text-base leading-none">{s.icon}</span>
@@ -438,10 +438,10 @@ export function BoardToolbar({
             aria-label="Toggle Text or Sticky Note"
             className={`w-[34px] min-[375px]:w-10 h-10 shrink-0 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
               activeTool === 'text'
-                ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 shadow-sm shadow-cyan-500/20'
+                ? 'bg-n1-board-soft text-n1-board border border-n1-board-border shadow-sm'
                 : activeTool === 'sticky'
-                ? 'bg-amber-500/25 text-amber-300 border border-amber-500/50 shadow-sm'
-                : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                ? 'bg-n1-warning-soft text-n1-warning-text border border-n1-warning-border shadow-sm'
+                : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
             }`}
           >
             <span className="text-sm leading-none font-bold">{activeTool === 'sticky' ? '📝' : 'T'}</span>
@@ -456,15 +456,15 @@ export function BoardToolbar({
             aria-label="Eraser tool"
             className={`w-[34px] min-[375px]:w-10 h-10 shrink-0 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
               activeTool === 'eraser'
-                ? 'bg-rose-500/25 text-rose-300 border border-rose-500/50 shadow-sm shadow-rose-500/20'
-                : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                ? 'bg-n1-error-soft text-n1-error-text border border-n1-error-border shadow-sm'
+                : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
             }`}
           >
             <span className="text-sm leading-none">🗑️</span>
             <span className="text-[9px] font-mono leading-none mt-0.5">Erase</span>
           </button>
 
-          <div className="w-[1px] h-6 bg-white/10 mx-0.5 shrink-0" />
+          <div className="w-[1px] h-6 bg-n1-border mx-0.5 shrink-0" />
 
           {/* 6. Color & Stroke Pill */}
           <button
@@ -477,18 +477,18 @@ export function BoardToolbar({
             aria-label="Open color palette"
             className={`w-[34px] min-[375px]:w-10 h-10 shrink-0 rounded-xl text-xs font-semibold transition-all flex flex-col items-center justify-center ${
               colorTrayOpen
-                ? 'bg-cyan-500/25 border border-cyan-500/50 shadow-sm'
-                : 'bg-white/5 border border-white/10 text-zinc-300'
+                ? 'bg-n1-board-soft border border-n1-board-border shadow-sm'
+                : 'bg-n1-surface-raised border border-n1-border text-n1-text-secondary'
             }`}
           >
             <span
               style={{ backgroundColor: activeColor }}
-              className="w-4 h-4 rounded-full ring-1 ring-white/50 shadow-sm"
+              className="w-4 h-4 rounded-full border border-n1-border shadow-sm"
             />
-            <span className="text-[9px] font-mono leading-none mt-0.5 text-zinc-300">{strokeWidth}px</span>
+            <span className="text-[9px] font-mono leading-none mt-0.5 text-n1-text-secondary">{strokeWidth}px</span>
           </button>
 
-          <div className="w-[1px] h-6 bg-white/10 mx-0.5 shrink-0" />
+          <div className="w-[1px] h-6 bg-n1-border mx-0.5 shrink-0" />
 
           {/* 7. History Undo / Redo */}
           <div className="flex items-center gap-0.5 shrink-0">
@@ -498,7 +498,7 @@ export function BoardToolbar({
               disabled={!canUndo}
               title="Undo"
               aria-label="Undo"
-              className="w-7 min-[375px]:w-8 h-10 rounded-xl text-xs text-zinc-300 hover:text-white hover:bg-white/5 disabled:opacity-20 flex items-center justify-center transition-colors"
+              className="w-7 min-[375px]:w-8 h-10 rounded-xl text-xs text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised disabled:opacity-20 flex items-center justify-center transition-colors"
             >
               ↶
             </button>
@@ -508,7 +508,7 @@ export function BoardToolbar({
               disabled={!canRedo}
               title="Redo"
               aria-label="Redo"
-              className="w-7 min-[375px]:w-8 h-10 rounded-xl text-xs text-zinc-300 hover:text-white hover:bg-white/5 disabled:opacity-20 flex items-center justify-center transition-colors"
+              className="w-7 min-[375px]:w-8 h-10 rounded-xl text-xs text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised disabled:opacity-20 flex items-center justify-center transition-colors"
             >
               ↷
             </button>
@@ -516,7 +516,7 @@ export function BoardToolbar({
         </div>
 
         {/* ── DESKTOP TOOLBAR (≥ sm screens): Full comprehensive dock ── */}
-        <div className="hidden sm:flex items-center gap-1 p-1.5 rounded-2xl border border-cyan-500/20 bg-[#10101c]/95 backdrop-blur-xl shadow-2xl">
+        <div className="hidden sm:flex items-center gap-1 p-1.5 rounded-2xl border border-n1-board-border bg-n1-nav-bg backdrop-blur-xl shadow-2xl text-n1-text-primary">
           {/* Group 1: Navigation / Selection */}
           <div className="flex items-center gap-0.5">
             {/* Select / Move */}
@@ -528,8 +528,8 @@ export function BoardToolbar({
               aria-pressed={activeTool === 'select'}
               className={`p-2 rounded-xl text-xs font-medium transition-all min-w-[36px] min-h-[36px] flex items-center justify-center ${
                 activeTool === 'select'
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm shadow-cyan-500/20'
-                  : 'text-[var(--color-text-secondary)] hover:text-white hover:bg-white/5'
+                  ? 'bg-n1-board-soft text-n1-board border border-n1-board-border shadow-sm'
+                  : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
               }`}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -546,8 +546,8 @@ export function BoardToolbar({
               aria-pressed={activeTool === 'hand'}
               className={`p-2 rounded-xl text-xs font-medium transition-all min-w-[36px] min-h-[36px] flex items-center justify-center ${
                 activeTool === 'hand'
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm shadow-cyan-500/20'
-                  : 'text-[var(--color-text-secondary)] hover:text-white hover:bg-white/5'
+                  ? 'bg-n1-board-soft text-n1-board border border-n1-board-border shadow-sm'
+                  : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
               }`}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -556,7 +556,7 @@ export function BoardToolbar({
             </button>
           </div>
 
-          <div className="w-[1px] h-5 bg-white/10 mx-0.5 shrink-0" />
+          <div className="w-[1px] h-5 bg-n1-border mx-0.5 shrink-0" />
 
           {/* Group 2: Freehand Drawing */}
           <div className="flex items-center gap-0.5">
@@ -570,8 +570,8 @@ export function BoardToolbar({
               aria-pressed={activeTool === 'pen'}
               className={`p-2 rounded-xl text-xs font-medium transition-all min-w-[36px] min-h-[36px] flex items-center justify-center disabled:opacity-25 disabled:cursor-not-allowed ${
                 activeTool === 'pen'
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm shadow-cyan-500/20'
-                  : 'text-[var(--color-text-secondary)] hover:text-white hover:bg-white/5'
+                  ? 'bg-n1-board-soft text-n1-board border border-n1-board-border shadow-sm'
+                  : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
               }`}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -589,8 +589,8 @@ export function BoardToolbar({
               aria-pressed={activeTool === 'highlighter'}
               className={`p-2 rounded-xl text-xs font-medium transition-all min-w-[36px] min-h-[36px] flex items-center justify-center disabled:opacity-25 disabled:cursor-not-allowed ${
                 activeTool === 'highlighter'
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm shadow-cyan-500/20'
-                  : 'text-[var(--color-text-secondary)] hover:text-white hover:bg-white/5'
+                  ? 'bg-n1-board-soft text-n1-board border border-n1-board-border shadow-sm'
+                  : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
               }`}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -599,7 +599,7 @@ export function BoardToolbar({
             </button>
           </div>
 
-          <div className="w-[1px] h-5 bg-white/10 mx-0.5 shrink-0" />
+          <div className="w-[1px] h-5 bg-n1-border mx-0.5 shrink-0" />
 
           {/* Group 3: Structured Shapes & Lines */}
           <div className="flex items-center gap-0.5">
@@ -619,8 +619,8 @@ export function BoardToolbar({
                 aria-pressed={activeTool === 'shape'}
                 className={`p-2 rounded-xl text-xs font-medium transition-all flex items-center gap-1 min-w-[42px] min-h-[36px] justify-center disabled:opacity-25 disabled:cursor-not-allowed ${
                   activeTool === 'shape'
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm shadow-cyan-500/20'
-                    : 'text-[var(--color-text-secondary)] hover:text-white hover:bg-white/5'
+                    ? 'bg-n1-board-soft text-n1-board border border-n1-board-border shadow-sm'
+                    : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
                 }`}
               >
                 <span className="text-sm">
@@ -632,7 +632,7 @@ export function BoardToolbar({
               </button>
 
               {shapeMenuOpen && canEdit && (
-                <div className="absolute bottom-full mb-2 left-0 p-1.5 rounded-xl border border-cyan-500/20 bg-[#12121e] shadow-2xl min-w-[150px] space-y-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+                <div className="absolute bottom-full mb-2 left-0 p-1.5 rounded-xl border border-n1-board-border bg-n1-surface-overlay shadow-2xl min-w-[150px] space-y-1 z-50 animate-in fade-in zoom-in-95 duration-100">
                   {SHAPES.map(s => (
                     <button
                       key={s.id}
@@ -644,8 +644,8 @@ export function BoardToolbar({
                       }}
                       className={`w-full px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-2 transition-colors ${
                         activeShape === s.id
-                          ? 'bg-cyan-500/20 text-cyan-300 font-bold'
-                          : 'text-[var(--color-text-secondary)] hover:bg-white/5 hover:text-white'
+                          ? 'bg-n1-board-soft text-n1-board font-bold'
+                          : 'text-n1-text-secondary hover:bg-n1-surface-raised hover:text-n1-text-primary'
                       }`}
                     >
                       <span className="text-base">{s.icon}</span>
@@ -666,8 +666,8 @@ export function BoardToolbar({
               aria-pressed={activeTool === 'arrow'}
               className={`p-2 rounded-xl text-xs font-medium transition-all min-w-[36px] min-h-[36px] flex items-center justify-center disabled:opacity-25 disabled:cursor-not-allowed ${
                 activeTool === 'arrow'
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm shadow-cyan-500/20'
-                  : 'text-[var(--color-text-secondary)] hover:text-white hover:bg-white/5'
+                  ? 'bg-n1-board-soft text-n1-board border border-n1-board-border shadow-sm'
+                  : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
               }`}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -676,7 +676,7 @@ export function BoardToolbar({
             </button>
           </div>
 
-          <div className="w-[1px] h-5 bg-white/10 mx-0.5 shrink-0" />
+          <div className="w-[1px] h-5 bg-n1-border mx-0.5 shrink-0" />
 
           {/* Group 4: Text & Sticky Notes */}
           <div className="flex items-center gap-0.5">
@@ -690,8 +690,8 @@ export function BoardToolbar({
               aria-pressed={activeTool === 'text'}
               className={`p-2 rounded-xl text-xs font-medium transition-all min-w-[36px] min-h-[36px] flex items-center justify-center disabled:opacity-25 disabled:cursor-not-allowed ${
                 activeTool === 'text'
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm shadow-cyan-500/20 ring-1 ring-cyan-400'
-                  : 'text-[var(--color-text-secondary)] hover:text-white hover:bg-white/5'
+                  ? 'bg-n1-board-soft text-n1-board border border-n1-board-border shadow-sm ring-1 ring-n1-board'
+                  : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
               }`}
             >
               <span className="font-serif font-black text-sm px-0.5">T</span>
@@ -707,8 +707,8 @@ export function BoardToolbar({
               aria-pressed={activeTool === 'sticky'}
               className={`p-2 rounded-xl text-xs font-medium transition-all min-w-[36px] min-h-[36px] flex items-center justify-center disabled:opacity-25 disabled:cursor-not-allowed ${
                 activeTool === 'sticky'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
-                  : 'text-[var(--color-text-secondary)] hover:text-white hover:bg-white/5'
+                  ? 'bg-n1-warning-soft text-n1-warning-text border border-n1-warning-border shadow-sm'
+                  : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
               }`}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -717,7 +717,7 @@ export function BoardToolbar({
             </button>
           </div>
 
-          <div className="w-[1px] h-5 bg-white/10 mx-0.5 shrink-0" />
+          <div className="w-[1px] h-5 bg-n1-border mx-0.5 shrink-0" />
 
           {/* Group 5: Eraser & Style */}
           <div className="flex items-center gap-0.5">
@@ -731,8 +731,8 @@ export function BoardToolbar({
               aria-pressed={activeTool === 'eraser'}
               className={`p-2 rounded-xl text-xs font-medium transition-all min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer disabled:opacity-25 disabled:cursor-not-allowed ${
                 activeTool === 'eraser'
-                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-sm shadow-rose-500/20'
-                  : 'text-[var(--color-text-secondary)] hover:text-white hover:bg-white/5'
+                  ? 'bg-n1-error-soft text-n1-error-text border border-n1-error-border shadow-sm'
+                  : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
               }`}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -754,13 +754,13 @@ export function BoardToolbar({
               aria-expanded={colorTrayOpen}
               className={`p-1.5 sm:px-2 rounded-xl border flex items-center gap-1.5 transition-all min-h-[36px] disabled:opacity-25 disabled:cursor-not-allowed ${
                 colorTrayOpen
-                  ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-300'
-                  : 'bg-white/5 border-white/10 text-[var(--color-text-secondary)] hover:bg-white/10'
+                  ? 'bg-n1-board-soft border-n1-board-border text-n1-board'
+                  : 'bg-n1-surface-raised border-n1-border text-n1-text-secondary hover:bg-n1-surface-overlay'
               }`}
             >
               <span
                 style={{ backgroundColor: activeColor }}
-                className="w-3.5 h-3.5 rounded-full ring-1 ring-white/40 shadow-sm"
+                className="w-3.5 h-3.5 rounded-full border border-n1-border shadow-sm"
               />
               <span className="text-[10px] font-mono hidden md:inline">
                 {strokeWidth}px
@@ -771,7 +771,7 @@ export function BoardToolbar({
             </button>
           </div>
 
-          <div className="w-[1px] h-5 bg-white/10 mx-0.5 shrink-0" />
+          <div className="w-[1px] h-5 bg-n1-border mx-0.5 shrink-0" />
 
           {/* Group 6: History Undo / Redo */}
           <div className="flex items-center gap-0.5">
@@ -781,7 +781,7 @@ export function BoardToolbar({
               disabled={!canUndo}
               title="Undo (Ctrl+Z)"
               aria-label="Undo last drawing stroke"
-              className="p-2 rounded-xl text-xs text-[var(--color-text-secondary)] hover:text-white hover:bg-white/5 disabled:opacity-25 disabled:hover:bg-transparent min-w-[34px] min-h-[36px] flex items-center justify-center transition-colors"
+              className="p-2 rounded-xl text-xs text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised disabled:opacity-25 disabled:hover:bg-transparent min-w-[34px] min-h-[36px] flex items-center justify-center transition-colors"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
@@ -793,7 +793,7 @@ export function BoardToolbar({
               disabled={!canRedo}
               title="Redo (Ctrl+Y)"
               aria-label="Redo last drawing stroke"
-              className="p-2 rounded-xl text-xs text-[var(--color-text-secondary)] hover:text-white hover:bg-white/5 disabled:opacity-25 disabled:hover:bg-transparent min-w-[34px] min-h-[36px] flex items-center justify-center transition-colors"
+              className="p-2 rounded-xl text-xs text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised disabled:opacity-25 disabled:hover:bg-transparent min-w-[34px] min-h-[36px] flex items-center justify-center transition-colors"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6" />
@@ -806,14 +806,14 @@ export function BoardToolbar({
       {/* ── Corner Zoom & Fit Control Dock (Stacked cleanly below lg so it never overlaps toolbar) ── */}
       <div
         aria-label="Canvas Zoom and Fit Controls"
-        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-3 lg:left-auto lg:right-6 lg:bottom-6 z-30 flex items-center gap-1 p-1 rounded-2xl border border-cyan-500/20 bg-[#10101c]/95 backdrop-blur-xl shadow-2xl text-[11px] font-mono text-[var(--color-text-muted)] select-none"
+        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-3 lg:left-auto lg:right-6 lg:bottom-6 z-30 flex items-center gap-1 p-1 rounded-2xl border border-n1-board-border bg-n1-nav-bg backdrop-blur-xl shadow-2xl text-[11px] font-mono text-n1-text-muted select-none"
       >
         <button
           type="button"
           onClick={() => setZoom(z => Math.max(0.25, Math.round((z - 0.1) * 10) / 10))}
           title="Zoom Out (-)"
           aria-label="Zoom Out"
-          className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl hover:bg-white/10 hover:text-white flex items-center justify-center font-bold text-sm transition-colors cursor-pointer"
+          className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl hover:bg-n1-surface-raised hover:text-n1-text-primary flex items-center justify-center font-bold text-sm transition-colors cursor-pointer"
         >
           −
         </button>
@@ -823,7 +823,7 @@ export function BoardToolbar({
           onClick={resetZoom}
           title="Reset Zoom to 100%"
           aria-label="Reset Zoom"
-          className="px-2 py-1 rounded-lg hover:text-cyan-300 hover:bg-white/10 font-bold text-[10px] text-zinc-300 transition-colors cursor-pointer"
+          className="px-2 py-1 rounded-lg hover:text-n1-board hover:bg-n1-surface-raised font-bold text-[10px] text-n1-text-secondary transition-colors cursor-pointer"
         >
           {Math.round(zoom * 100)}%
         </button>
@@ -833,7 +833,7 @@ export function BoardToolbar({
           onClick={() => setZoom(z => Math.min(3.0, Math.round((z + 0.1) * 10) / 10))}
           title="Zoom In (+)"
           aria-label="Zoom In"
-          className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl hover:bg-white/10 hover:text-white flex items-center justify-center font-bold text-sm transition-colors cursor-pointer"
+          className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl hover:bg-n1-surface-raised hover:text-n1-text-primary flex items-center justify-center font-bold text-sm transition-colors cursor-pointer"
         >
           +
         </button>
@@ -844,7 +844,7 @@ export function BoardToolbar({
             onClick={onFitToScreen}
             title="Fit Elements to Screen"
             aria-label="Fit elements to screen"
-            className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl hover:bg-white/10 hover:text-cyan-300 flex items-center justify-center transition-colors text-xs font-semibold ml-0.5 border-l border-white/10 pl-1 cursor-pointer"
+            className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl hover:bg-n1-surface-raised hover:text-n1-board flex items-center justify-center transition-colors text-xs font-semibold ml-0.5 border-l border-n1-border pl-1 cursor-pointer"
           >
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />

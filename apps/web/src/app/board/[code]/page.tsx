@@ -866,31 +866,31 @@ export default function StudyBoardRoomPage() {
   // ── Render Kicked / Removed State ──
   if (kickedModalReason) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-[#09090f]">
-        <div className="w-full max-w-md p-8 rounded-3xl border border-rose-500/30 bg-[#12121e] text-center space-y-6 shadow-2xl animate-in zoom-in-95 duration-200">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 text-3xl">
+      <div className="min-h-screen flex items-center justify-center p-4 bg-n1-bg text-n1-text-primary">
+        <div className="w-full max-w-md p-8 rounded-panel border border-n1-error-border bg-n1-surface text-center space-y-6 shadow-2xl animate-in zoom-in-95 duration-200">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-n1-error-soft border border-n1-error-border flex items-center justify-center text-n1-error-text text-3xl">
             🚫
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-white">Access Denied</h1>
-            <p className="text-xs text-rose-200/90 leading-relaxed font-semibold">
+            <h1 className="text-xl font-bold text-n1-text-primary">Access Denied</h1>
+            <p className="text-xs text-n1-error-text leading-relaxed font-semibold">
               {kickedModalReason}
             </p>
-            <p className="text-xs text-[var(--color-text-muted)]">
+            <p className="text-xs text-n1-text-muted">
               You were removed from this room by an admin and cannot re-enter.
             </p>
           </div>
 
-          <div className="p-3 rounded-xl border border-white/5 bg-white/[0.02] font-mono text-xs text-[var(--color-text-muted)]">
-            Room Code: <span className="text-white font-bold">{roomCode}</span>
+          <div className="p-3 rounded-xl border border-n1-border-subtle bg-n1-surface-recessed font-mono text-xs text-n1-text-muted">
+            Room Code: <span className="text-n1-text-primary font-bold">{roomCode}</span>
           </div>
 
           <Button
             variant="primary"
             size="lg"
             onClick={() => router.replace('/board')}
-            className="w-full justify-center bg-cyan-500 hover:bg-cyan-400 text-black font-bold"
+            className="w-full justify-center font-bold"
           >
             Return to Study Board Hub →
           </Button>
@@ -902,24 +902,24 @@ export default function StudyBoardRoomPage() {
   // ── Render Expired State ──
   if (isExpired) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-[#09090f]">
-        <div className="w-full max-w-md p-8 rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-center space-y-6 shadow-2xl">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400">
+      <div className="min-h-screen flex items-center justify-center p-4 bg-n1-bg text-n1-text-primary">
+        <div className="w-full max-w-md p-8 rounded-panel border border-n1-border-subtle bg-n1-surface text-center space-y-6 shadow-2xl">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-n1-error-soft border border-n1-error-border flex items-center justify-center text-n1-error-text">
             <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-white">This Study Room Has Expired</h1>
-            <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
+            <h1 className="text-xl font-bold text-n1-text-primary">This Study Room Has Expired</h1>
+            <p className="text-xs text-n1-text-secondary leading-relaxed">
               All canvas content, diagrams, formulas, and sticky notes have been permanently purged
               according to N1&apos;s zero-retention automated self-destruct policy.
             </p>
           </div>
 
-          <div className="p-3.5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] font-mono text-xs text-[var(--color-text-muted)]">
-            Room Code: <span className="text-white font-bold">{roomCode}</span>
+          <div className="p-3.5 rounded-xl border border-n1-border-subtle bg-n1-surface-raised font-mono text-xs text-n1-text-muted">
+            Room Code: <span className="text-n1-text-primary font-bold">{roomCode}</span>
           </div>
 
           <Button
@@ -938,10 +938,10 @@ export default function StudyBoardRoomPage() {
   // ── Render Loading State ──
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#09090f]">
+      <div className="min-h-screen flex items-center justify-center bg-n1-bg text-n1-text-primary">
         <div className="text-center space-y-3">
-          <div className="w-8 h-8 border-2 border-purple-500/20 border-t-purple-400 rounded-full animate-spin mx-auto" />
-          <p className="text-xs font-mono text-[var(--color-text-muted)]">
+          <div className="w-8 h-8 border-2 border-n1-board-border border-t-n1-board rounded-full animate-spin mx-auto" />
+          <p className="text-xs font-mono text-n1-text-muted">
             Connecting to Study Room {roomCode}...
           </p>
         </div>
@@ -952,10 +952,10 @@ export default function StudyBoardRoomPage() {
   // ── Render Error State ──
   if (loadError && !room) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-[#09090f]">
-        <div className="w-full max-w-md p-8 rounded-3xl border border-red-500/20 bg-[var(--color-surface)] text-center space-y-4">
-          <h2 className="text-lg font-bold text-red-300">Room Not Found</h2>
-          <p className="text-xs text-[var(--color-text-secondary)]">{loadError}</p>
+      <div className="min-h-screen flex items-center justify-center p-4 bg-n1-bg text-n1-text-primary">
+        <div className="w-full max-w-md p-8 rounded-panel border border-n1-error-border bg-n1-surface text-center space-y-4">
+          <h2 className="text-lg font-bold text-n1-error-text">Room Not Found</h2>
+          <p className="text-xs text-n1-text-secondary">{loadError}</p>
           <div className="flex items-center justify-center gap-3 pt-2">
             <Button
               variant="primary"
@@ -980,7 +980,7 @@ export default function StudyBoardRoomPage() {
   }
 
   return (
-    <div className="fixed inset-0 z-40 w-full h-[100dvh] overflow-hidden bg-[#09090f] flex flex-col">
+    <div className="fixed inset-0 z-40 w-full h-[100dvh] overflow-hidden bg-n1-board-canvas text-n1-text-primary flex flex-col">
       {/* ── Top Header ── */}
       <BoardHeader
         roomCode={roomCode}
@@ -1040,7 +1040,7 @@ export default function StudyBoardRoomPage() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-[calc(4.25rem+env(safe-area-inset-top,0px))] right-4 z-50 px-3.5 py-2 rounded-xl border border-amber-500/40 bg-[#121222]/95 text-amber-200 text-xs font-medium shadow-2xl"
+          className="fixed top-[calc(4.25rem+env(safe-area-inset-top,0px))] right-4 z-50 px-3.5 py-2 rounded-xl border border-n1-warning-border bg-n1-surface-overlay text-n1-warning-text text-xs font-medium shadow-2xl"
         >
           {boardToast}
         </div>
@@ -1051,9 +1051,9 @@ export default function StudyBoardRoomPage() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-[calc(4rem+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center gap-2 backdrop-blur-md shadow-xl animate-fadeIn max-w-[90vw] text-center"
+          className="fixed top-[calc(4rem+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full bg-n1-warning-soft border border-n1-warning-border text-n1-warning-text text-xs font-semibold flex items-center gap-2 backdrop-blur-md shadow-xl animate-fadeIn max-w-[90vw] text-center"
         >
-          <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-n1-warning animate-pulse" />
           <span>
             {connectionStatus === 'CONNECTING'
               ? 'Connecting to real-time session...'
@@ -1108,41 +1108,41 @@ export default function StudyBoardRoomPage() {
           } left-1/2 -translate-x-1/2 z-30 pointer-events-auto animate-in fade-in slide-in-from-top-2 duration-200 select-none max-w-[94vw]`}
         >
           {isUserExploring ? (
-            <div className="px-3.5 py-1.5 rounded-full bg-[#10101c]/95 border border-purple-500/40 text-purple-200 text-xs font-medium backdrop-blur-xl flex items-center gap-2 shadow-2xl">
-              <span className="flex items-center gap-1.5 text-zinc-300 shrink-0">
-                <span className="w-2 h-2 rounded-full bg-amber-400" />
+            <div className="px-3.5 py-1.5 rounded-full bg-n1-nav-bg border border-n1-accent-border text-n1-accent-text text-xs font-medium backdrop-blur-xl flex items-center gap-2 shadow-2xl">
+              <span className="flex items-center gap-1.5 text-n1-text-secondary shrink-0">
+                <span className="w-2 h-2 rounded-full bg-n1-warning" />
                 <span className="text-[11px] sm:text-xs">Free Scroll</span>
               </span>
-              <span className="text-zinc-600">|</span>
+              <span className="text-n1-border-strong">|</span>
               <button
                 type="button"
                 onClick={handleSnapToAdmin}
-                className="px-2.5 py-0.5 rounded-full bg-purple-500/25 hover:bg-purple-500/40 text-purple-200 hover:text-white text-[11px] sm:text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer shrink-0"
+                className="px-2.5 py-0.5 rounded-full bg-n1-accent-soft hover:bg-n1-accent/25 text-n1-accent-text hover:text-n1-text-primary text-[11px] sm:text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer shrink-0"
                 title="Snap back to Admin's active changes"
               >
                 <span>🎯 Snap to Admin</span>
               </button>
             </div>
           ) : autoFocusEnabled ? (
-            <div className="px-3.5 py-1 rounded-full bg-[#10101c]/90 border border-emerald-500/30 text-emerald-300 text-xs font-medium backdrop-blur-md flex items-center gap-2 shadow-lg">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <div className="px-3.5 py-1 rounded-full bg-n1-nav-bg border border-n1-success-border text-n1-success-text text-xs font-medium backdrop-blur-md flex items-center gap-2 shadow-lg">
+              <span className="w-2 h-2 rounded-full bg-n1-success animate-pulse" />
               <span className="text-[11px] sm:text-xs">🎯 Focusing on Admin</span>
               <button
                 type="button"
                 onClick={() => setIsUserExploring(true)}
-                className="text-zinc-400 hover:text-zinc-200 text-[10px] sm:text-[11px] underline ml-1 cursor-pointer"
+                className="text-n1-text-muted hover:text-n1-text-primary text-[10px] sm:text-[11px] underline ml-1 cursor-pointer"
                 title="Explore anywhere on canvas without auto-repositioning"
               >
                 Explore
               </button>
             </div>
           ) : (
-            <div className="px-3 py-1 rounded-full bg-[#10101c]/90 border border-zinc-700 text-zinc-400 text-xs font-medium backdrop-blur-md flex items-center gap-2 shadow-lg">
+            <div className="px-3 py-1 rounded-full bg-n1-nav-bg border border-n1-border text-n1-text-secondary text-xs font-medium backdrop-blur-md flex items-center gap-2 shadow-lg">
               <span className="text-[11px] sm:text-xs">👁️ Free View</span>
               <button
                 type="button"
                 onClick={handleSnapToAdmin}
-                className="text-cyan-400 hover:text-cyan-300 text-xs font-semibold ml-1 cursor-pointer"
+                className="text-n1-board hover:underline text-xs font-semibold ml-1 cursor-pointer"
               >
                 Follow Admin
               </button>

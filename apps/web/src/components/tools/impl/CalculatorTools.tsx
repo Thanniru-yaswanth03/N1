@@ -51,12 +51,12 @@ export function GstCalculatorTool() {
               min="0"
               value={amount}
               onChange={e => setAmount(Number(e.target.value))}
-              className="w-full p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-lg font-mono font-bold text-white focus:outline-none focus:border-purple-500"
+              className="w-full p-3 rounded-lg border border-n1-border bg-n1-surface-raised text-lg font-mono font-bold text-n1-text-primary focus:outline-none focus:border-n1-accent"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-2">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2">
               Calculation Type
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -64,8 +64,8 @@ export function GstCalculatorTool() {
                 onClick={() => setIsInclusive(false)}
                 className={`py-3 text-xs font-semibold rounded-lg border transition-colors ${
                   !isInclusive
-                    ? 'border-purple-500 bg-purple-500/20 text-purple-300 font-bold'
-                    : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)]'
+                    ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-bold'
+                    : 'border-n1-border-subtle text-n1-text-secondary hover:bg-n1-surface-raised'
                 }`}
               >
                 GST Exclusive (+ Add GST)
@@ -74,8 +74,8 @@ export function GstCalculatorTool() {
                 onClick={() => setIsInclusive(true)}
                 className={`py-3 text-xs font-semibold rounded-lg border transition-colors ${
                   isInclusive
-                    ? 'border-purple-500 bg-purple-500/20 text-purple-300 font-bold'
-                    : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)]'
+                    ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-bold'
+                    : 'border-n1-border-subtle text-n1-text-secondary hover:bg-n1-surface-raised'
                 }`}
               >
                 GST Inclusive (Extract GST)
@@ -85,7 +85,7 @@ export function GstCalculatorTool() {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-2">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2">
             Tax Slab Rate (%)
           </label>
           <div className="flex flex-wrap gap-2.5">
@@ -95,8 +95,8 @@ export function GstCalculatorTool() {
                 onClick={() => setRate(r)}
                 className={`px-4 py-2 text-xs font-mono font-bold rounded-lg border transition-colors ${
                   rate === r
-                    ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300'
-                    : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)]'
+                    ? 'border-n1-success-border bg-n1-success-soft text-n1-success-text'
+                    : 'border-n1-border-subtle text-n1-text-secondary hover:bg-n1-surface-raised'
                 }`}
               >
                 {r}%
@@ -108,38 +108,38 @@ export function GstCalculatorTool() {
 
       {/* Result Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)]">
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--color-text-muted)] block mb-1">
+        <div className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface">
+          <span className="text-[10px] uppercase tracking-wider font-semibold text-n1-text-muted block mb-1">
             Base Net Amount
           </span>
-          <span className="text-xl font-mono font-bold text-white">
+          <span className="text-xl font-mono font-bold text-n1-text-primary">
             ₹{result.baseAmount.toFixed(2)}
           </span>
         </div>
 
-        <div className="p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)]">
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--color-text-muted)] block mb-1">
+        <div className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface">
+          <span className="text-[10px] uppercase tracking-wider font-semibold text-n1-text-muted block mb-1">
             CGST ({rate / 2}%)
           </span>
-          <span className="text-xl font-mono font-bold text-purple-300">
+          <span className="text-xl font-mono font-bold text-n1-accent-text">
             ₹{result.cgst.toFixed(2)}
           </span>
         </div>
 
-        <div className="p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)]">
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--color-text-muted)] block mb-1">
+        <div className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface">
+          <span className="text-[10px] uppercase tracking-wider font-semibold text-n1-text-muted block mb-1">
             SGST ({rate / 2}%)
           </span>
-          <span className="text-xl font-mono font-bold text-purple-300">
+          <span className="text-xl font-mono font-bold text-n1-accent-text">
             ₹{result.sgst.toFixed(2)}
           </span>
         </div>
 
-        <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10">
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-emerald-300 block mb-1">
+        <div className="p-4 rounded-xl border border-n1-success-border bg-n1-success-soft">
+          <span className="text-[10px] uppercase tracking-wider font-semibold text-n1-success-text block mb-1">
             Total Final Price
           </span>
-          <span className="text-xl font-mono font-bold text-emerald-400">
+          <span className="text-xl font-mono font-bold text-n1-success-text">
             ₹{result.totalAmount.toFixed(2)}
           </span>
         </div>
@@ -188,12 +188,12 @@ export function EmiCalculatorTool() {
             step="10000"
             value={loanAmount}
             onChange={e => setLoanAmount(Number(e.target.value))}
-            className="w-full p-2.5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-white focus:outline-none focus:border-purple-500"
+            className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-text-primary focus:outline-none focus:border-n1-accent"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-2">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2">
             Interest Rate (% p.a.)
           </label>
           <input
@@ -203,12 +203,12 @@ export function EmiCalculatorTool() {
             step="0.1"
             value={interestRate}
             onChange={e => setInterestRate(Number(e.target.value))}
-            className="w-full p-2.5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-white focus:outline-none focus:border-purple-500"
+            className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-text-primary focus:outline-none focus:border-n1-accent"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-2">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2">
             Tenure (Years)
           </label>
           <input
@@ -217,17 +217,17 @@ export function EmiCalculatorTool() {
             max="30"
             value={tenureYears}
             onChange={e => setTenureYears(Number(e.target.value))}
-            className="w-full p-2.5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-white focus:outline-none focus:border-purple-500"
+            className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-text-primary focus:outline-none focus:border-n1-accent"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-5 rounded-xl border border-purple-500/30 bg-purple-500/10 text-center">
-          <span className="text-xs uppercase tracking-wider font-semibold text-purple-300 block mb-1">
+        <div className="p-5 rounded-xl border border-n1-accent-border bg-n1-accent-soft text-center">
+          <span className="text-xs uppercase tracking-wider font-semibold text-n1-accent-text block mb-1">
             Monthly EMI
           </span>
-          <span className="text-2xl sm:text-3xl font-mono font-bold text-white">
+          <span className="text-2xl sm:text-3xl font-mono font-bold text-n1-text-primary">
             ₹{Math.round(monthlyEmi).toLocaleString('en-IN')}
           </span>
         </div>
@@ -278,8 +278,8 @@ export function PercentageCalculatorTool() {
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Mode 1 */}
-        <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-purple-300">
+        <div className="p-5 rounded-xl border border-n1-border-subtle bg-n1-surface space-y-4">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-n1-accent-text">
             What is X% of Y?
           </h4>
           <div className="space-y-2">
@@ -287,26 +287,26 @@ export function PercentageCalculatorTool() {
               type="number"
               value={valA}
               onChange={e => setValA(Number(e.target.value))}
-              className="w-full p-2 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] text-xs font-mono text-white"
+              className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
               placeholder="X %"
             />
             <input
               type="number"
               value={valB}
               onChange={e => setValB(Number(e.target.value))}
-              className="w-full p-2 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] text-xs font-mono text-white"
+              className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
               placeholder="Y number"
             />
           </div>
-          <div className="pt-2 border-t border-[var(--color-border-subtle)]">
-            <span className="text-[10px] text-[var(--color-text-muted)] block">Result:</span>
-            <span className="text-xl font-mono font-bold text-white">{res1}</span>
+          <div className="pt-2 border-t border-n1-border-subtle">
+            <span className="text-[10px] text-n1-text-muted block">Result:</span>
+            <span className="text-xl font-mono font-bold text-n1-text-primary">{res1}</span>
           </div>
         </div>
 
         {/* Mode 2 */}
-        <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-blue-300">
+        <div className="p-5 rounded-xl border border-n1-border-subtle bg-n1-surface space-y-4">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-n1-info-text">
             X is what % of Y?
           </h4>
           <div className="space-y-2">
@@ -314,26 +314,26 @@ export function PercentageCalculatorTool() {
               type="number"
               value={partA}
               onChange={e => setPartA(Number(e.target.value))}
-              className="w-full p-2 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] text-xs font-mono text-white"
+              className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
               placeholder="X value"
             />
             <input
               type="number"
               value={partB}
               onChange={e => setPartB(Number(e.target.value))}
-              className="w-full p-2 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] text-xs font-mono text-white"
+              className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
               placeholder="Y total"
             />
           </div>
-          <div className="pt-2 border-t border-[var(--color-border-subtle)]">
-            <span className="text-[10px] text-[var(--color-text-muted)] block">Result:</span>
-            <span className="text-xl font-mono font-bold text-white">{res2}%</span>
+          <div className="pt-2 border-t border-n1-border-subtle">
+            <span className="text-[10px] text-n1-text-muted block">Result:</span>
+            <span className="text-xl font-mono font-bold text-n1-text-primary">{res2}%</span>
           </div>
         </div>
 
         {/* Mode 3 */}
-        <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
+        <div className="p-5 rounded-xl border border-n1-border-subtle bg-n1-surface space-y-4">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-n1-success-text">
             Increase / Decrease %
           </h4>
           <div className="space-y-2">
@@ -341,20 +341,20 @@ export function PercentageCalculatorTool() {
               type="number"
               value={fromVal}
               onChange={e => setFromVal(Number(e.target.value))}
-              className="w-full p-2 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] text-xs font-mono text-white"
+              className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
               placeholder="From value"
             />
             <input
               type="number"
               value={toVal}
               onChange={e => setToVal(Number(e.target.value))}
-              className="w-full p-2 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] text-xs font-mono text-white"
+              className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
               placeholder="To value"
             />
           </div>
-          <div className="pt-2 border-t border-[var(--color-border-subtle)]">
-            <span className="text-[10px] text-[var(--color-text-muted)] block">Change:</span>
-            <span className="text-xl font-mono font-bold text-emerald-400">{res3}</span>
+          <div className="pt-2 border-t border-n1-border-subtle">
+            <span className="text-[10px] text-n1-text-muted block">Change:</span>
+            <span className="text-xl font-mono font-bold text-n1-success-text">{res3}</span>
           </div>
         </div>
       </div>
@@ -397,12 +397,12 @@ export function DiscountCalculatorTool() {
             min="0"
             value={originalPrice}
             onChange={e => setOriginalPrice(Number(e.target.value))}
-            className="w-full p-2.5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-white focus:outline-none"
+            className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-text-primary focus:outline-none"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-2">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2">
             Primary Discount (%)
           </label>
           <input
@@ -411,12 +411,12 @@ export function DiscountCalculatorTool() {
             max="100"
             value={discountPercent}
             onChange={e => setDiscountPercent(Number(e.target.value))}
-            className="w-full p-2.5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-white focus:outline-none"
+            className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-text-primary focus:outline-none"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-2">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2">
             Extra Coupon Discount (%)
           </label>
           <input
@@ -425,26 +425,26 @@ export function DiscountCalculatorTool() {
             max="100"
             value={extraCoupon}
             onChange={e => setExtraCoupon(Number(e.target.value))}
-            className="w-full p-2.5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-white focus:outline-none"
+            className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-text-primary focus:outline-none"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-center">
-          <span className="text-xs uppercase tracking-wider font-semibold text-emerald-300 block mb-1">
+        <div className="p-5 rounded-xl border border-n1-success-border bg-n1-success-soft text-center">
+          <span className="text-xs uppercase tracking-wider font-semibold text-n1-success-text block mb-1">
             You Pay (Final Price)
           </span>
-          <span className="text-3xl font-mono font-bold text-white">
+          <span className="text-3xl font-mono font-bold text-n1-text-primary">
             ₹{finalPrice.toFixed(2)}
           </span>
         </div>
 
-        <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-center">
-          <span className="text-xs uppercase tracking-wider font-semibold text-[var(--color-text-muted)] block mb-1">
+        <div className="p-5 rounded-xl border border-n1-border-subtle bg-n1-surface text-center">
+          <span className="text-xs uppercase tracking-wider font-semibold text-n1-text-muted block mb-1">
             You Save
           </span>
-          <span className="text-3xl font-mono font-bold text-purple-400">
+          <span className="text-3xl font-mono font-bold text-n1-accent-text">
             ₹{totalSaved.toFixed(2)}
           </span>
         </div>
@@ -521,21 +521,21 @@ export function AgeCalculatorTool() {
           type="date"
           value={birthDate}
           onChange={e => setBirthDate(e.target.value)}
-          className="w-full p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-white focus:outline-none focus:border-purple-500"
+          className="w-full p-3 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-text-primary focus:outline-none focus:border-n1-accent"
         />
       </div>
 
       {ageData && (
         <div className="space-y-4">
           {/* Exact Age */}
-          <div className="p-6 rounded-2xl border border-purple-500/30 bg-purple-500/10 text-center">
-            <span className="text-xs uppercase tracking-wider font-semibold text-purple-300 block mb-2">
+          <div className="p-6 rounded-2xl border border-n1-accent-border bg-n1-accent-soft text-center">
+            <span className="text-xs uppercase tracking-wider font-semibold text-n1-accent-text block mb-2">
               Exact Age
             </span>
-            <div className="text-3xl sm:text-4xl font-mono font-bold text-white tracking-tight">
-              {ageData.years} <span className="text-sm font-normal text-purple-300 mr-2">years</span>
-              {ageData.months} <span className="text-sm font-normal text-purple-300 mr-2">months</span>
-              {ageData.days} <span className="text-sm font-normal text-purple-300">days</span>
+            <div className="text-3xl sm:text-4xl font-mono font-bold text-n1-text-primary tracking-tight">
+              {ageData.years} <span className="text-sm font-normal text-n1-accent-text mr-2">years</span>
+              {ageData.months} <span className="text-sm font-normal text-n1-accent-text mr-2">months</span>
+              {ageData.days} <span className="text-sm font-normal text-n1-accent-text">days</span>
             </div>
           </div>
 

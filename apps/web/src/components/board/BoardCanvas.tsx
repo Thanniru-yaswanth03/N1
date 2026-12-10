@@ -3,6 +3,7 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { BoardElement, BoardPoint, BoardShapeType, ConnectedBoardUser } from '@n1/shared';
 import { CanvasTool } from './BoardToolbar';
+import { useTheme } from '../theme-provider';
 
 export interface RemoteLiveStroke {
   userId: string;
@@ -160,6 +161,8 @@ export function BoardCanvas({
   isUserExploring = false,
   onUserManualPan,
 }: BoardCanvasProps) {
+  const { resolvedTheme } = useTheme();
+  const isLightBoard = resolvedTheme === 'light';
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -1062,14 +1065,14 @@ export function BoardCanvas({
     ctx.translate(pan.x, pan.y);
     ctx.scale(zoom, zoom);
 
-    // Draw subtle dark dot grid
+    // Draw subtle theme-aware dot grid
     const gridSize = 24;
     const startX = Math.floor(-pan.x / zoom / gridSize) * gridSize - gridSize * 2;
     const startY = Math.floor(-pan.y / zoom / gridSize) * gridSize - gridSize * 2;
     const endX = startX + width / zoom + gridSize * 4;
     const endY = startY + height / zoom + gridSize * 4;
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+    ctx.fillStyle = isLightBoard ? 'rgba(15, 23, 42, 0.14)' : 'rgba(255, 255, 255, 0.055)';
     for (let x = startX; x < endX; x += gridSize) {
       for (let y = startY; y < endY; y += gridSize) {
         ctx.beginPath();
@@ -1078,6 +1081,14 @@ export function BoardCanvas({
       }
     }
 
+    const adaptCanvasColor = (rawColor?: string) => {
+      const c = (rawColor || '').trim().toLowerCase();
+      if (isLightBoard && (c === '#ffffff' || c === '#fff')) return '#0e111b';
+      if (isLightBoard && c === '#00f0ff') return '#0e7490';
+      if (!isLightBoard && (c === '#0e111b' || c === '#000000' || c === '#000')) return '#f2f4fa';
+      return rawColor || (isLightBoard ? '#4338ca' : '#a855f7');
+    };
+
     // Sort elements by zIndex
     const sorted = [...elements].sort((a, b) => a.zIndex - b.zIndex);
 
@@ -1085,7 +1096,8 @@ export function BoardCanvas({
       ctx.save();
       ctx.translate(el.x, el.y);
 
-      ctx.strokeStyle = el.color || '#a855f7';
+      const resolvedStrokeColor = adaptCanvasColor(el.color || '#a855f7');
+      ctx.strokeStyle = resolvedStrokeColor;
       ctx.fillStyle = el.fillColor || 'transparent';
       ctx.lineWidth = el.strokeWidth || 2;
       ctx.lineCap = 'round';
@@ -1106,12 +1118,13 @@ export function BoardCanvas({
 
         case 'sticky': {
           // Sticky note container
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+          ctx.shadowColor = isLightBoard ? 'rgba(15, 23, 42, 0.14)' : 'rgba(0, 0, 0, 0.45)';
           ctx.shadowBlur = 14;
           ctx.shadowOffsetY = 4;
 
-          ctx.fillStyle = el.fillColor || 'rgba(251, 191, 36, 0.2)';
-          ctx.strokeStyle = el.color || '#fbbf24';
+          ctx.fillStyle =
+            el.fillColor || (isLightBoard ? 'rgba(254, 243, 199, 0.94)' : 'rgba(251, 191, 36, 0.2)');
+          ctx.strokeStyle = isLightBoard ? '#d97706' : el.color || '#fbbf24';
           ctx.beginPath();
           ctx.roundRect(0, 0, el.width, el.height, 10);
           ctx.fill();
@@ -1119,14 +1132,14 @@ export function BoardCanvas({
           ctx.stroke();
 
           // Sticky Pin
-          ctx.fillStyle = el.color;
+          ctx.fillStyle = isLightBoard ? '#d97706' : el.color;
           ctx.beginPath();
           ctx.arc(el.width / 2, 10, 3.5, 0, Math.PI * 2);
           ctx.fill();
 
           // Sticky Content (only when not editing)
           if (el.id !== editingId) {
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = isLightBoard ? '#0e111b' : '#ffffff';
             ctx.font = `${el.fontSize || 13}px sans-serif`;
             const content = el.content || 'Double click to edit';
             const lines = wrapText(ctx, content, el.width - 24);
@@ -1149,23 +1162,23 @@ export function BoardCanvas({
                   ctx.lineTo(17, yPos - 2.5);
                   ctx.lineTo(21, yPos - 8.5);
                   ctx.stroke();
-                  ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+                  ctx.fillStyle = isLightBoard ? 'rgba(14, 17, 27, 0.55)' : 'rgba(255, 255, 255, 0.55)';
                   ctx.fillText(labelText, 28, yPos);
                   // Strike-through
                   const tWidth = ctx.measureText(labelText).width;
-                  ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+                  ctx.strokeStyle = isLightBoard ? 'rgba(14, 17, 27, 0.4)' : 'rgba(255, 255, 255, 0.4)';
                   ctx.lineWidth = 1;
                   ctx.beginPath();
                   ctx.moveTo(28, yPos - 4);
                   ctx.lineTo(28 + tWidth, yPos - 4);
                   ctx.stroke();
                 } else {
-                  ctx.strokeStyle = el.color || '#fbbf24';
+                  ctx.strokeStyle = isLightBoard ? '#d97706' : el.color || '#fbbf24';
                   ctx.lineWidth = 1.5;
                   ctx.beginPath();
                   ctx.roundRect(12, yPos - 11, 12, 12, 3);
                   ctx.stroke();
-                  ctx.fillStyle = '#ffffff';
+                  ctx.fillStyle = isLightBoard ? '#0e111b' : '#ffffff';
                   ctx.fillText(labelText, 28, yPos);
                 }
                 ctx.restore();
@@ -1235,7 +1248,7 @@ export function BoardCanvas({
 
           // Shape Center Text
           if (el.content && el.id !== editingId) {
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = isLightBoard ? '#0e111b' : '#ffffff';
             ctx.font = `${el.fontSize || 13}px ${
               el.fontFamily === 'mono' ? 'monospace' : 'sans-serif'
             }`;
@@ -1274,7 +1287,7 @@ export function BoardCanvas({
             h - headLength * Math.sin(angle + Math.PI / 6)
           );
           ctx.closePath();
-          ctx.fillStyle = el.color || '#a855f7';
+          ctx.fillStyle = resolvedStrokeColor;
           ctx.fill();
           break;
         }
@@ -1288,7 +1301,7 @@ export function BoardCanvas({
             const lineHeight = fontSize + 6;
 
             if (hasContent) {
-              ctx.fillStyle = el.color || '#00f0ff';
+              ctx.fillStyle = adaptCanvasColor(el.color || '#00f0ff');
               ctx.font = `${fontSize}px ${fontFam}`;
               const lines = wrapText(ctx, el.content || '', Math.max(120, el.width));
               lines.forEach((l, idx) => {
@@ -1296,7 +1309,7 @@ export function BoardCanvas({
               });
             } else if (selectedIds.has(el.id)) {
               // Empty text element placeholder (only shown when selected to avoid canvas clutter)
-              ctx.fillStyle = 'rgba(100, 116, 139, 0.7)';
+              ctx.fillStyle = isLightBoard ? 'rgba(71, 85, 105, 0.7)' : 'rgba(100, 116, 139, 0.7)';
               ctx.font = `italic ${fontSize}px ${fontFam}`;
               ctx.fillText('Type text here...', 0, fontSize);
             }
@@ -1308,7 +1321,8 @@ export function BoardCanvas({
       // Selection bounding box & functional resize handles (suppressed when actively editing)
       if (selectedIds.has(el.id) && el.id !== editingId) {
         const isSingleSelected = selectedIds.size === 1;
-        ctx.strokeStyle = '#00f0ff';
+        const selectionAccent = isLightBoard ? '#0e7490' : '#00f0ff';
+        ctx.strokeStyle = selectionAccent;
         ctx.lineWidth = 1.2 / zoom;
         ctx.setLineDash([4 / zoom, 4 / zoom]);
         ctx.strokeRect(-4, -4, el.width + 8, el.height + 8);
@@ -1338,7 +1352,7 @@ export function BoardCanvas({
           handles.forEach(h => {
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(h.x - handleRadius, h.y - handleRadius, handleRadius * 2, handleRadius * 2);
-            ctx.strokeStyle = '#00f0ff';
+            ctx.strokeStyle = selectionAccent;
             ctx.lineWidth = 1.2 / zoom;
             ctx.strokeRect(h.x - handleRadius, h.y - handleRadius, handleRadius * 2, handleRadius * 2);
           });
@@ -1486,6 +1500,7 @@ export function BoardCanvas({
     selectedIds,
     strokeWidth,
     zoom,
+    isLightBoard,
   ]);
 
   // Event-driven dirty-flag canvas render scheduling (eliminates 60fps idle CPU/battery burn)
@@ -2294,16 +2309,16 @@ export function BoardCanvas({
       onPointerCancel={handlePointerUp}
       onDoubleClick={handleDoubleClick}
       style={{ touchAction: 'none' }}
-      className={`relative w-full h-full overflow-hidden select-none bg-[#09090f] ${getCanvasCursor()}`}
+      className={`relative w-full h-full overflow-hidden select-none bg-n1-board-canvas text-n1-text-primary ${getCanvasCursor()}`}
     >
       <canvas ref={canvasRef} className="block w-full h-full" style={{ touchAction: 'none' }} />
 
       {/* Floating Eraser Area Delete Helper Banner */}
       {activeTool === 'eraser' && (
         <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 pointer-events-none animate-in fade-in slide-in-from-top-2 duration-150">
-          <div className="px-3.5 py-1.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-semibold backdrop-blur-md flex items-center gap-2 shadow-lg">
+          <div className="px-3.5 py-1.5 rounded-full bg-n1-error-soft border border-n1-error-border text-n1-error-text text-xs font-semibold backdrop-blur-md flex items-center gap-2 shadow-lg">
             <span>🗑️ Area Eraser</span>
-            <span className="text-[11px] text-zinc-400 font-normal hidden sm:inline">
+            <span className="text-[11px] text-n1-text-secondary font-normal hidden sm:inline">
               • Click or drag a box across any text or diagram to delete (Undo with Ctrl+Z)
             </span>
           </div>
@@ -2322,7 +2337,7 @@ export function BoardCanvas({
           onTouchStart={e => e.stopPropagation()}
           onTouchEnd={e => e.stopPropagation()}
         >
-          <div className="h-9 sm:h-10 px-2 sm:px-2.5 rounded-full bg-[#0d0d18]/95 border border-white/12 text-white text-xs font-medium backdrop-blur-xl flex items-center gap-1 sm:gap-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.7)] max-w-[calc(100vw-24px)] overflow-x-auto no-scrollbar">
+          <div className="h-9 sm:h-10 px-2 sm:px-2.5 rounded-full bg-n1-nav-bg border border-n1-border text-n1-text-primary text-xs font-medium backdrop-blur-xl flex items-center gap-1 sm:gap-1.5 shadow-2xl max-w-[calc(100vw-24px)] overflow-x-auto no-scrollbar">
             {/* Quick Edit button for text/sticky/shape */}
             {(selectedElement.type === 'text' || selectedElement.type === 'sticky' || selectedElement.type === 'shape') && (
               <button
@@ -2331,7 +2346,7 @@ export function BoardCanvas({
                   e.stopPropagation();
                   startEditing(selectedElement);
                 }}
-                className="h-7 px-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 active:scale-95 text-cyan-300 hover:text-white border border-cyan-500/30 text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer shrink-0"
+                className="h-7 px-2 rounded-lg bg-n1-board-soft hover:bg-n1-board/20 active:scale-95 text-n1-board border border-n1-board-border text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer shrink-0"
                 title="Edit Text (Enter or Double-click)"
               >
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -2361,7 +2376,7 @@ export function BoardCanvas({
                     return next;
                   });
                 }}
-                className="h-7 px-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 active:scale-95 text-emerald-300 text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer shrink-0"
+                className="h-7 px-2 rounded-lg bg-n1-success-soft hover:bg-n1-success/20 active:scale-95 text-n1-success-text text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer shrink-0"
                 title="Toggle checklist item"
               >
                 <span>✅</span>
@@ -2371,7 +2386,7 @@ export function BoardCanvas({
             {/* Font Size Adjusters for text & sticky */}
             {(selectedElement.type === 'text' || selectedElement.type === 'sticky') && (
               <>
-                <div className="flex items-center rounded-lg bg-white/5 border border-white/10 p-0.5 shrink-0">
+                <div className="flex items-center rounded-lg bg-n1-surface-raised border border-n1-border p-0.5 shrink-0">
                   <button
                     type="button"
                     title="Smaller text (A-)"
@@ -2379,11 +2394,11 @@ export function BoardCanvas({
                       e.stopPropagation();
                       handleFontSizeAdjust(-2);
                     }}
-                    className="w-6 h-6 rounded hover:bg-white/10 active:scale-95 text-zinc-300 hover:text-white flex items-center justify-center font-bold text-[11px] transition-colors cursor-pointer"
+                    className="w-6 h-6 rounded hover:bg-n1-surface-overlay active:scale-95 text-n1-text-secondary hover:text-n1-text-primary flex items-center justify-center font-bold text-[11px] transition-colors cursor-pointer"
                   >
                     A−
                   </button>
-                  <span className="text-[11px] font-mono font-bold text-cyan-300 px-1 text-center min-w-[30px] select-none">
+                  <span className="text-[11px] font-mono font-bold text-n1-board px-1 text-center min-w-[30px] select-none">
                     {selectedElement.fontSize || (selectedElement.type === 'sticky' ? 13 : 16)}
                   </span>
                   <button
@@ -2393,16 +2408,16 @@ export function BoardCanvas({
                       e.stopPropagation();
                       handleFontSizeAdjust(2);
                     }}
-                    className="w-6 h-6 rounded hover:bg-white/10 active:scale-95 text-zinc-300 hover:text-white flex items-center justify-center font-bold text-[11px] transition-colors cursor-pointer"
+                    className="w-6 h-6 rounded hover:bg-n1-surface-overlay active:scale-95 text-n1-text-secondary hover:text-n1-text-primary flex items-center justify-center font-bold text-[11px] transition-colors cursor-pointer"
                   >
                     A+
                   </button>
                 </div>
-                <div className="w-px h-3.5 bg-white/10 mx-0.5 shrink-0" />
+                <div className="w-px h-3.5 bg-n1-border mx-0.5 shrink-0" />
               </>
             )}
 
-            {/* Inline Color Palette Dots (One-click instant color change, zero messy popovers!) */}
+            {/* Inline Color Palette Dots */}
             <div className="flex items-center gap-1 shrink-0 px-0.5">
               {PALETTE_COLORS.map(c => {
                 const isCurrent = (selectedElement.color || '#00f0ff').toLowerCase() === c.toLowerCase();
@@ -2414,9 +2429,9 @@ export function BoardCanvas({
                       e.stopPropagation();
                       handleColorSelect(c);
                     }}
-                    className={`w-4.5 h-4.5 sm:w-5 sm:h-5 rounded-full cursor-pointer transition-all duration-150 flex items-center justify-center shrink-0 ${
+                    className={`w-4.5 h-4.5 sm:w-5 sm:h-5 rounded-full border border-n1-border cursor-pointer transition-all duration-150 flex items-center justify-center shrink-0 ${
                       isCurrent
-                        ? 'ring-2 ring-white scale-110 shadow-[0_0_8px_rgba(255,255,255,0.7)]'
+                        ? 'ring-2 ring-n1-board scale-110 shadow-sm'
                         : 'opacity-85 hover:opacity-100 hover:scale-115'
                     }`}
                     style={{ backgroundColor: c }}
@@ -2427,7 +2442,7 @@ export function BoardCanvas({
               {/* Custom Color Wheel */}
               <label
                 title="Custom color wheel"
-                className="w-4.5 h-4.5 sm:w-5 sm:h-5 rounded-full bg-gradient-to-tr from-rose-500 via-amber-400 to-cyan-400 cursor-pointer overflow-hidden ring-1 ring-white/30 hover:scale-115 transition-all relative flex items-center justify-center shrink-0"
+                className="w-4.5 h-4.5 sm:w-5 sm:h-5 rounded-full bg-gradient-to-tr from-rose-500 via-amber-400 to-cyan-400 cursor-pointer overflow-hidden ring-1 ring-n1-border hover:scale-115 transition-all relative flex items-center justify-center shrink-0"
               >
                 <input
                   type="color"
@@ -2444,7 +2459,7 @@ export function BoardCanvas({
               </label>
             </div>
 
-            <div className="w-px h-3.5 bg-white/10 mx-0.5 shrink-0" />
+            <div className="w-px h-3.5 bg-n1-border mx-0.5 shrink-0" />
 
             {/* Duplicate button */}
             <button
@@ -2453,7 +2468,7 @@ export function BoardCanvas({
                 e.stopPropagation();
                 handleDuplicateSelected();
               }}
-              className="h-7 w-7 rounded-lg hover:bg-white/10 active:scale-95 text-zinc-300 hover:text-white transition-all flex items-center justify-center cursor-pointer shrink-0"
+              className="h-7 w-7 rounded-lg hover:bg-n1-surface-raised active:scale-95 text-n1-text-secondary hover:text-n1-text-primary transition-all flex items-center justify-center cursor-pointer shrink-0"
               title="Duplicate (Ctrl+D)"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -2468,7 +2483,7 @@ export function BoardCanvas({
                 e.stopPropagation();
                 handleDeleteSelected();
               }}
-              className="h-7 w-7 rounded-lg hover:bg-rose-500/20 active:scale-95 text-rose-400 hover:text-rose-200 transition-all flex items-center justify-center cursor-pointer shrink-0"
+              className="h-7 w-7 rounded-lg hover:bg-n1-error-soft active:scale-95 text-n1-error-text transition-all flex items-center justify-center cursor-pointer shrink-0"
               title="Delete (Del or Backspace)"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -2484,7 +2499,7 @@ export function BoardCanvas({
                 setSelectedId(null);
                 setSelectedIds(new Set());
               }}
-              className="h-7 w-7 rounded-lg hover:bg-white/10 active:scale-95 text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="h-7 w-7 rounded-lg hover:bg-n1-surface-raised active:scale-95 text-n1-text-muted hover:text-n1-text-primary flex items-center justify-center transition-colors cursor-pointer shrink-0"
               title="Deselect (Escape)"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -2498,28 +2513,28 @@ export function BoardCanvas({
       {/* Empty State Onboarding Overlay */}
       {elements.length === 0 && !isDrawing && (
         <div className="absolute inset-0 flex items-center justify-center p-4 pointer-events-none z-10 select-none animate-in fade-in duration-300">
-          <div className="max-w-md w-full p-5 sm:p-7 rounded-3xl border border-cyan-500/20 bg-[#09090f]/90 backdrop-blur-xl text-center space-y-4 shadow-2xl">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-300 text-xl shadow-inner">
+          <div className="max-w-md w-full p-5 sm:p-7 rounded-panel border border-n1-board-border bg-n1-surface/95 backdrop-blur-xl text-center space-y-4 shadow-2xl">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-n1-board-soft border border-n1-board-border flex items-center justify-center text-n1-board text-xl shadow-inner">
               🎨
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-white font-brand">Collaborative Canvas Ready</h3>
-              <p className="text-xs text-[var(--color-text-secondary)] mt-1 leading-relaxed">
+              <h3 className="text-base sm:text-lg font-bold text-n1-text-primary">Collaborative Canvas Ready</h3>
+              <p className="text-xs text-n1-text-secondary mt-1 leading-relaxed">
                 Pick a text box, sticky note, shape, or pen from the toolbar below. Click anywhere or double click any text to type.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-left">
-              <div className="p-2.5 rounded-xl bg-white/5 border border-white/5 space-y-1">
-                <span className="text-[10px] font-mono text-cyan-300 font-bold uppercase block">1. Text (T)</span>
-                <p className="text-[11px] text-[var(--color-text-muted)] leading-tight">Click canvas &amp; start typing immediately</p>
+              <div className="p-2.5 rounded-xl bg-n1-surface-raised border border-n1-border-subtle space-y-1">
+                <span className="text-[10px] font-mono text-n1-board font-bold uppercase block">1. Text (T)</span>
+                <p className="text-[11px] text-n1-text-muted leading-tight">Click canvas &amp; start typing immediately</p>
               </div>
-              <div className="p-2.5 rounded-xl bg-white/5 border border-white/5 space-y-1">
-                <span className="text-[10px] font-mono text-cyan-300 font-bold uppercase block">2. Double Click</span>
-                <p className="text-[11px] text-[var(--color-text-muted)] leading-tight">Double-click any text to edit directly</p>
+              <div className="p-2.5 rounded-xl bg-n1-surface-raised border border-n1-border-subtle space-y-1">
+                <span className="text-[10px] font-mono text-n1-board font-bold uppercase block">2. Double Click</span>
+                <p className="text-[11px] text-n1-text-muted leading-tight">Double-click any text to edit directly</p>
               </div>
-              <div className="p-2.5 rounded-xl bg-white/5 border border-white/5 space-y-1">
-                <span className="text-[10px] font-mono text-cyan-300 font-bold uppercase block">3. Resize &amp; Drag</span>
-                <p className="text-[11px] text-[var(--color-text-muted)] leading-tight">Drag handles to resize or reposition</p>
+              <div className="p-2.5 rounded-xl bg-n1-surface-raised border border-n1-border-subtle space-y-1">
+                <span className="text-[10px] font-mono text-n1-board font-bold uppercase block">3. Resize &amp; Drag</span>
+                <p className="text-[11px] text-n1-text-muted leading-tight">Drag handles to resize or reposition</p>
               </div>
             </div>
           </div>
@@ -2610,18 +2625,25 @@ export function BoardCanvas({
             }}
             className={`w-full resize-none outline-none transition-none shadow-2xl break-words whitespace-pre-wrap ${
               editingElement.type === 'sticky'
-                ? 'p-2.5 rounded-xl bg-amber-500/20 border-2 border-amber-400 text-amber-100 placeholder-amber-300/50'
+                ? 'p-2.5 rounded-xl bg-n1-warning-soft border-2 border-n1-warning text-n1-text-primary placeholder-n1-text-muted'
                 : editingElement.type === 'shape'
-                ? 'p-1 rounded bg-black/60 border border-dashed border-cyan-400 text-center text-white placeholder-zinc-400'
-                : 'p-1.5 rounded-lg bg-[#09090f]/95 border-2 border-cyan-400 text-cyan-200 placeholder-cyan-400/50'
+                ? 'p-1 rounded bg-n1-surface/90 border border-dashed border-n1-board text-center text-n1-text-primary placeholder-n1-text-muted'
+                : 'p-1.5 rounded-lg bg-n1-surface/95 border-2 border-n1-board text-n1-text-primary placeholder-n1-text-muted'
             }`}
             style={{
               fontSize: `${Math.max(12, (editingElement.fontSize || 16) * zoom)}px`,
               lineHeight: `${Math.max(16, ((editingElement.fontSize || 16) + 6) * zoom)}px`,
               fontFamily:
                 editingElement.fontFamily === 'mono' ? 'monospace' : 'sans-serif',
-              color: editingElement.color || (editingElement.type === 'sticky' ? '#ffffff' : '#00f0ff'),
-              caretColor: editingElement.color || '#00f0ff',
+              color:
+                editingElement.type === 'sticky'
+                  ? isLightBoard
+                    ? '#0e111b'
+                    : '#ffffff'
+                  : isLightBoard && (editingElement.color || '').toLowerCase() === '#ffffff'
+                  ? '#0e111b'
+                  : editingElement.color || (isLightBoard ? '#0e7490' : '#00f0ff'),
+              caretColor: editingElement.color || (isLightBoard ? '#0e7490' : '#00f0ff'),
               minHeight: `${editingScreenPos.minHeight}px`,
               boxSizing: 'border-box',
               textAlign: isShape ? 'center' : 'left',

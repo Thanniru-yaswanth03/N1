@@ -1,38 +1,32 @@
 # N1 2.0 Implementation Status & Defect Tracker
 
-> **Current Phase:** Phase 01 — Comprehensive Stability, Security and Functional Remediation (`COMPLETE` on `n1-v2`).  
-> **Production Baseline (`main` @ `d559746`):** Live N1 v1.1 untouched (`Drop`, `Board`, `Duel`, `Admin`, `32 Tools`). Next scheduled work: **Phase 02** (Design System, Self-Hosted Fonts & Dual-Theme Parity).
+> **Current Phase:** Phase 02 — Premium Visual Identity, Design System and Experience Foundations (`COMPLETE` on `n1-v2`).  
+> **Production Baseline (`main` @ `d559746`):** Live N1 v1.1 untouched (`Drop`, `Board`, `Duel`, `Admin`, `32 Tools`). Next scheduled work: **Phase 03** (Adaptive 3D & Motion Engine Architecture).
 
 ---
 
-## 1. Module Implementation Census (Post-Phase 01)
+## 1. Module Implementation Census (Post-Phase 02)
 
-| Pillar / Module | Current State (`n1-v2`) | Phase 01 Remediations & Remaining Planned Work |
+| Pillar / Module | Current State (`n1-v2`) | Phase 01–02 Completed Work & Remaining Scheduled Phases |
 |---|---|---|
-| **Ephemeral Drop (`/drop`, `/d/[code]`)** | **Hardened (Phase 01 Complete)** | Early `200MB` upload cap, multi-file burn-after-reading cleanup before stream close, `EXDEV` move fallback, `tmp/` sweep, `<4B` `.txt` signature/control-byte fix, honest copy. *Phase 05–06/17:* query-token header-only migration, `S3StorageService`. |
-| **Study Board (`/board`, `/board/[code]`)** | **Hardened & Mobile-Fixed (Phase 01 Complete)** | Always-visible `Share` (`320px–3840px`), stacked tablet zoom dock, `"View Only"` tag fix, non-blocking dialogs, `CLAIM_HOST` Zod support, REST/WS auth & `ELEMENT_CHANGE` persistence, dirty-render `BoardCanvas`, SVG stroke/highlighter export. *Phase 02/07–08:* Light/Dark semantic tokens, `SEC-10` server kick tokens, mini-map. |
-| **Quably Duel (`/duel`, `/duel/[code]`)** | **Hardened (Phase 01 Complete)** | `SEC-01` token separation & hijack blocks, single-settlement match finality guard, serialized `SUBMIT_ANSWER`, `activeRooms` cleanup, accessible accordions. *Phase 02/09–10:* Light/Dark theme parity, difficulty matching, expanded question bank. |
-| **Developer Toolbox (`32` tools)** | **Hardened (Phase 01 Complete)** | `DOMPurify`+`marked` XSS defense, Worker `regex-runner`, `cron-parser`+`cronstrue` schedules with TZ/DST, `pdf-lib` real XObject dimensions, object URL cleanup, SSR hydration fixes (`Timestamp`, `Age`, `Cron`), `320px` toolbar wrapping. *Phase 02/11–14:* Split-pane workbench, Light theme input text contrast polish. |
-| **Universal Image Converter (`/tools/image-converter`)** | **Hardened (Phase 01 Complete)** | `BeforeAfterModal` offloaded to disposable Worker pool, `QueueList` effect dependency fix, stabilized 15s cold-WASM Vitest timeout, `<=320px` responsive layout passing. *Phase 13:* `.zip` ingestion & `IMG_O####.AAE` matching enhancements. |
-| **Admin Console (`/admin`, `/admin/login`)** | **Hardened (Phase 01 Complete)** | Eliminated unauthenticated `401` probe on `/admin/login`, `requireAdminAuth` on `/health/metrics`, CORS `PATCH` + custom headers, `$regex` ReDoS escape, `ObjectId` guard, `totalBytesStored` sync. *Phase 16:* Token revocation store, paginated tables. |
-| **N1 2.0 Adaptive 3D, Fonts & Dual-Theme UI** | **Scheduled Next (Phase 02–04)** | Single `<main>` landmarks, `>=40px/44px` Navbar targets, `FirstUseGuide`/`Tabs` mobile overlap fixes, and `prefers-reduced-motion` already live; self-hosted `Inter`/`Satoshi`/`JetBrains Mono` fonts and Light/Dark token parity across Board/Duel/Tools start in **Phase 02**. |
+| **Design System, Brand & Fonts** | **Complete (Phase 02)** | `BrandLogo` / `BrandMark` (5 themes × 5 pillars), `favicon.svg` (`668 B`), `icon.svg` (`691 B`), `PortalHeroGraphic`, `PillarMotif`, `EmptyIllustration`, local SIL OFL 1.1 variable WOFF2 fonts (`87.9 KB` total), separated Obsidian Dark & Mineral Paper Light tokens, `27` shared UI primitives, CSS motion foundations, and live `/design-system` showcase. *Phase 03:* Adaptive 3D WebGL / R3F engine (`QualityContext`). |
+| **Portal (`/`) & Onboarding** | **Migrated & Verified (Phase 02)** | Isometric SVG hero centerpiece, semantic `n1-*` tokens in Dark & Light modes, `FirstUseGuide` mobile/desktop parity, accessible skip-link & `CommandPalette`. *Phase 04:* Interactive 3D spatial centerpiece. |
+| **Ephemeral Drop (`/drop`, `/d/[code]`)** | **Migrated & Hardened (Phases 01–02)** | `n1-drop` accent personality, Dark/Light contrast parity on forms, `RecentDropsDrawer`, `ExpiryUrgencyCard`, `ShareSheet`, early `200MB` cap, atomic multi-file burn cleanup. *Phase 05–06/17:* Query-token deprecation, `S3StorageService`. |
+| **Study Board (`/board`, `/board/[code]`)** | **Migrated & Hardened (Phases 01–02)** | Fullscreen `SiteShell` (`Navbar` & `SiteFooter` hidden cleanly in room mode), Dark Obsidian & Light Paper canvas grid/stroke adaptation, semantic headers/drawers/modals, always-visible `Share` (`320–3840px`), dirty-render canvas, SVG stroke export. *Phase 07–08:* `SEC-10` server kick tokens, spatial mini-map. |
+| **Quably Duel (`/duel`, `/duel/[code]`)** | **Migrated & Hardened (Phases 01–02)** | `n1-duel` crimson arena tokens across lobby, live match stage & results in Dark & Light modes, `SEC-01` token separation, single-settlement match finality guard. *Phase 09–10:* Difficulty matching & expanded question bank. |
+| **Developer Toolbox (`32` tools + Image Converter)** | **Migrated & Hardened (Phases 01–02)** | `n1-tools` emerald workbench styling across all 4 tool families & `ImageConverterTool` (outlined native disk button), `prose dark:prose-invert` sanitized Markdown preview, Worker `regex-runner`, `cron-parser`, `pdf-lib` XObjects, `320px` wrapping. *Phase 11–14:* Split-pane workbench, RAW/ZIP enhancements. |
+| **Admin Console (`/admin`, `/admin/login`)** | **Migrated & Hardened (Phases 01–02)** | Semantic Light/Dark `/admin/login` & moderation tables, zero unauthenticated `401` login probes, `requireAdminAuth` on `/metrics`, CORS `PATCH` + headers, `$regex` escape. *Phase 16:* Token revocation store. |
 
 ---
 
-## 2. Phase 01 Defect Resolution Tracker
+## 2. Phase 02 Deliverable Tracker (`F03`, `F04`, `F05`, `F07`)
 
-| Baseline Finding | Status | Verified Resolution |
+| Deliverable | Status | Verified Implementation |
 |---|---|---|
-| `SEC-01` Duel token exposure & hijack | **Resolved** | `duel-room.service.ts`, `duel.socket.ts`, `duel-client.ts`, `phase01-security.test.ts` |
-| `SEC-02` Markdown XSS | **Resolved** | `markdown-safe.ts`, `TextTools.tsx`, `phase01-tools-security.test.ts`, E2E test |
-| `SEC-03` Board REST/WS authorization & sync | **Resolved** | `board.router.ts`, `board.socket.ts`, `board.schema.ts`, `phase01-security.test.ts` |
-| `SEC-04` Production credential fallbacks | **Resolved** | `apps/api/src/config/env.ts` (`buildApiEnv()` fail-fast), `.env.example` |
-| `SEC-05` Public `/metrics` telemetry | **Resolved** | `apps/api/src/routes/health.router.ts` (`requireAdminAuth`), `health.test.ts` |
-| `SEC-06` Magic-byte `<4B` `.txt` bypass | **Resolved** | `apps/api/src/security/magic-bytes.ts`, `phase01-security.test.ts` |
-| Monorepo `.env` routing (`Next.js` vs `API`) | **Resolved** | `apps/web/next.config.mjs`, `apps/web/src/lib/env.ts`, `next dev` & `next start` E2E verified |
-| Root ESLint errors & parallel test timeout | **Resolved** | Fixed lint rules (`0` errors) + `package.json` `--workspace-concurrency=1` |
-| `/admin/login` `401` probe, CORS `PATCH`, ReDoS, stats drift | **Resolved** | `admin/login/page.tsx`, `middleware.ts`, `admin.service.ts`, `admin.router.ts` |
-| `BoardHeader` overflow, `Share` visibility, SVG strokes, idle rAF | **Resolved** | `BoardHeader.tsx`, `BoardToolbar.tsx`, `BoardCanvas.tsx`, `board-export.ts`, `board-multiplayer.spec.ts` |
-| `RegexTester` hang, `CronParser` mock, `JpgToPdf` dims, URL leaks, SSR `#418` | **Resolved** | `regex-runner.ts`, `cron-helper.ts`, `pdf-builder.ts`, `ImagePdfTools.tsx`, `DeveloperTools.tsx`, `CalculatorTools.tsx` |
-| Multi-file burn cleanup, early `200MB` cap, `tmp/` sweep | **Resolved** | `drop.router.ts`, `drop.service.ts`, `storage.service.ts`, `expiration.service.ts` |
-| `SEC-09` (non-revocable JWTs), `SEC-10` (self-reported kick ID), Light-mode Board/Duel tokens | **Tracked** | Documented in `KNOWN_LIMITATIONS.md` / `SECURITY.md` for Phases 02, 08, 16 |
+| Original N1 vector brand identity & studio motifs | **Complete** | `apps/web/public/{favicon,icon}.svg`, `apps/web/src/components/brand/{BrandLogo,Graphics}.tsx`, `docs/n1-v2/BRAND_ASSETS.md` |
+| Bundled SIL OFL 1.1 local variable WOFF2 typography | **Complete** | `apps/web/src/fonts/*.woff2` (`87.9 KB` total), `next/font/local` in `apps/web/src/app/layout.tsx` (`0` CDN requests) |
+| Calibrated Dark & Light semantic token architecture | **Complete** | `packages/config/src/theme.ts`, `apps/web/src/app/globals.css`, `apps/web/tailwind.config.ts`, `theme-provider.tsx` |
+| Shared UI primitive expansion (`27` exports) + `SiteShell` | **Complete** | `apps/web/src/components/ui/*`, `apps/web/src/lib/motion.ts` |
+| Existing screen migration + Canvas Dark/Light contrast | **Complete** | Home, Drop, Board (`BoardCanvas` stroke/grid adapter), Duel, 32 Tools, Image Converter, Admin Login |
+| Interactive `/design-system` showcase & `320px` fix | **Complete** | `apps/web/src/app/design-system/page.tsx`, verified at `320px–3840px` & `125%–200%` zoom |
+| Phase 01 remediation baseline preservation | **Complete** | `5b30450a57da58110588b3e633bfefac32836e65` verified in branch history; all `68` E2E regression tests + `390` existing unit/integration tests pass |

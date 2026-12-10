@@ -1,10 +1,40 @@
 # N1 2.0 Test, Build, UI & Performance Results
 
-> All Phase 01 checks below were executed after final source edits on branch `n1-v2` (Windows, Node 22.19.0, pnpm 10.13.1, local MongoDB, headless Chromium Playwright). Phase 00 historical baseline results are preserved at the bottom for comparison.
+> All Phase 02 checks below were executed after final source edits on branch `n1-v2` (Windows, Node 22.19.0, pnpm 10.13.1, local MongoDB, headless Chromium Playwright). Phase 01 and Phase 00 historical baselines are preserved below for comparison.
 
 ---
 
-## 1. Phase 01 Post-Final-Edit Verification Gate (`n1-v2`)
+## 1. Phase 02 Post-Final-Edit Verification Gate (`n1-v2`)
+
+| Check Command | Result | Exact Observed Details |
+|---|---|---|
+| `pnpm typecheck` | **PASSED (`0`)** | All 5 TS workspace projects (`@n1/shared`, `@n1/config`, `@n1/validation`, `@n1/api`, `@n1/web`) clean (`0` errors) |
+| `pnpm lint` (root ESLint) | **PASSED (`0`)** | `0` errors; `20` pre-existing `@typescript-eslint/no-explicit-any` warnings |
+| `pnpm --filter @n1/web lint` | **PASSED (`0`)** | `0` errors; `4` pre-existing warnings |
+| `pnpm -r --workspace-concurrency=1 test` | **PASSED (`0`)** | **26 files, 401 / 401 tests passed** (`@n1/validation` 43/43 [2 files], `@n1/api` 260/260 [16 files], `@n1/web` 98/98 [8 files, incl. `11` new `phase02-design-system.test.ts` checks]) |
+| `pnpm build` | **PASSED (`0`)** | `@n1/{shared,config,validation,api}` compiled cleanly + Next.js `15.5.26` generated **49 / 49** static/dynamic pages |
+| `npx playwright test --reporter=list` | **PASSED (`0`)** | **72 / 72 E2E tests passed (`1.6m`)** against built local `@n1/api` (`:5000`) & `@n1/web` (`:3000`) (`68` Phase 01 regression specs + `4` new `phase02-design-system.spec.ts` specs) |
+
+### Production Bundle, Font & Static Asset Measurements (`pnpm build`)
+- **First Load JS shared by all:** `103 kB` (unchanged vs Phase 01 `103 kB`)
+- **Route First Load JS Sizes:** `/` `139 kB` (`4.9 kB`), `/drop` `138 kB`, `/drop/success/[code]` `146 kB`, `/d/[code]` `141 kB`, `/board` `121 kB`, `/board/[code]` `162 kB`, `/duel` `119 kB`, `/duel/[code]` `132 kB`, `/tools` `120 kB`, `/tools/[slug]` `400 kB` (`276 kB`), `/admin` `138 kB`, `/admin/login` `133 kB`, `/design-system` `137 kB` (`7.63 kB`), `/help|/privacy|/terms` `130 kB`.
+- **Bundled Variable WOFF2 Fonts (`apps/web/src/fonts/`):** `90,040 B` (`87.9 KB` raw total): `plus-jakarta-sans-latin-wght-normal.woff2` (`27,348 B`), `space-grotesk-latin-wght-normal.woff2` (`22,288 B`), `jetbrains-mono-latin-wght-normal.woff2` (`40,404 B`); **0** external Google Fonts network requests.
+- **Compiled CSS Bundles (`apps/web/.next/static/css/`):** `78,099 B` + `1,341 B` (`79,440 B` / `77.6 KB` raw).
+- **Static Vector Icons (`apps/web/public/`):** `favicon.svg` (`668 B`), `icon.svg` (`691 B`). Total `.next/static` footprint: `5,997,734 B` (`5.72 MB`, dominated by lazy `libheif` WASM bundle for `/tools/image-converter`).
+
+### Multi-Viewport, Zoom, Theme & Accessibility Audit (`207` Matrix Checks)
+Executed automated Chromium sweep across **18 viewports** (`320×568`, `360×800`, `375×812`, `390×844`, `414×896`, `430×932`, `480×960`, `844×390` landscape, `768×1024`, `820×1180`, `1024×768`, `1280×720`, `1366×768`, `1440×900`, `1920×1080`, `2560×1440`, `3440×1440`, `3840×2160`) on **Dark** and representative viewports (`320, 390, 768, 1440, 2560`) on **Light** across `9` core routes (`/`, `/drop`, `/board`, `/duel`, `/tools`, `/tools/json-formatter`, `/tools/image-converter`, `/admin/login`, `/design-system`), plus live Dark & Light Study Board rooms (`1280×800`) and `125%`, `150%`, `200%` zoom emulation:
+- **Horizontal Overflow (`scrollWidth - clientWidth > 2px`):** `0 / 207` (`+0` across `125%`/`150%`/`200%` zoom & live Board rooms)
+- **Multi-`<main>` Landmark Violations:** `0 / 207`
+- **Bundled Font Load Checks (`document.fonts` `loaded > 0`):** `207 / 207` passed (`0` external Google Font requests)
+- **Theme Initialization & Persistence (`data-theme`):** `207 / 207` matched target theme on first paint & reload without console/page errors (`0` console errors, `0` uncaught `pageerror`)
+- **WCAG AA Token Contrast & Interactive Accessibility:** Verified mathematically in `phase02-design-system.test.ts` (`>= 4.5:1` for primary/secondary/muted inks & pillar text tokens in both Dark Obsidian and Light Mineral Paper themes) and via Playwright tests covering skip-link navigation, `Modal` focus trap + Shift+Tab wrap + Escape focus restoration, `Sheet` Escape dismissal, and `Ctrl+K` `CommandPalette` `<button role="option">` keyboard selection under `prefers-reduced-motion: reduce`.
+- **Visual Screenshot Evidence:** `16` PNG captures saved and visually inspected under `docs/screenshots/n1-v2-phase02/`.
+- **Hardware Coverage Caveat:** Emulated in headless Chromium across desktop, tablet, mobile, and landscape dimensions; physical iPhone Safari / Android device hardware testing remains unrun locally.
+
+---
+
+## 2. Phase 01 Post-Final-Edit Verification Gate (`5b30450`, Historical Comparison)
 
 | Check Command | Result | Exact Details |
 |---|---|---|
@@ -33,7 +63,7 @@ Executed Playwright verification across **18 viewports** (`320, 360, 375, 390, 4
 
 ---
 
-## 2. Phase 00 Historical Baseline (Pre-Remediation Comparison)
+## 3. Phase 00 Historical Baseline (Pre-Remediation Comparison)
 
 > Recorded verbatim on `d559746` prior to Phase 01 remediation fixes:
 

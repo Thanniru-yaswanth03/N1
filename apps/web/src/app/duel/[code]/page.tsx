@@ -223,11 +223,11 @@ export default function DuelRoomPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-black flex flex-col items-center justify-center p-4">
-        <div className="space-y-4 text-center">
-          <div className="w-12 h-12 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mx-auto" />
-          <div className="text-zinc-300 font-medium">Entering Duel Arena...</div>
-          <div className="text-xs font-mono text-zinc-500">Room: {roomCode}</div>
+      <div className="min-h-[70dvh] bg-n1-bg flex flex-col items-center justify-center p-4">
+        <div className="space-y-3 text-center">
+          <div className="w-10 h-10 border-4 border-n1-accent-border border-t-n1-accent rounded-full animate-spin mx-auto" />
+          <div className="text-n1-text-primary font-medium text-sm">Entering Duel Arena...</div>
+          <div className="text-xs font-mono text-n1-text-muted">Room: {roomCode}</div>
         </div>
       </div>
     );
@@ -235,13 +235,13 @@ export default function DuelRoomPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-black flex flex-col items-center justify-center p-4">
-        <div className="max-w-md w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-6 text-center space-y-4 shadow-xl">
-          <div className="w-12 h-12 rounded-full bg-rose-500/20 border border-rose-500/30 text-rose-400 flex items-center justify-center mx-auto text-xl font-bold">
+      <div className="min-h-[70dvh] bg-n1-bg flex flex-col items-center justify-center p-4">
+        <div className="max-w-md w-full bg-n1-surface border border-n1-border rounded-xl p-6 text-center space-y-4 shadow-md">
+          <div className="w-12 h-12 rounded-full bg-n1-error-soft border border-n1-error-border text-n1-error-text flex items-center justify-center mx-auto text-xl font-bold">
             !
           </div>
-          <h2 className="text-xl font-bold text-zinc-100">Unable to Join Duel</h2>
-          <p className="text-zinc-400 text-sm">{error}</p>
+          <h2 className="text-xl font-display font-bold text-n1-text-primary">Unable to Join Duel</h2>
+          <p className="text-n1-text-secondary text-sm">{error}</p>
           <Button variant="primary" onClick={() => router.push('/duel')} className="w-full">
             Return to Duel Hub
           </Button>
@@ -253,41 +253,38 @@ export default function DuelRoomPage() {
   // Name prompt modal for anonymous rival visitors
   if (needsNamePrompt && room) {
     return (
-      <div className="min-h-screen bg-black flex flex-col items-center justify-center p-4 animate-fade-in">
-        <div className="max-w-md w-full bg-zinc-900/90 border border-zinc-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl backdrop-blur-md">
+      <div className="min-h-[70dvh] bg-n1-bg flex flex-col items-center justify-center p-4 animate-fade-in">
+        <div className="max-w-md w-full bg-n1-surface-raised border border-n1-border rounded-2xl p-6 sm:p-8 space-y-6 shadow-md">
           <div className="text-center space-y-2">
-            <span className="px-3 py-1 bg-pink-500/10 text-pink-400 border border-pink-500/30 rounded-full text-xs font-bold uppercase tracking-wider">
+            <span className="inline-block px-3 py-1 bg-n1-duel-soft text-n1-duel border border-n1-duel-border rounded-md text-xs font-bold uppercase tracking-wider">
               Duel Challenge Received
             </span>
-            <h2 className="text-2xl font-black text-zinc-100">You Have Been Challenged!</h2>
-            <p className="text-xs text-zinc-400">
-              Host <strong className="text-indigo-400">{room.hostName}</strong> is waiting for you in the {room.category} arena.
+            <h2 className="text-2xl font-display font-bold text-n1-text-primary">You Have Been Challenged!</h2>
+            <p className="text-xs text-n1-text-secondary">
+              Host <strong className="text-n1-accent-text">{room.hostName}</strong> is waiting in the{' '}
+              <span className="font-mono uppercase">{room.category}</span> arena.
             </p>
           </div>
 
           <form onSubmit={handleJoinWithName} className="space-y-4">
             <div>
-              <label className="text-xs font-semibold text-zinc-300 block mb-1">
+              <label htmlFor="rival-nickname-input" className="text-xs font-semibold text-n1-text-secondary block mb-1.5">
                 Enter Your Duel Nickname
               </label>
               <input
+                id="rival-nickname-input"
                 type="text"
                 required
                 maxLength={20}
                 placeholder="e.g. CodeSlayer"
                 value={joiningName}
                 onChange={e => setJoiningName(e.target.value)}
-                className="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:outline-none focus:border-pink-500"
+                className="w-full min-h-[44px] bg-n1-surface-recessed border border-n1-border rounded-lg px-4 py-2.5 text-sm text-n1-text-primary placeholder:text-n1-text-muted focus-ring"
               />
             </div>
 
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              className="w-full bg-gradient-to-r from-pink-600 to-indigo-600 hover:from-pink-500 hover:to-indigo-500 text-white font-bold"
-            >
-              Accept Challenge & Enter
+            <Button type="submit" variant="primary" size="lg" className="w-full">
+              Accept Challenge &amp; Enter
             </Button>
           </form>
         </div>
@@ -299,41 +296,41 @@ export default function DuelRoomPage() {
     if (disconnectGrace !== null) {
       return {
         label: 'OPPONENT DISCONNECTED',
-        cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30 animate-pulse',
+        cls: 'bg-n1-warning-soft text-n1-warning-text border-n1-warning-border',
       };
     }
     if (status === 'FINISHED') {
       return {
         label: 'COMPLETED',
-        cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        cls: 'bg-n1-success-soft text-n1-success-text border-n1-success-border',
       };
     }
     if (status === 'IN_PROGRESS') {
       return {
         label: 'LIVE',
-        cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30 animate-pulse',
+        cls: 'bg-n1-error-soft text-n1-error-text border-n1-error-border',
       };
     }
     if (status === 'COUNTDOWN') {
       return {
         label: 'STARTING',
-        cls: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30 animate-pulse',
+        cls: 'bg-n1-accent-soft text-n1-accent-text border-n1-accent-border',
       };
     }
     if (players.length >= 2) {
       return {
         label: 'MATCH FOUND',
-        cls: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+        cls: 'bg-n1-board-soft text-n1-board border-n1-board-border',
       };
     }
     return {
       label: 'WAITING',
-      cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+      cls: 'bg-n1-warning-soft text-n1-warning-text border-n1-warning-border',
     };
   })();
 
   return (
-    <div className="min-h-screen bg-black text-zinc-100 py-6 sm:py-8">
+    <div className="min-h-screen bg-n1-bg text-n1-text-primary py-6 sm:py-8">
       {/* Top Header Breadcrumbs & Status */}
       <div className="max-w-4xl mx-auto px-4 mb-4 flex items-center justify-between gap-3 flex-wrap">
         <Breadcrumbs
@@ -344,32 +341,31 @@ export default function DuelRoomPage() {
           ]}
         />
         <div className="flex items-center gap-2">
-          <span className="text-[10px] uppercase font-mono text-zinc-500 tracking-wider">Status</span>
-          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border ${currentStageBadge.cls}`}>
+          <span className="type-meta text-[10px] text-n1-text-muted">Status</span>
+          <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider border ${currentStageBadge.cls}`}>
             {currentStageBadge.label}
           </span>
         </div>
       </div>
 
-      {/* Opponent Disconnect Grace Period Toast */}
+      {/* Opponent Disconnect Grace Period Banner */}
       {disconnectGrace !== null && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-amber-950/90 border border-amber-500/50 rounded-xl px-4 py-2.5 shadow-2xl text-xs sm:text-sm text-amber-200 flex items-center gap-2 animate-bounce">
-          <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping" />
-          Opponent disconnected! Waiting {disconnectGrace}s grace period before forfeit win...
+        <div role="status" className="max-w-4xl mx-auto px-4 mb-4">
+          <div className="bg-n1-warning-soft border border-n1-warning-border rounded-lg px-4 py-2.5 text-xs sm:text-sm text-n1-warning-text flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-n1-warning animate-pulse shrink-0" aria-hidden="true" />
+            <span>Opponent disconnected. Waiting {disconnectGrace}s grace period before forfeit resolution.</span>
+          </div>
         </div>
       )}
 
       {forfeitNotice && (
-        <div
-          role="status"
-          className="max-w-4xl mx-auto px-4 mb-4"
-        >
-          <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/60 px-4 py-2.5 text-sm text-emerald-200 flex items-center justify-between gap-3">
+        <div role="status" className="max-w-4xl mx-auto px-4 mb-4">
+          <div className="rounded-lg border border-n1-success-border bg-n1-success-soft px-4 py-2.5 text-sm text-n1-success-text flex items-center justify-between gap-3">
             <span>{forfeitNotice}</span>
             <button
               type="button"
               onClick={() => setForfeitNotice(null)}
-              className="text-xs px-2 py-1 rounded bg-emerald-900/60 hover:bg-emerald-800/60 text-emerald-100"
+              className="text-xs px-2 py-1 rounded bg-n1-surface border border-n1-border text-n1-text-primary font-medium focus-ring cursor-pointer"
             >
               Dismiss
             </button>

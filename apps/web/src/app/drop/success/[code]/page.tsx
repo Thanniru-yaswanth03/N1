@@ -214,14 +214,14 @@ export default function DropSuccessPage() {
         className="mb-2 justify-center"
       />
       <Card variant="raised" className="p-6 sm:p-10 border-n1-border shadow-2xl relative overflow-hidden">
-        {/* Ambient Top Glow Border */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-n1-purple via-n1-purple-light to-n1-gold" />
+        {/* Ambient Top Bar */}
+        <div className="absolute top-0 left-0 right-0 h-1 bg-n1-drop" />
 
         <div className="text-center space-y-6">
           {/* Success Checkmark & Badges */}
           <div className="space-y-3">
-            <div className="w-16 h-16 rounded-full bg-n1-purple/15 text-n1-purple-light flex items-center justify-center mx-auto border border-n1-purple/30 shadow-[0_0_24px_rgba(124,58,237,0.25)]">
-              <svg className="w-8 h-8 text-n1-purple-light" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="w-16 h-16 rounded-full bg-n1-drop-soft text-n1-drop flex items-center justify-center mx-auto border border-n1-drop-border shadow-n1-sm">
+              <svg className="w-8 h-8 text-n1-drop" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
               </svg>
             </div>
@@ -250,7 +250,7 @@ export default function DropSuccessPage() {
           {/* Expiration Countdown Banner */}
           {expiresAt && (
             <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-n1-surface border border-n1-border">
-              <svg className="w-4 h-4 text-n1-purple-light" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-4 h-4 text-n1-drop" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <span className="text-xs text-n1-text-secondary">Self-destructs in:</span>
@@ -264,7 +264,7 @@ export default function DropSuccessPage() {
               Drop Access Code
             </span>
             <div className="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-4 w-full sm:w-auto">
-              <span className="text-3xl sm:text-5xl font-mono font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-n1-purple-light via-purple-300 to-n1-gold select-all text-center">
+              <span className="text-3xl sm:text-5xl font-mono font-black tracking-widest text-n1-drop select-all text-center">
                 {code}
               </span>
               <Button
@@ -389,23 +389,23 @@ export default function DropSuccessPage() {
 
           {/* 3. Owner Deletion Token (Save this!) */}
           {deletionToken && (
-            <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-left space-y-2">
+            <div className="p-4 rounded-xl bg-n1-warning-soft border border-n1-warning-border text-left space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <svg className="w-4 h-4 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="w-4 h-4 text-n1-warning-text shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                   </svg>
-                  <span className="text-xs font-bold text-amber-300 uppercase tracking-wider">
+                  <span className="text-xs font-bold text-n1-warning-text uppercase tracking-wider">
                     Owner Deletion Token (Save this!)
                   </span>
                 </div>
                 {copiedDeletionToken && (
-                  <span className="text-xs text-amber-300 font-semibold animate-fadeIn">
+                  <span className="text-xs text-n1-warning-text font-semibold animate-fadeIn">
                     ✓ Token copied!
                   </span>
                 )}
               </div>
-              <p className="text-xs text-amber-200/80 leading-relaxed">
+              <p className="text-xs text-n1-text-secondary leading-relaxed">
                 N1 stores no accounts. This token is your only proof of ownership to manually delete this Drop before its scheduled self-destruct time.
               </p>
               <div className="flex items-center gap-2 pt-1">
@@ -413,7 +413,7 @@ export default function DropSuccessPage() {
                   type="text"
                   readOnly
                   value={deletionToken}
-                  className="w-full bg-n1-surface-raised border border-amber-500/30 text-amber-200 text-xs rounded-lg px-3 py-2 font-mono select-all focus-ring"
+                  className="w-full bg-n1-surface-recessed border border-n1-warning-border text-n1-warning-text text-xs rounded-lg px-3 py-2 font-mono select-all focus-ring"
                 />
                 <Button
                   variant="subtle"
@@ -495,8 +495,8 @@ export default function DropSuccessPage() {
         size="md"
       >
         <div className="space-y-4 text-left">
-          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-rose-300 text-xs space-y-2">
-            <p className="font-bold text-rose-200">
+          <div className="p-4 rounded-xl bg-n1-error-soft border border-n1-error-border text-n1-error-text text-xs space-y-2">
+            <p className="font-bold text-n1-error-text">
               Are you sure you want to permanently delete Drop #{code}?
             </p>
             <p>
@@ -524,7 +524,7 @@ export default function DropSuccessPage() {
           )}
 
           {deleteError && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+            <div className="p-3 rounded-xl bg-n1-error-soft border border-n1-error-border text-n1-error-text text-xs">
               {deleteError}
             </div>
           )}
