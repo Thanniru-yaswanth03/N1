@@ -5,10 +5,16 @@ import { ThemeProvider } from '../components/theme-provider';
 import { GraphicsProvider } from '../components/spatial/GraphicsProvider';
 import { MotionProvider } from '../components/motion/MotionProvider';
 import { ToastProvider } from '../hooks/use-toast';
+import { ShellProvider } from '../components/shell/ShellProvider';
 import { ToastContainer } from '../components/ui/Toast';
 import { Navbar } from '../components/ui/Navbar';
 import { CommandPalette } from '../components/ui/CommandPalette';
-import { MainShell, SiteFooter } from '../components/ui/SiteShell';
+import {
+  MainShell,
+  ShellBottomChrome,
+  ShellNavigationChrome,
+  SiteFooter,
+} from '../components/ui/SiteShell';
 
 const plusJakartaSans = localFont({
   src: '../fonts/plus-jakarta-sans-latin-wght-normal.woff2',
@@ -90,20 +96,28 @@ export default function RootLayout({
           <GraphicsProvider>
             <MotionProvider>
               <ToastProvider>
-                {/* Navigation */}
-                <Navbar />
+                <ShellProvider>
+                  {/* Adaptive Desktop Sidebar (lg+ workspaces) */}
+                  <ShellNavigationChrome />
 
-                {/* Main Content Area */}
-                <MainShell>{children}</MainShell>
+                  {/* Navigation Header */}
+                  <Navbar />
 
-                {/* Global Toast Container */}
-                <ToastContainer />
+                  {/* Main Content Area */}
+                  <MainShell>{children}</MainShell>
 
-                {/* Global Command Palette (Ctrl+K / Cmd+K) */}
-                <CommandPalette />
+                  {/* Global Toast Container */}
+                  <ToastContainer />
 
-                {/* Global Footer */}
-                <SiteFooter />
+                  {/* Global Command Palette (Ctrl+K / Cmd+K) */}
+                  <CommandPalette />
+
+                  {/* Global Footer */}
+                  <SiteFooter />
+
+                  {/* Adaptive Mobile Bottom Dock (< md) */}
+                  <ShellBottomChrome />
+                </ShellProvider>
               </ToastProvider>
             </MotionProvider>
           </GraphicsProvider>

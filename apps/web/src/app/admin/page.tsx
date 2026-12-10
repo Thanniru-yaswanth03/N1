@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTheme } from '../../components/theme-provider';
 import {
   AdminDropDetail,
   AdminDropListItem,
@@ -46,6 +48,7 @@ type AdminTab = 'drops' | 'reports' | 'blocklist' | 'system' | 'audit';
 
 export default function AdminDashboardPage() {
   const router = useRouter();
+  const { resolvedTheme, toggleTheme } = useTheme();
 
   // Authentication State
   const [adminUser, setAdminUser] = useState<string | null>(null);
@@ -315,9 +318,9 @@ export default function AdminDashboardPage() {
 
   if (isVerifying) {
     return (
-      <div className="min-h-screen bg-[#07070a] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-n1-bg flex items-center justify-center p-4">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-n1-purple border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-n1-accent border-t-transparent rounded-full animate-spin" />
           <span className="text-xs text-n1-text-secondary font-mono tracking-wider">
             AUTHENTICATING ADMIN CONSOLE...
           </span>
@@ -327,15 +330,15 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen -mt-24 -mb-16 bg-[#07070a] text-n1-text-primary pb-20 selection:bg-n1-purple selection:text-white">
+    <div className="min-h-[100dvh] bg-n1-bg text-n1-text-primary pb-20 selection:bg-n1-accent selection:text-n1-bg">
       {/* Top Notification Toast */}
       {notification && (
         <div className="fixed top-4 right-4 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
           <div
             className={`px-4 py-3 rounded-xl border shadow-2xl flex items-center gap-2.5 text-xs font-medium backdrop-blur-xl ${
               notification.type === 'success'
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                ? 'bg-n1-success-soft border-n1-success-border text-n1-success-text'
+                : 'bg-n1-error-soft border-n1-error-border text-n1-error-text'
             }`}
           >
             <span className="w-2 h-2 rounded-full bg-current animate-ping" />
@@ -345,30 +348,44 @@ export default function AdminDashboardPage() {
       )}
 
       {/* Admin Header */}
-      <header className="border-b border-n1-border bg-[#0b0b11]/80 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-n1-purple/20 border border-n1-purple/40 flex items-center justify-center text-n1-purple-light font-black text-sm">
+      <header className="border-b border-n1-border bg-n1-nav-bg backdrop-blur-md sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              href="/"
+              className="min-h-[36px] px-2.5 rounded-lg border border-n1-border bg-n1-surface hover:bg-n1-surface-raised text-xs font-semibold text-n1-text-secondary hover:text-n1-text-primary inline-flex items-center transition-colors focus-ring"
+            >
+              ← Portal
+            </Link>
+            <div className="w-8 h-8 rounded-lg bg-n1-accent-soft border border-n1-accent-border flex items-center justify-center text-n1-accent-text font-black text-sm">
               N1
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold tracking-tight text-white">Console</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-rose-500/10 border border-rose-500/30 text-rose-400">
+                <span className="text-sm font-bold tracking-tight text-n1-text-primary">Console</span>
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-n1-error-soft border border-n1-error-border text-n1-error-text">
                   Private
                 </span>
               </div>
-              <p className="text-[11px] text-n1-text-muted font-mono">
-                System Moderation & Architecture Telemetry
+              <p className="hidden sm:block text-[11px] text-n1-text-muted font-mono">
+                System Moderation &amp; Architecture Telemetry
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="hidden sm:flex items-center gap-2 text-xs font-mono text-n1-text-secondary bg-[#12121a] px-3 py-1.5 rounded-lg border border-n1-border">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={`Switch theme (currently ${resolvedTheme})`}
+              className="min-h-[36px] px-2.5 rounded-lg border border-n1-border bg-n1-surface text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary transition-colors focus-ring cursor-pointer capitalize"
+            >
+              {resolvedTheme}
+            </button>
+            <div className="hidden md:flex items-center gap-2 text-xs font-mono text-n1-text-secondary bg-n1-surface-raised px-3 py-1.5 rounded-lg border border-n1-border">
+              <span className="w-2 h-2 rounded-full bg-n1-success animate-pulse" />
               <span>Operator:</span>
-              <span className="text-white font-semibold">{adminUser}</span>
+              <span className="text-n1-text-primary font-semibold">{adminUser}</span>
             </div>
 
             <Button
@@ -407,7 +424,11 @@ export default function AdminDashboardPage() {
 
       {/* Main Navigation Tabs */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-        <div className="flex border-b border-n1-border overflow-x-auto space-x-2 pb-px">
+        <div
+          role="tablist"
+          aria-label="Moderation sections"
+          className="flex border-b border-n1-border overflow-x-auto space-x-2 pb-px"
+        >
           {[
             { id: 'drops', label: 'Drops Moderation', icon: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10' },
             { id: 'reports', label: 'Abuse Reports', icon: 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z' },
@@ -417,11 +438,14 @@ export default function AdminDashboardPage() {
           ].map(tab => (
             <button
               key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id as AdminTab)}
-              className={`flex items-center gap-2 px-4 py-3 text-xs font-medium border-b-2 whitespace-nowrap transition-colors ${
+              className={`flex items-center gap-2 px-4 py-3 min-h-[44px] text-xs font-medium border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
                 activeTab === tab.id
-                  ? 'border-n1-purple text-n1-purple-light bg-n1-purple/5 rounded-t-lg'
-                  : 'border-transparent text-n1-text-secondary hover:text-white hover:border-n1-border'
+                  ? 'border-n1-accent text-n1-accent-text bg-n1-accent-soft rounded-t-lg'
+                  : 'border-transparent text-n1-text-secondary hover:text-n1-text-primary hover:border-n1-border'
               }`}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -480,7 +504,7 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="text-xs text-n1-text-secondary font-mono shrink-0">
-                Total Drops: <span className="text-white font-bold">{dropsTotal}</span>
+                Total Drops: <span className="text-n1-text-primary font-bold">{dropsTotal}</span>
               </div>
             </Card>
 
@@ -488,7 +512,7 @@ export default function AdminDashboardPage() {
             <Card variant="glass" className="overflow-hidden border-n1-border">
               {dropsLoading ? (
                 <div className="py-20 flex flex-col items-center justify-center gap-3">
-                  <div className="w-6 h-6 border-2 border-n1-purple border-t-transparent rounded-full animate-spin" />
+                  <div className="w-6 h-6 border-2 border-n1-accent border-t-transparent rounded-full animate-spin" />
                   <span className="text-xs text-n1-text-secondary font-mono">Querying drops...</span>
                 </div>
               ) : drops.length === 0 ? (
@@ -498,7 +522,7 @@ export default function AdminDashboardPage() {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#12121a] text-n1-text-muted font-mono uppercase tracking-wider border-b border-n1-border">
+                    <thead className="bg-n1-surface-raised text-n1-text-muted font-mono uppercase tracking-wider border-b border-n1-border">
                       <tr>
                         <th className="p-3.5">Code</th>
                         <th className="p-3.5">Type</th>
@@ -513,7 +537,7 @@ export default function AdminDashboardPage() {
                     <tbody className="divide-y divide-n1-border/40 font-mono">
                       {drops.map(item => (
                         <tr key={item.id} className="hover:bg-white/[0.02] transition-colors">
-                          <td className="p-3.5 font-bold text-white tracking-widest">{item.code}</td>
+                          <td className="p-3.5 font-bold text-n1-text-primary tracking-widest">{item.code}</td>
                           <td className="p-3.5">
                             <span className="capitalize text-n1-text-secondary">{item.type}</span>
                             {item.fileCount > 0 && ` (${item.fileCount})`}
@@ -539,7 +563,7 @@ export default function AdminDashboardPage() {
                           </td>
                           <td className="p-3.5">
                             {item.hasPassword ? (
-                              <span className="text-amber-400 font-semibold">🔒 Yes</span>
+                              <span className="text-n1-warning-text font-semibold">🔒 Yes</span>
                             ) : (
                               <span className="text-n1-text-muted">None</span>
                             )}
@@ -598,14 +622,14 @@ export default function AdminDashboardPage() {
                 />
               </div>
               <div className="text-xs text-n1-text-secondary font-mono">
-                Total Reports: <span className="text-white font-bold">{reports.length}</span>
+                Total Reports: <span className="text-n1-text-primary font-bold">{reports.length}</span>
               </div>
             </Card>
 
             <Card variant="glass" className="overflow-hidden border-n1-border">
               {reportsLoading ? (
                 <div className="py-20 flex flex-col items-center justify-center gap-3">
-                  <div className="w-6 h-6 border-2 border-n1-purple border-t-transparent rounded-full animate-spin" />
+                  <div className="w-6 h-6 border-2 border-n1-accent border-t-transparent rounded-full animate-spin" />
                   <span className="text-xs text-n1-text-secondary font-mono">Loading abuse reports...</span>
                 </div>
               ) : reports.length === 0 ? (
@@ -615,7 +639,7 @@ export default function AdminDashboardPage() {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#12121a] text-n1-text-muted font-mono uppercase tracking-wider border-b border-n1-border">
+                    <thead className="bg-n1-surface-raised text-n1-text-muted font-mono uppercase tracking-wider border-b border-n1-border">
                       <tr>
                         <th className="p-3.5">Drop Code</th>
                         <th className="p-3.5">Reason</th>
@@ -629,9 +653,9 @@ export default function AdminDashboardPage() {
                     <tbody className="divide-y divide-n1-border/40 font-mono">
                       {reports.map(rep => (
                         <tr key={rep.id} className="hover:bg-white/[0.02] transition-colors">
-                          <td className="p-3.5 font-bold text-white tracking-widest">{rep.dropCode}</td>
+                          <td className="p-3.5 font-bold text-n1-text-primary tracking-widest">{rep.dropCode}</td>
                           <td className="p-3.5">
-                            <span className="px-2 py-0.5 rounded bg-rose-500/10 border border-rose-500/30 text-rose-300 uppercase text-[10px]">
+                            <span className="px-2 py-0.5 rounded bg-rose-500/10 border border-rose-500/30 text-n1-error-text uppercase text-[10px]">
                               {rep.reason}
                             </span>
                           </td>
@@ -696,7 +720,7 @@ export default function AdminDashboardPage() {
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-bold text-white">Blocked Source Signatures</h2>
+                <h2 className="text-sm font-bold text-n1-text-primary">Blocked Source Signatures</h2>
                 <p className="text-xs text-n1-text-secondary">
                   Requests originating from matching SHA-256 IP hashes are rejected with HTTP 403.
                 </p>
@@ -718,7 +742,7 @@ export default function AdminDashboardPage() {
             <Card variant="glass" className="overflow-hidden border-n1-border">
               {blocklistLoading ? (
                 <div className="py-20 flex flex-col items-center justify-center gap-3">
-                  <div className="w-6 h-6 border-2 border-n1-purple border-t-transparent rounded-full animate-spin" />
+                  <div className="w-6 h-6 border-2 border-n1-accent border-t-transparent rounded-full animate-spin" />
                   <span className="text-xs text-n1-text-secondary font-mono">Loading blocklist...</span>
                 </div>
               ) : blockedSources.length === 0 ? (
@@ -728,7 +752,7 @@ export default function AdminDashboardPage() {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#12121a] text-n1-text-muted font-mono uppercase tracking-wider border-b border-n1-border">
+                    <thead className="bg-n1-surface-raised text-n1-text-muted font-mono uppercase tracking-wider border-b border-n1-border">
                       <tr>
                         <th className="p-3.5">SHA-256 IP Signature</th>
                         <th className="p-3.5">Reason</th>
@@ -741,7 +765,7 @@ export default function AdminDashboardPage() {
                     <tbody className="divide-y divide-n1-border/40 font-mono">
                       {blockedSources.map(bs => (
                         <tr key={bs.id} className="hover:bg-white/[0.02] transition-colors">
-                          <td className="p-3.5 text-rose-300 font-bold tracking-wider">{bs.ipHash}</td>
+                          <td className="p-3.5 text-n1-error-text font-bold tracking-wider">{bs.ipHash}</td>
                           <td className="p-3.5 text-n1-text-primary">{bs.reason}</td>
                           <td className="p-3.5 text-n1-text-secondary">{bs.blockedBy}</td>
                           <td className="p-3.5 text-n1-text-muted">
@@ -755,7 +779,7 @@ export default function AdminDashboardPage() {
                               variant="secondary"
                               size="sm"
                               onClick={() => handleUnblock(bs.ipHash)}
-                              className="text-xs px-2.5 py-1 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
+                              className="text-xs px-2.5 py-1 text-n1-success-text border-emerald-500/30 hover:bg-emerald-500/10"
                             >
                               Unblock
                             </Button>
@@ -777,7 +801,7 @@ export default function AdminDashboardPage() {
           <div className="space-y-6">
             {systemLoading ? (
               <div className="py-20 flex flex-col items-center justify-center gap-3">
-                <div className="w-6 h-6 border-2 border-n1-purple border-t-transparent rounded-full animate-spin" />
+                <div className="w-6 h-6 border-2 border-n1-accent border-t-transparent rounded-full animate-spin" />
                 <span className="text-xs text-n1-text-secondary font-mono">Reading system telemetry...</span>
               </div>
             ) : (
@@ -788,7 +812,7 @@ export default function AdminDashboardPage() {
                     <span className="text-[11px] font-mono uppercase text-n1-text-muted">System State</span>
                     <div className="mt-2 flex items-center gap-2">
                       <span className={`w-3 h-3 rounded-full ${health?.status === 'healthy' ? 'bg-emerald-400' : 'bg-rose-400'} animate-pulse`} />
-                      <span className="text-lg font-bold text-white capitalize">{health?.status || 'Unknown'}</span>
+                      <span className="text-lg font-bold text-n1-text-primary capitalize">{health?.status || 'Unknown'}</span>
                     </div>
                     <span className="text-[11px] text-n1-text-muted font-mono mt-1 block">
                       Uptime: {Math.floor((health?.uptimeSeconds || 0) / 3600)}h {Math.floor(((health?.uptimeSeconds || 0) % 3600) / 60)}m
@@ -799,16 +823,16 @@ export default function AdminDashboardPage() {
                     <span className="text-[11px] font-mono uppercase text-n1-text-muted">MongoDB Connection</span>
                     <div className="mt-2 flex items-center gap-2">
                       <span className="w-3 h-3 rounded-full bg-emerald-400" />
-                      <span className="text-lg font-bold text-white capitalize">{health?.database.status || 'Connected'}</span>
+                      <span className="text-lg font-bold text-n1-text-primary capitalize">{health?.database.status || 'Connected'}</span>
                     </div>
                     <span className="text-[11px] text-n1-text-muted font-mono mt-1 block">
-                      Latency: <span className="text-emerald-400">{health?.database.latencyMs}ms</span>
+                      Latency: <span className="text-n1-success-text">{health?.database.latencyMs}ms</span>
                     </span>
                   </Card>
 
                   <Card variant="glass" className="p-4 border-n1-border">
                     <span className="text-[11px] font-mono uppercase text-n1-text-muted">Memory Allocation</span>
-                    <div className="mt-2 text-lg font-bold text-white font-mono">
+                    <div className="mt-2 text-lg font-bold text-n1-text-primary font-mono">
                       {formatBytes(health?.memory.heapUsedBytes || 0)}
                     </div>
                     <span className="text-[11px] text-n1-text-muted font-mono mt-1 block">
@@ -820,7 +844,7 @@ export default function AdminDashboardPage() {
                     <span className="text-[11px] font-mono uppercase text-n1-text-muted">Cleanup Engine</span>
                     <div className="mt-2 flex items-center gap-2">
                       <span className={`w-3 h-3 rounded-full ${health?.worker.active ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-                      <span className="text-lg font-bold text-white">
+                      <span className="text-lg font-bold text-n1-text-primary">
                         {health?.worker.active ? 'Running' : 'Standby'}
                       </span>
                     </div>
@@ -834,34 +858,34 @@ export default function AdminDashboardPage() {
                 <Card variant="glass" className="p-6 border-n1-border space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-sm font-bold text-white">Physical Storage Blob Metrics</h3>
+                      <h3 className="text-sm font-bold text-n1-text-primary">Physical Storage Blob Metrics</h3>
                       <p className="text-xs text-n1-text-secondary font-mono mt-0.5">
-                        Storage Mount: <span className="text-n1-purple-light">{storage?.rootPathMasked || '/data/n1-storage/...'}</span>
+                        Storage Mount: <span className="text-n1-accent-text">{storage?.rootPathMasked || '/data/n1-storage/...'}</span>
                       </p>
                     </div>
-                    <span className="text-xs font-mono px-3 py-1 rounded bg-[#12121a] border border-n1-border text-emerald-400">
+                    <span className="text-xs font-mono px-3 py-1 rounded bg-n1-surface-raised border border-n1-border text-n1-success-text">
                       Disk Bound: Safe
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                    <div className="p-4 rounded-xl bg-[#12121a] border border-n1-border">
+                    <div className="p-4 rounded-xl bg-n1-surface-raised border border-n1-border">
                       <span className="text-[11px] text-n1-text-muted font-mono">Total Disk Usage</span>
-                      <p className="text-xl font-bold text-white font-mono mt-1">
+                      <p className="text-xl font-bold text-n1-text-primary font-mono mt-1">
                         {formatBytes(storage?.totalSizeBytes || 0)}
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-xl bg-[#12121a] border border-n1-border">
+                    <div className="p-4 rounded-xl bg-n1-surface-raised border border-n1-border">
                       <span className="text-[11px] text-n1-text-muted font-mono">Physical Stored Blobs</span>
-                      <p className="text-xl font-bold text-white font-mono mt-1">
+                      <p className="text-xl font-bold text-n1-text-primary font-mono mt-1">
                         {storage?.fileCount || 0} files
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-xl bg-[#12121a] border border-n1-border">
+                    <div className="p-4 rounded-xl bg-n1-surface-raised border border-n1-border">
                       <span className="text-[11px] text-n1-text-muted font-mono">Runtime Engine</span>
-                      <p className="text-xl font-bold text-white font-mono mt-1">
+                      <p className="text-xl font-bold text-n1-text-primary font-mono mt-1">
                         Node {health?.nodeVersion || 'v22.x'}
                       </p>
                     </div>
@@ -870,39 +894,39 @@ export default function AdminDashboardPage() {
 
                 {/* Platform Telemetry Stats */}
                 <Card variant="glass" className="p-6 border-n1-border space-y-4">
-                  <h3 className="text-sm font-bold text-white">Platform Usage Telemetry</h3>
+                  <h3 className="text-sm font-bold text-n1-text-primary">Platform Usage Telemetry</h3>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    <div className="p-4 rounded-xl bg-[#12121a] border border-n1-border">
+                    <div className="p-4 rounded-xl bg-n1-surface-raised border border-n1-border">
                       <span className="text-[11px] text-n1-text-muted font-mono">Total Drops Created</span>
-                      <p className="text-xl font-bold text-white font-mono mt-1">{stats?.totalDropsCreated || 0}</p>
+                      <p className="text-xl font-bold text-n1-text-primary font-mono mt-1">{stats?.totalDropsCreated || 0}</p>
                     </div>
-                    <div className="p-4 rounded-xl bg-[#12121a] border border-n1-border">
+                    <div className="p-4 rounded-xl bg-n1-surface-raised border border-n1-border">
                       <span className="text-[11px] text-n1-text-muted font-mono">Active Drops</span>
-                      <p className="text-xl font-bold text-emerald-400 font-mono mt-1">{stats?.activeDropsCount || 0}</p>
+                      <p className="text-xl font-bold text-n1-success-text font-mono mt-1">{stats?.activeDropsCount || 0}</p>
                     </div>
-                    <div className="p-4 rounded-xl bg-[#12121a] border border-n1-border">
+                    <div className="p-4 rounded-xl bg-n1-surface-raised border border-n1-border">
                       <span className="text-[11px] text-n1-text-muted font-mono">Expired Drops</span>
-                      <p className="text-xl font-bold text-amber-400 font-mono mt-1">{stats?.expiredDropsCount || 0}</p>
+                      <p className="text-xl font-bold text-n1-warning-text font-mono mt-1">{stats?.expiredDropsCount || 0}</p>
                     </div>
-                    <div className="p-4 rounded-xl bg-[#12121a] border border-n1-border">
+                    <div className="p-4 rounded-xl bg-n1-surface-raised border border-n1-border">
                       <span className="text-[11px] text-n1-text-muted font-mono">Burn-On-Read Drops</span>
-                      <p className="text-xl font-bold text-rose-400 font-mono mt-1">{stats?.burnedDropsCount || 0}</p>
+                      <p className="text-xl font-bold text-n1-error-text font-mono mt-1">{stats?.burnedDropsCount || 0}</p>
                     </div>
-                    <div className="p-4 rounded-xl bg-[#12121a] border border-n1-border">
+                    <div className="p-4 rounded-xl bg-n1-surface-raised border border-n1-border">
                       <span className="text-[11px] text-n1-text-muted font-mono">File Drops</span>
-                      <p className="text-xl font-bold text-white font-mono mt-1">{stats?.fileDropsCount || 0}</p>
+                      <p className="text-xl font-bold text-n1-text-primary font-mono mt-1">{stats?.fileDropsCount || 0}</p>
                     </div>
-                    <div className="p-4 rounded-xl bg-[#12121a] border border-n1-border">
+                    <div className="p-4 rounded-xl bg-n1-surface-raised border border-n1-border">
                       <span className="text-[11px] text-n1-text-muted font-mono">Text Drops</span>
-                      <p className="text-xl font-bold text-white font-mono mt-1">{stats?.textDropsCount || 0}</p>
+                      <p className="text-xl font-bold text-n1-text-primary font-mono mt-1">{stats?.textDropsCount || 0}</p>
                     </div>
-                    <div className="p-4 rounded-xl bg-[#12121a] border border-n1-border">
+                    <div className="p-4 rounded-xl bg-n1-surface-raised border border-n1-border">
                       <span className="text-[11px] text-n1-text-muted font-mono">Total Views Logged</span>
-                      <p className="text-xl font-bold text-white font-mono mt-1">{stats?.totalViewsCount || 0}</p>
+                      <p className="text-xl font-bold text-n1-text-primary font-mono mt-1">{stats?.totalViewsCount || 0}</p>
                     </div>
-                    <div className="p-4 rounded-xl bg-[#12121a] border border-n1-border">
+                    <div className="p-4 rounded-xl bg-n1-surface-raised border border-n1-border">
                       <span className="text-[11px] text-n1-text-muted font-mono">Blocked Sources</span>
-                      <p className="text-xl font-bold text-rose-400 font-mono mt-1">{stats?.blockedSourcesCount || 0}</p>
+                      <p className="text-xl font-bold text-n1-error-text font-mono mt-1">{stats?.blockedSourcesCount || 0}</p>
                     </div>
                   </div>
                 </Card>
@@ -931,14 +955,14 @@ export default function AdminDashboardPage() {
                 />
               </div>
               <div className="text-xs text-n1-text-secondary font-mono">
-                Total Audit Events: <span className="text-white font-bold">{auditLogsTotal}</span>
+                Total Audit Events: <span className="text-n1-text-primary font-bold">{auditLogsTotal}</span>
               </div>
             </Card>
 
             <Card variant="glass" className="overflow-hidden border-n1-border">
               {auditLogsLoading ? (
                 <div className="py-20 flex flex-col items-center justify-center gap-3">
-                  <div className="w-6 h-6 border-2 border-n1-purple border-t-transparent rounded-full animate-spin" />
+                  <div className="w-6 h-6 border-2 border-n1-accent border-t-transparent rounded-full animate-spin" />
                   <span className="text-xs text-n1-text-secondary font-mono">Loading audit logs...</span>
                 </div>
               ) : auditLogs.length === 0 ? (
@@ -948,7 +972,7 @@ export default function AdminDashboardPage() {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs font-mono">
-                    <thead className="bg-[#12121a] text-n1-text-muted uppercase tracking-wider border-b border-n1-border">
+                    <thead className="bg-n1-surface-raised text-n1-text-muted uppercase tracking-wider border-b border-n1-border">
                       <tr>
                         <th className="p-3.5">Timestamp</th>
                         <th className="p-3.5">Severity</th>
@@ -978,8 +1002,8 @@ export default function AdminDashboardPage() {
                               {log.severity}
                             </Badge>
                           </td>
-                          <td className="p-3.5 text-white font-bold">{log.eventType}</td>
-                          <td className="p-3.5 text-n1-purple-light">{log.adminUser}</td>
+                          <td className="p-3.5 text-n1-text-primary font-bold">{log.eventType}</td>
+                          <td className="p-3.5 text-n1-accent-text">{log.adminUser}</td>
                           <td className="p-3.5 text-n1-text-secondary">{log.targetId || '-'}</td>
                           <td className="p-3.5 text-n1-text-secondary">
                             <div>{log.action}</div>
@@ -1013,26 +1037,26 @@ export default function AdminDashboardPage() {
           <div className="space-y-6 text-left">
             {/* Quick Metadata Bar */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3 rounded-lg bg-[#12121a] border border-n1-border">
+              <div className="p-3 rounded-lg bg-n1-surface-raised border border-n1-border">
                 <span className="text-[10px] font-mono uppercase text-n1-text-muted">Type</span>
-                <p className="text-xs font-bold text-white capitalize mt-0.5">{inspectedDrop.type}</p>
+                <p className="text-xs font-bold text-n1-text-primary capitalize mt-0.5">{inspectedDrop.type}</p>
               </div>
 
-              <div className="p-3 rounded-lg bg-[#12121a] border border-n1-border">
+              <div className="p-3 rounded-lg bg-n1-surface-raised border border-n1-border">
                 <span className="text-[10px] font-mono uppercase text-n1-text-muted">Status</span>
-                <p className="text-xs font-bold text-white capitalize mt-0.5">{inspectedDrop.status}</p>
+                <p className="text-xs font-bold text-n1-text-primary capitalize mt-0.5">{inspectedDrop.status}</p>
               </div>
 
-              <div className="p-3 rounded-lg bg-[#12121a] border border-n1-border">
+              <div className="p-3 rounded-lg bg-n1-surface-raised border border-n1-border">
                 <span className="text-[10px] font-mono uppercase text-n1-text-muted">Total Size</span>
-                <p className="text-xs font-bold text-white font-mono mt-0.5">
+                <p className="text-xs font-bold text-n1-text-primary font-mono mt-0.5">
                   {formatBytes(inspectedDrop.totalSizeBytes)}
                 </p>
               </div>
 
-              <div className="p-3 rounded-lg bg-[#12121a] border border-n1-border">
+              <div className="p-3 rounded-lg bg-n1-surface-raised border border-n1-border">
                 <span className="text-[10px] font-mono uppercase text-n1-text-muted">Views</span>
-                <p className="text-xs font-bold text-white font-mono mt-0.5">
+                <p className="text-xs font-bold text-n1-text-primary font-mono mt-0.5">
                   {inspectedDrop.viewCount}
                   {inspectedDrop.viewLimit ? ` / ${inspectedDrop.viewLimit}` : ''}
                 </p>
@@ -1040,26 +1064,26 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Timestamps & Security Details */}
-            <div className="p-4 rounded-xl bg-[#0f0f17] border border-n1-border space-y-2 text-xs font-mono">
+            <div className="p-4 rounded-xl bg-n1-surface border border-n1-border space-y-2 text-xs font-mono">
               <div className="flex justify-between">
                 <span className="text-n1-text-muted">Created:</span>
-                <span className="text-white">{new Date(inspectedDrop.createdAt).toLocaleString()}</span>
+                <span className="text-n1-text-primary">{new Date(inspectedDrop.createdAt).toLocaleString()}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-n1-text-muted">Expires:</span>
-                <span className="text-white">{new Date(inspectedDrop.expiresAt).toLocaleString()}</span>
+                <span className="text-n1-text-primary">{new Date(inspectedDrop.expiresAt).toLocaleString()}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-n1-text-muted">Password Protected:</span>
-                <span className="text-white">{inspectedDrop.hasPassword ? 'Yes (Hash Redacted)' : 'No'}</span>
+                <span className="text-n1-text-primary">{inspectedDrop.hasPassword ? 'Yes (Hash Redacted)' : 'No'}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-n1-text-muted">Burn After Reading:</span>
-                <span className="text-white">{inspectedDrop.burnAfterReading ? 'Enabled' : 'Disabled'}</span>
+                <span className="text-n1-text-primary">{inspectedDrop.burnAfterReading ? 'Enabled' : 'Disabled'}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-n1-text-muted">Creator IP Hash:</span>
-                <span className="text-n1-purple-light">{inspectedDrop.ipHash}</span>
+                <span className="text-n1-accent-text">{inspectedDrop.ipHash}</span>
               </div>
             </div>
 
@@ -1085,9 +1109,9 @@ export default function AdminDashboardPage() {
                 </span>
                 <div className="divide-y divide-n1-border rounded-xl border border-n1-border overflow-hidden">
                   {inspectedDrop.files.map(file => (
-                    <div key={file.id} className="p-3 bg-[#12121a] flex items-center justify-between text-xs">
+                    <div key={file.id} className="p-3 bg-n1-surface-raised flex items-center justify-between text-xs">
                       <div>
-                        <p className="font-semibold text-white">{file.originalName}</p>
+                        <p className="font-semibold text-n1-text-primary">{file.originalName}</p>
                         <p className="text-[11px] text-n1-text-muted font-mono mt-0.5">
                           {formatBytes(file.fileSizeBytes)} • {file.mimeType}
                         </p>
@@ -1136,8 +1160,8 @@ export default function AdminDashboardPage() {
         size="sm"
       >
         <div className="space-y-4 text-left">
-          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs space-y-1">
-            <p className="font-bold text-rose-400">⚠️ Irreversible Deletion</p>
+          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-n1-error-text text-xs space-y-1">
+            <p className="font-bold text-n1-error-text">⚠️ Irreversible Deletion</p>
             <p>
               This will permanently delete the Drop metadata and all physical stored file blobs from disk.
             </p>
@@ -1186,10 +1210,10 @@ export default function AdminDashboardPage() {
       >
         {selectedReport && (
           <div className="space-y-4 text-left text-xs">
-            <div className="p-3 rounded-lg bg-[#12121a] border border-n1-border space-y-1.5 font-mono">
+            <div className="p-3 rounded-lg bg-n1-surface-raised border border-n1-border space-y-1.5 font-mono">
               <div className="flex justify-between">
                 <span className="text-n1-text-muted">Reason:</span>
-                <span className="text-rose-400 uppercase font-bold">{selectedReport.reason}</span>
+                <span className="text-n1-error-text uppercase font-bold">{selectedReport.reason}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-n1-text-muted">Reporter Hash:</span>
@@ -1197,7 +1221,7 @@ export default function AdminDashboardPage() {
               </div>
               <div>
                 <span className="text-n1-text-muted">Description:</span>
-                <p className="text-white mt-1 font-sans">{selectedReport.description || 'None'}</p>
+                <p className="text-n1-text-primary mt-1 font-sans">{selectedReport.description || 'None'}</p>
               </div>
             </div>
 

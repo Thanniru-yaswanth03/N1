@@ -155,7 +155,7 @@ export default function DuelHubPage() {
                 value={joinCode}
                 onChange={e => setJoinCode(e.target.value.toUpperCase())}
                 maxLength={6}
-                className="flex-1 min-h-[40px] bg-n1-surface-recessed border border-n1-border rounded-lg px-3 py-1.5 text-center text-sm font-mono tracking-widest uppercase text-n1-duel font-bold placeholder:text-n1-text-muted focus-ring"
+                className="flex-1 min-h-[44px] bg-n1-surface-recessed border border-n1-border rounded-lg px-3 py-1.5 text-center text-base sm:text-sm font-mono tracking-widest uppercase text-n1-duel font-bold placeholder:text-n1-text-muted focus-ring"
               />
               <Button type="submit" variant="secondary" size="sm" className="shrink-0">
                 Join Duel
@@ -292,7 +292,7 @@ export default function DuelHubPage() {
                 maxLength={20}
                 value={playerName}
                 onChange={e => setPlayerName(e.target.value)}
-                className="w-full min-h-[40px] bg-n1-surface-recessed border border-n1-border rounded-lg px-3.5 py-2 text-sm text-n1-text-primary placeholder:text-n1-text-muted focus-ring"
+                className="w-full min-h-[44px] bg-n1-surface-recessed border border-n1-border rounded-lg px-3.5 py-2 text-base sm:text-sm text-n1-text-primary placeholder:text-n1-text-muted focus-ring"
               />
             </div>
           </div>

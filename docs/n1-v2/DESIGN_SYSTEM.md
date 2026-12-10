@@ -59,7 +59,7 @@ Responsive fluid scale tokens (`--n1-text-display: clamp(2rem, 4.2vw, 3.35rem)`,
 
 ## 5. Adaptive 3D & Motion Engine (Implemented Phase 03)
 
-> Full architectural details live in [GRAPHICS_ENGINE.md](GRAPHICS_ENGINE.md) and [MOTION_SYSTEM.md](MOTION_SYSTEM.md).
+> Full architectural details live in [GRAPHICS_ENGINE.md](GRAPHICS_ENGINE.md), [MOTION_SYSTEM.md](MOTION_SYSTEM.md), [APP_SHELL.md](APP_SHELL.md), and [RESPONSIVE_ARCHITECTURE.md](RESPONSIVE_ARCHITECTURE.md).
 
 | Quality Tier | Trigger / Profile | Implemented Runtime Behavior (`n1-v2`) |
 |---|---|---|

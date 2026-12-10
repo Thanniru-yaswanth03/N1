@@ -389,7 +389,7 @@ export function QueueList({
                           type="button"
                           onClick={() => onRemoveItem(item.id)}
                           aria-label={`Remove ${item.name}`}
-                          className="px-1.5 py-1 rounded text-n1-text-muted hover:text-red-400"
+                          className="min-w-[32px] min-h-[32px] inline-flex items-center justify-center rounded text-n1-text-muted hover:text-n1-error-text cursor-pointer"
                         >
                           ✕
                         </button>
@@ -467,7 +467,7 @@ export function QueueList({
                           )}
                           <span>{formatBytes(item.size)}</span>
                           {isDone && item.outputSize !== undefined && (
-                            <span className="text-emerald-400">
+                            <span className="text-n1-success-text">
                               → {item.outputFormat?.toUpperCase()} {formatBytes(item.outputSize)}
                             </span>
                           )}
@@ -477,7 +477,7 @@ export function QueueList({
                             </span>
                           )}
                           {item.error && (
-                            <span className="text-red-400 truncate max-w-[260px]" title={item.error}>
+                            <span className="text-n1-error-text truncate max-w-[260px]" title={item.error}>
                               {item.error}
                             </span>
                           )}

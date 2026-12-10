@@ -69,10 +69,14 @@ export function N1SpatialCore({
   className,
   showControls = true,
   compact = false,
+  selectedPillar: controlledPillar,
+  onSelectPillar,
 }: {
   className?: string;
   showControls?: boolean;
   compact?: boolean;
+  selectedPillar?: BrandPillar;
+  onSelectPillar?: (pillar: BrandPillar) => void;
 }) {
   const { resolvedTheme } = useTheme();
   const {
@@ -88,7 +92,17 @@ export function N1SpatialCore({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const pointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [selectedPillar, setSelectedPillar] = useState<BrandPillar>('core');
+  const [internalPillar, setInternalPillar] = useState<BrandPillar>('core');
+  const selectedPillar = controlledPillar ?? internalPillar;
+  const setSelectedPillar = useCallback(
+    (next: BrandPillar) => {
+      if (controlledPillar === undefined) {
+        setInternalPillar(next);
+      }
+      onSelectPillar?.(next);
+    },
+    [controlledPillar, onSelectPillar]
+  );
   const [resetNonce, setResetNonce] = useState(0);
   const [mounted, setMounted] = useState(false);
   const [canvasReady, setCanvasReady] = useState(false);
@@ -134,7 +148,7 @@ export function N1SpatialCore({
     pointerRef.current = { x: 0, y: 0 };
     setCssPointer({ x: 0, y: 0 });
     setResetNonce(n => n + 1);
-  }, []);
+  }, [setSelectedPillar]);
 
   const activeItem = PILLAR_ITEMS.find(p => p.id === selectedPillar) ?? PILLAR_ITEMS[0]!;
 

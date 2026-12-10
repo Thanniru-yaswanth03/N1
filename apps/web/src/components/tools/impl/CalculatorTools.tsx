@@ -236,7 +236,7 @@ export function EmiCalculatorTool() {
           <span className="text-xs uppercase tracking-wider font-semibold text-[var(--color-text-muted)] block mb-1">
             Total Interest Payable
           </span>
-          <span className="text-2xl sm:text-3xl font-mono font-bold text-amber-400">
+          <span className="text-2xl sm:text-3xl font-mono font-bold text-n1-warning-text">
             ₹{Math.round(totalInterest).toLocaleString('en-IN')}
           </span>
         </div>
@@ -245,7 +245,7 @@ export function EmiCalculatorTool() {
           <span className="text-xs uppercase tracking-wider font-semibold text-[var(--color-text-muted)] block mb-1">
             Total Payment (Principal + Int)
           </span>
-          <span className="text-2xl sm:text-3xl font-mono font-bold text-emerald-400">
+          <span className="text-2xl sm:text-3xl font-mono font-bold text-n1-success-text">
             ₹{Math.round(totalPayment).toLocaleString('en-IN')}
           </span>
         </div>
@@ -453,7 +453,7 @@ export function DiscountCalculatorTool() {
           <span className="text-xs uppercase tracking-wider font-semibold text-[var(--color-text-muted)] block mb-1">
             Total Discount
           </span>
-          <span className="text-3xl font-mono font-bold text-amber-400">
+          <span className="text-3xl font-mono font-bold text-n1-warning-text">
             {effectivePercent.toFixed(1)}% OFF
           </span>
         </div>
@@ -545,7 +545,7 @@ export function AgeCalculatorTool() {
               <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--color-text-muted)] block mb-1">
                 Days Lived
               </span>
-              <span className="text-xl font-mono font-bold text-emerald-400">
+              <span className="text-xl font-mono font-bold text-n1-success-text">
                 {ageData.totalDays.toLocaleString()} days
               </span>
             </div>
@@ -554,7 +554,7 @@ export function AgeCalculatorTool() {
               <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--color-text-muted)] block mb-1">
                 Hours Lived
               </span>
-              <span className="text-xl font-mono font-bold text-blue-400">
+              <span className="text-xl font-mono font-bold text-n1-info-text">
                 ~{ageData.totalHours.toLocaleString()} hrs
               </span>
             </div>
@@ -563,7 +563,7 @@ export function AgeCalculatorTool() {
               <span className="text-[10px] uppercase tracking-wider font-semibold text-[var(--color-text-muted)] block mb-1">
                 Next Birthday In
               </span>
-              <span className="text-xl font-mono font-bold text-amber-400">
+              <span className="text-xl font-mono font-bold text-n1-warning-text">
                 {ageData.daysUntilNext} days
               </span>
             </div>

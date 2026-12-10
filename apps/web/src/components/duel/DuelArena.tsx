@@ -218,13 +218,13 @@ export function DuelArena({
             </div>
           </div>
 
-          <h3 className="text-lg sm:text-xl font-display font-bold text-n1-text-primary leading-snug">
+          <h3 className="text-lg sm:text-xl font-display font-bold text-n1-text-primary leading-snug break-words">
             {currentQuestion.question}
           </h3>
 
           {currentQuestion.codeSnippet && (
-            <div className="bg-n1-editor-bg border border-n1-border rounded-lg p-4 overflow-x-auto text-xs sm:text-sm font-mono text-n1-text-primary leading-relaxed">
-              <pre>{currentQuestion.codeSnippet}</pre>
+            <div className="bg-n1-editor-bg border border-n1-border rounded-lg p-3.5 sm:p-4 overflow-x-auto text-xs sm:text-sm font-mono text-n1-text-primary leading-relaxed">
+              <pre className="whitespace-pre-wrap break-words">{currentQuestion.codeSnippet}</pre>
             </div>
           )}
 
@@ -255,7 +255,7 @@ export function DuelArena({
                   <span className="w-6 h-6 rounded-md bg-n1-surface border border-n1-border flex items-center justify-center text-xs font-mono font-bold text-n1-text-secondary shrink-0 mt-0.5">
                     {optionLetters[optIdx]}
                   </span>
-                  <span className="text-sm font-medium leading-relaxed flex-1">{optionText}</span>
+                  <span className="text-sm font-medium leading-relaxed flex-1 min-w-0 break-words">{optionText}</span>
 
                   {showFeedback && isSelected && lastAnswerResult && (
                     <MotionReveal delay={0}>

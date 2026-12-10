@@ -7,6 +7,32 @@ import { ToolCategory } from '../../types/tool';
 import { ToolCard } from '../../components/tools/ToolCard';
 import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
 import { PillarMotif } from '../../components/brand/Graphics';
+import { WorkspaceContainer } from '../../components/shell/WorkspacePrimitives';
+
+const VIEW_MODE_STORAGE_KEY = 'n1_tools_view_mode';
+
+const PLANNED_STUDIOS = [
+  {
+    phase: 'Phase 11',
+    name: 'Media & Video Studio',
+    summary: 'Browser-local ffmpeg.wasm trimming, audio extraction, and GIF encoding.',
+  },
+  {
+    phase: 'Phase 12',
+    name: 'Document & PDF Lab',
+    summary: 'Client-side PDF merging, splitting, OCR extraction, and annotation.',
+  },
+  {
+    phase: 'Phase 13',
+    name: 'Developer API Workbench',
+    summary: 'Local schema validation, cryptographic inspection, and webhook sandboxes.',
+  },
+  {
+    phase: 'Phase 14',
+    name: 'Pipeline Automations',
+    summary: 'Composable multi-step Drop → Convert → Board batch workflows.',
+  },
+];
 
 function ToolsCatalogContent() {
   const searchParams = useSearchParams();
@@ -16,7 +42,28 @@ function ToolsCatalogContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recentlyUsed, setRecentlyUsed] = useState<string[]>([]);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    try {
+      const savedMode = window.localStorage.getItem(VIEW_MODE_STORAGE_KEY);
+      if (savedMode === 'grid' || savedMode === 'list') {
+        setViewMode(savedMode);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const handleSetViewMode = (mode: 'grid' | 'list') => {
+    setViewMode(mode);
+    try {
+      window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, mode);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   // Sync category param if URL changes
   useEffect(() => {
@@ -105,51 +152,105 @@ function ToolsCatalogContent() {
   }, [searchQuery, activeCategory, favorites, recentlyUsed]);
 
   return (
-    <div className="min-h-screen py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+    <WorkspaceContainer size="wide" className="py-6 sm:py-8">
       {/* ── Breadcrumbs ── */}
-      <div className="mb-6">
+      <div className="mb-4">
         <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Tools' }]} />
       </div>
 
-      {/* ── Hero Header ── */}
-      <div className="relative text-center mb-12 sm:mb-16">
-        <div className="flex justify-center mb-3">
-          <PillarMotif pillar="tools" size="md" />
-        </div>
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-n1-tools-soft text-n1-tools border border-n1-tools-border mb-4">
-          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
-          <span>{TOOLS.length} Offline-First Browser Tools</span>
+      {/* ── Compact Workbench Header ── */}
+      <div className="mb-8 rounded-2xl border border-n1-border bg-n1-surface p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="space-y-2.5 max-w-2xl">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <PillarMotif pillar="tools" size="sm" />
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-n1-tools-soft text-n1-tools border border-n1-tools-border">
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span>{TOOLS.length} Offline-First Utilities</span>
+            </div>
+          </div>
+          <h1 className="type-title font-bold tracking-tight text-n1-text-primary">
+            Developer <span className="text-n1-tools">Toolbox</span>
+          </h1>
+          <p className="text-xs sm:text-sm text-n1-text-secondary leading-relaxed">
+            High-performance utilities, formatters, calculators, and batch image processors executing 100% inside your browser. Zero server uploads.
+          </p>
         </div>
 
-        <h1 className="type-display font-bold tracking-tight text-n1-text-primary">
-          Developer <span className="text-n1-tools">Toolbox</span>
-        </h1>
-        <p className="mt-4 text-base sm:text-lg text-n1-text-secondary max-w-2xl mx-auto leading-relaxed">
-          High-performance developer utilities, formatters, calculators, and image tools running 100% inside your browser. Zero server uploads. Pure privacy.
-        </p>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <span
+            data-testid="tools-result-count"
+            className="text-xs font-mono px-3 py-2 rounded-xl bg-n1-surface-recessed border border-n1-border-subtle text-n1-text-secondary"
+          >
+            Showing <strong className="text-n1-text-primary">{filteredTools.length}</strong> of {TOOLS.length}
+          </span>
+
+          <div
+            role="group"
+            aria-label="Tools layout mode"
+            className="inline-flex items-center p-1 rounded-xl border border-n1-border bg-n1-surface-recessed"
+          >
+            <button
+              type="button"
+              onClick={() => handleSetViewMode('grid')}
+              aria-pressed={viewMode === 'grid'}
+              className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer focus-ring ${
+                viewMode === 'grid'
+                  ? 'bg-n1-surface-elevated text-n1-text-primary shadow-n1-sm'
+                  : 'text-n1-text-secondary hover:text-n1-text-primary'
+              }`}
+            >
+              Grid
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSetViewMode('list')}
+              aria-pressed={viewMode === 'list'}
+              className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer focus-ring ${
+                viewMode === 'list'
+                  ? 'bg-n1-surface-elevated text-n1-text-primary shadow-n1-sm'
+                  : 'text-n1-text-secondary hover:text-n1-text-primary'
+              }`}
+            >
+              List
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* ── Search & Filter Controls ── */}
-      <div className="space-y-6 mb-10">
+      <div className="space-y-5 mb-8">
         {/* Search Bar */}
         <div className="relative max-w-2xl mx-auto">
           <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-n1-text-muted">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
           </div>
           <input
             ref={searchInputRef}
             type="text"
+            aria-label="Search browser tools"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             placeholder="Search tools by name, tag, or function (e.g. JSON, JWT, PDF, EMI, QR)..."
-            className="w-full pl-12 pr-14 py-3.5 min-h-[48px] rounded-2xl border border-n1-border bg-n1-surface text-sm text-n1-text-primary shadow-n1-sm focus:outline-none focus:border-n1-tools focus:ring-2 focus:ring-n1-tools/20 transition-all placeholder-n1-text-muted"
+            className="w-full pl-12 pr-20 py-3 min-h-[48px] rounded-2xl border border-n1-border bg-n1-surface text-base sm:text-sm text-n1-text-primary shadow-n1-sm focus:outline-none focus:border-n1-tools focus:ring-2 focus:ring-n1-tools/20 transition-all placeholder-n1-text-muted"
           />
-          <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
-            <kbd className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono font-semibold rounded bg-n1-surface-raised border border-n1-border-subtle text-n1-text-muted">
+          <div className="absolute inset-y-0 right-0 pr-3 flex items-center gap-1.5">
+            {(searchQuery || activeCategory !== 'all') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setActiveCategory('all');
+                }}
+                className="px-2 py-1 text-[11px] font-semibold rounded-lg bg-n1-surface-raised border border-n1-border-subtle text-n1-text-secondary hover:text-n1-text-primary cursor-pointer focus-ring"
+              >
+                Clear
+              </button>
+            )}
+            <kbd className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono font-semibold rounded bg-n1-surface-raised border border-n1-border-subtle text-n1-text-muted pointer-events-none">
               /
             </kbd>
           </div>
@@ -242,11 +343,20 @@ function ToolsCatalogContent() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <div
+          data-testid="tools-catalog-list"
+          data-view-mode={viewMode}
+          className={
+            viewMode === 'list'
+              ? 'space-y-2.5'
+              : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5'
+          }
+        >
           {filteredTools.map(tool => (
             <ToolCard
               key={tool.slug}
               tool={tool}
+              layoutMode={viewMode}
               isFavorite={favorites.includes(tool.slug)}
               onToggleFavorite={toggleFavorite}
             />
@@ -285,7 +395,43 @@ function ToolsCatalogContent() {
           })}
         </div>
       </div>
-    </div>
+      {/* ── Planned Future Studios (Honest Roadmap Disclosure) ── */}
+      <div className="mt-14 pt-8 border-t border-n1-border-subtle">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 className="text-lg font-bold text-n1-text-primary">
+              Upcoming N1 Studios
+            </h2>
+            <p className="text-xs text-n1-text-secondary">
+              Scheduled for Phases 11–14 of the N1 2.0 roadmap (not yet active).
+            </p>
+          </div>
+          <span className="self-start sm:self-auto px-2.5 py-1 rounded-md bg-n1-surface border border-n1-border text-[11px] font-mono text-n1-text-muted">
+            Roadmap Preview
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {PLANNED_STUDIOS.map(studio => (
+            <div
+              key={studio.name}
+              className="p-4 rounded-xl border border-dashed border-n1-border bg-n1-surface-recessed/50 space-y-1.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-n1-text-muted">
+                  {studio.phase}
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-n1-surface border border-n1-border-subtle text-[10px] font-mono text-n1-text-muted">
+                  Planned
+                </span>
+              </div>
+              <h3 className="text-sm font-semibold text-n1-text-primary">{studio.name}</h3>
+              <p className="text-xs text-n1-text-secondary leading-relaxed">{studio.summary}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </WorkspaceContainer>
   );
 }
 

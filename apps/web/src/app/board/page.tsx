@@ -121,7 +121,7 @@ export default function BoardHubPage() {
                 value={title}
                 onChange={e => setTitle(e.target.value)}
                 maxLength={100}
-                className="w-full px-4 py-2.5 min-h-[44px] rounded-xl border border-n1-border bg-n1-surface-raised text-sm text-n1-text-primary placeholder-n1-text-muted focus:outline-none focus:border-n1-board transition-colors"
+                className="w-full px-4 py-2.5 min-h-[44px] rounded-xl border border-n1-border bg-n1-surface-raised text-base sm:text-sm text-n1-text-primary placeholder-n1-text-muted focus:outline-none focus:border-n1-board transition-colors"
               />
             </div>
 

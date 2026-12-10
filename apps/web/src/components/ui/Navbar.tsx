@@ -9,13 +9,29 @@ import { cn } from '../../lib/utils';
 import { RecentDropsDrawer } from '../drop/RecentDropsDrawer';
 import { BrandLogo, BrandPillar } from '../brand/BrandLogo';
 import { GraphicsSettingsControl } from '../spatial/GraphicsSettingsControl';
+import { useShell } from '../shell/ShellProvider';
 
 export function Navbar() {
   const pathname = usePathname();
   const { theme, resolvedTheme, setTheme } = useTheme();
+  const { showNavbar, showDesktopSidebar, sidebarCollapsed, activePillar, setMobileDrawerOpen } = useShell();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [themeDropdownOpen, setThemeDropdownOpen] = useState(false);
   const [recentDropsOpen, setRecentDropsOpen] = useState(false);
+  const [isDesktopLg, setIsDesktopLg] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setIsDesktopLg(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    setMobileDrawerOpen(mobileMenuOpen);
+    return () => setMobileDrawerOpen(false);
+  }, [mobileMenuOpen, setMobileDrawerOpen]);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -44,24 +60,20 @@ export function Navbar() {
     };
   }, [mobileMenuOpen, themeDropdownOpen]);
 
-  if (pathname?.startsWith('/admin')) {
+  if (!showNavbar) {
     return null;
   }
 
-  if (pathname?.startsWith('/board/') && pathname !== '/board') {
-    return null;
-  }
-
-  const activePillar: BrandPillar =
-    pathname === '/drop' || pathname?.startsWith('/drop/') || pathname?.startsWith('/d/')
-      ? 'drop'
-      : pathname === '/board' || pathname?.startsWith('/board/')
-        ? 'board'
-        : pathname === '/duel' || pathname?.startsWith('/duel/')
-          ? 'duel'
-          : pathname === '/tools' || pathname?.startsWith('/tools/')
-            ? 'tools'
-            : 'core';
+  const pillarTitle =
+    activePillar === 'drop'
+      ? 'Drop Transfer'
+      : activePillar === 'board'
+        ? 'Study Board'
+        : activePillar === 'duel'
+          ? 'Quably Duel'
+          : activePillar === 'tools'
+            ? 'Tools Studio'
+            : 'N1 Workspace';
 
   const navLinks: Array<{
     href: string;
@@ -106,31 +118,67 @@ export function Navbar() {
   ];
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-header flex justify-center pt-[calc(0.75rem+env(safe-area-inset-top,0px))] px-3 sm:px-4 pointer-events-none">
-      <div className="w-full max-w-[1120px] h-[60px] px-3 sm:px-5 rounded-xl border border-n1-border bg-n1-nav-bg backdrop-blur-md shadow-md flex items-center justify-between gap-2 pointer-events-auto transition-colors duration-200">
-        {/* Brand / Logo */}
-        <Link href="/" className="inline-flex items-center min-h-[40px] px-1 rounded-lg group shrink-0 focus-ring">
+    <header
+      className={cn(
+        'fixed top-0 left-0 right-0 z-header flex justify-center pt-[calc(0.75rem+env(safe-area-inset-top,0px))] px-3 sm:px-4 pointer-events-none transition-[left] duration-200',
+        showDesktopSidebar && (sidebarCollapsed ? 'lg:left-[68px]' : 'lg:left-[236px]')
+      )}
+    >
+      <div
+        className={cn(
+          'w-full h-[60px] px-3 sm:px-5 rounded-xl border border-n1-border bg-n1-nav-bg backdrop-blur-md shadow-md flex items-center justify-between gap-2 pointer-events-auto transition-colors duration-200',
+          showDesktopSidebar ? 'max-w-[1360px]' : 'max-w-[1120px]'
+        )}
+      >
+        {/* Brand / Logo (hidden on lg+ when AppSidebar already displays brand, replaced with context pill) */}
+        <Link
+          href="/"
+          className={cn(
+            'inline-flex items-center min-h-[40px] px-1 rounded-lg group shrink-0 focus-ring',
+            showDesktopSidebar && 'lg:hidden'
+          )}
+        >
           <BrandLogo size="md" pillar={activePillar} showStudioBadge={false} />
         </Link>
 
-        {/* Desktop Navigation Links */}
-        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1.5 text-sm font-medium">
-          {navLinks.map(link => (
-            <Link
-              key={link.label}
-              href={link.href}
-              aria-current={link.active ? 'page' : undefined}
-              className={cn(
-                'px-3 py-1.5 rounded-lg transition-colors duration-150 focus-ring',
-                link.active
-                  ? 'bg-n1-accent-soft text-n1-accent-text font-semibold border border-n1-accent-border'
-                  : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised border border-transparent'
-              )}
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
+        {showDesktopSidebar && (
+          <div className="hidden lg:inline-flex items-center gap-2 min-w-0">
+            <span className="text-xs font-mono uppercase tracking-wider text-n1-text-muted">
+              Workspace
+            </span>
+            <span className="text-n1-border-strong">/</span>
+            <span className="text-sm font-semibold text-n1-text-primary truncate">
+              {pillarTitle}
+            </span>
+          </div>
+        )}
+
+        {/* Tablet & Non-Sidebar Desktop Navigation Links (omitted from DOM on lg+ when AppSidebar renders) */}
+        {!(showDesktopSidebar && isDesktopLg) && (
+          <nav
+            aria-label="Primary navigation"
+            className={cn(
+              'hidden md:flex items-center gap-1.5 text-sm font-medium',
+              showDesktopSidebar && 'lg:hidden'
+            )}
+          >
+            {navLinks.map(link => (
+              <Link
+                key={link.label}
+                href={link.href}
+                aria-current={link.active ? 'page' : undefined}
+                className={cn(
+                  'px-3 py-1.5 rounded-lg transition-colors duration-150 focus-ring',
+                  link.active
+                    ? 'bg-n1-accent-soft text-n1-accent-text font-semibold border border-n1-accent-border'
+                    : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised border border-transparent'
+                )}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        )}
 
         {/* Right Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2">

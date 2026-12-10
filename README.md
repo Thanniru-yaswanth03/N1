@@ -15,9 +15,9 @@
 ![Express](https://img.shields.io/badge/Express-4.22.3-000000?style=flat-square&logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_9.10-47A248?style=flat-square&logo=mongodb&logoColor=white)
 ![WebSockets](https://img.shields.io/badge/WebSockets-ws_8.22-010101?style=flat-square&logo=socketdotio&logoColor=white)
-![Unit_Tests](https://img.shields.io/badge/Unit_&_Integration-412_Passed_(Sequential)-success?style=flat-square)
-![E2E_Tests](https://img.shields.io/badge/Playwright_E2E-79%2F79_Passed-success?style=flat-square)
-![Branch](https://img.shields.io/badge/N1_2.0_Branch-Phase_03_Complete-7C3AED?style=flat-square)
+![Unit_Tests](https://img.shields.io/badge/Unit_&_Integration-416_Passed_(Sequential)-success?style=flat-square)
+![E2E_Tests](https://img.shields.io/badge/Playwright_E2E-85%2F85_Passed-success?style=flat-square)
+![Branch](https://img.shields.io/badge/N1_2.0_Branch-Phase_04_Complete-7C3AED?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blueviolet?style=flat-square)
 
 <br/>
@@ -26,7 +26,7 @@
 
 A privacy-first web ecosystem combining self-destructing file & text drops, real-time collaborative whiteboards, competitive 1v1 technical duels, and **32 client-side developer & media utilities** (including a 100% local HEIC/AAE Universal Batch Image Converter).
 
-> **Development Status:** Production (`main` @ `d559746`) serves N1 v1.1. **N1 2.0** development is active on branch `n1-v2` (**Phase 03 Complete** — lazy-loaded interactive `N1 Spatial Core` (`three 0.187.0` + `@react-three/fiber 9.8.2`), `motion 15.0.2` cinematic transitions, 5-tier Adaptive Graphics Quality Controller with hysteresis & OS reduced-motion precedence, offscreen/hidden-tab suspension, Image Converter Worker coordination, and seamless SVG/CSS WebGL fallbacks; Phases 04–19 remain planned in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
+> **Development Status:** Production (`main` @ `d559746`) serves N1 v1.1. **N1 2.0** development is active on branch `n1-v2` (**Phase 04 Complete** — 6-mode `ShellProvider`, collapsible `AppSidebar` + `1024px` compact auto-rail, keyboard/landscape-aware `MobileBottomNav`, bidirectional Portal + `N1SpatialCore` sync, Tools Grid/List & sticky clearance, and full Admin Obsidian Dark / Mineral Paper Light theme parity verified across **Chromium, Firefox & WebKit** over `320px–3840px`; Phases 05–19 remain planned in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
 
 [Explore Live Web App](https://n1-pi-eight.vercel.app) • [API Endpoint](https://n1-api.onrender.com/health) • [Deployment Guide](#-zero-cost-production-deployment) • [Documentation](#-documentation-index)
 
@@ -37,8 +37,8 @@ A privacy-first web ecosystem combining self-destructing file & text drops, real
 ## 📸 Platform Showcase
 
 <div align="center">
-  <img src="docs/screenshots/n1-v2-phase03/home-3d-dark-1440.png" alt="N1 2.0 Spatial Core Dark Obsidian Portal Homepage" width="95%" style="border-radius: 12px;" />
-  <p><em>N1 Spatial Core (Precision Obsidian Dark · Ultra Tier) — interactive faceted crystal monolith, 4 interlocking studio nodes, harmonic GLSL coordinate ring, and accessible HTML controls.</em></p>
+  <img src="docs/screenshots/n1-v2-phase04/portal-desktop-dark.png" alt="N1 2.0 Portal & Synchronized Spatial Core" width="95%" style="border-radius: 12px;" />
+  <p><em>Portal Workspace (Precision Obsidian Dark · Ultra Tier) — N1 Spatial Core synchronized bidirectionally with the Quick Studio Dock & Favorites bar (`LCP 212 ms`, `CLS 0.0002`).</em></p>
 </div>
 
 <br/>
@@ -46,17 +46,17 @@ A privacy-first web ecosystem combining self-destructing file & text drops, real
 <div align="center">
   <table width="100%">
     <tr>
-      <td width="52%" align="center">
-        <img src="docs/screenshots/n1-v2-phase03/home-3d-light-1440.png" alt="N1 2.0 Spatial Core Warm Mineral Paper Light Theme" width="100%" />
-        <br/><strong>Warm Mineral Paper Light 3D (`1440×900`)</strong>
+      <td width="42%" align="center">
+        <img src="docs/screenshots/n1-v2-phase04/tools-desktop-light.png" alt="Tools Studio Sidebar & Mineral Paper Light Theme" width="100%" />
+        <br/><strong>Tools Studio + Sidebar (`Light 1440×900`)</strong>
       </td>
-      <td width="30%" align="center">
-        <img src="docs/screenshots/n1-v2-phase03/design-system-spatial-1440.png" alt="N1 2.0 Graphics Quality & Spatial Showcase" width="100%" />
-        <br/><strong>Adaptive Quality &amp; Worker Panel</strong>
+      <td width="40%" align="center">
+        <img src="docs/screenshots/n1-v2-phase04/admin-desktop-light.png" alt="Admin Console Mineral Paper Light Theme" width="100%" />
+        <br/><strong>Admin Moderation Console (`Light`)</strong>
       </td>
       <td width="18%" align="center">
-        <img src="docs/screenshots/n1-v2-phase03/home-3d-mobile-390.png" alt="N1 2.0 Mobile Spatial Core Balanced Tier" width="100%" />
-        <br/><strong>Mobile 3D (`390×844`)</strong>
+        <img src="docs/screenshots/n1-v2-phase04/tools-mobile-dark.png" alt="Mobile Bottom Dock & Tools Workbench" width="100%" />
+        <br/><strong>Mobile (`390×844`)</strong>
       </td>
     </tr>
   </table>
@@ -399,7 +399,7 @@ PROJECT_N1/
 
 ---
 
-## 🧪 Running Automated Tests & Phase 03 Verification Status
+## 🧪 Running Automated Tests & Phase 04 Verification Status
 
 ```bash
 # Run TypeScript compilation checks across all workspace packages (0 errors)
@@ -409,17 +409,17 @@ pnpm typecheck
 pnpm lint
 pnpm --filter @n1/web lint
 
-# Run unit & integration suites sequentially (412 total tests: 43 validation, 260 api, 109 web)
+# Run unit & integration suites sequentially (416 total tests: 43 validation, 260 api, 113 web)
 pnpm test
 
 # Build production bundles for all packages and Next.js (49 static/dynamic routes)
 pnpm build
 
-# Run full Playwright E2E suite against built local servers (79 / 79 passed)
+# Run full Playwright E2E suite against built local servers (85 / 85 passed)
 npx playwright test
 ```
 
-> **Verified Phase 03 Gate (`n1-v2`):** `pnpm typecheck`, root `pnpm lint`, and `pnpm --filter @n1/web lint` report `0` errors; `pnpm test` passes **412 / 412** tests sequentially across 27 files; `pnpm build` compiles **49 / 49** Next.js routes keeping shared First Load JS at `103 kB` and `/tools/[slug]` at `400 kB` (`+0 kB`), with lazy Three.js/R3F/Motion chunks loaded strictly on-demand; all **79 / 79** Playwright E2E tests (`1.7m`) plus **161** multi-viewport/zoom checks (`320px–3840px` + `125%`/`150%`/`200%` zoom, `LCP 192ms`, `CLS 0.0323`, `60 FPS` sampled on active Chromium WebGL) pass cleanly. Detailed evidence in [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md) and [docs/n1-v2/PHASE_03_REPORT.md](docs/n1-v2/PHASE_03_REPORT.md).
+> **Verified Phase 04 Gate (`n1-v2`):** `pnpm typecheck`, root `pnpm lint`, and `pnpm --filter @n1/web lint` report `0` errors; `pnpm test` passes **416 / 416** tests sequentially across 28 files; `pnpm build` compiles **49 / 49** Next.js routes keeping shared First Load JS unchanged at `103 kB` (`/tools/[slug]` `401 kB`); all **85 / 85** Chromium Playwright E2E tests (`3.4m`), cross-browser sweeps on **Chromium, Firefox (`155.0`), and WebKit (`26.6`)**, and **21-viewport + Zoom (`125%–200%`)** checks pass with `0` horizontal overflow (`LCP 212 ms`, `CLS 0.0002` on `/`). Detailed evidence in [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md) and [docs/n1-v2/PHASE_04_REPORT.md](docs/n1-v2/PHASE_04_REPORT.md).
 
 ## ⚙️ Environment Variables & Browser Compatibility
 
@@ -428,7 +428,7 @@ npx playwright test
   - Storage & Limits: `STORAGE_DRIVER`, `LOCAL_STORAGE_PATH`, `MAX_FILE_SIZE_BYTES`, `MAX_TOTAL_DROP_SIZE_BYTES`, `MAX_FILES_PER_DROP`, `MAX_TEXT_CHARACTERS`, `CLEANUP_INTERVAL_SECONDS`, `TOMBSTONE_RETENTION_SECONDS`
   - Security & Rate Limits: `JWT_SECRET`, `PASSWORD_PEPPER`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_API_KEY`, `RATE_LIMIT_*`, `UPLOAD_RATE_LIMIT_*`, `UNLOCK_RATE_LIMIT_*`
 - **Browser Compatibility & Known Limitations:**
-  - Verified in headless Chromium (`320px`–`3840px`); `AVIF` encoding activates only when supported by the browser Canvas encoder; large Image Converter batches without writable OPFS fall back to tab memory + split-ZIP archives. Physical iPhone Safari / Android device testing and multi-instance WS scaling are documented in [docs/n1-v2/KNOWN_LIMITATIONS.md](docs/n1-v2/KNOWN_LIMITATIONS.md).
+  - Verified in headless **Chromium, Firefox (`155.0`), and WebKit (`26.6`)** (`320px`–`3840px`); `AVIF` encoding activates only when supported by the browser Canvas encoder; large Image Converter batches without writable OPFS fall back to tab memory + split-ZIP archives. Physical iPhone Safari / Android device testing and multi-instance WS scaling are documented in [docs/n1-v2/KNOWN_LIMITATIONS.md](docs/n1-v2/KNOWN_LIMITATIONS.md).
 
 ---
 
@@ -464,10 +464,10 @@ Deploy the entire platform with **₹0 / $0 monthly cost** using **Vercel** + **
 - [AGENTS.md](AGENTS.md) & [docs/n1-v2/MASTER_DIRECTIVE.md](docs/n1-v2/MASTER_DIRECTIVE.md) — Permanent N1 2.0 engineering, adaptive 3D, and delivery standards.
 - [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md) — 20 development phases (`Phase 00`–`19`) and 22 finalized N1 2.0 features.
 - [docs/n1-v2/ARCHITECTURE.md](docs/n1-v2/ARCHITECTURE.md) — Verified full-stack topology, routes, `32` tools, `27` shared UI primitives, and WebSocket protocols.
-- [docs/n1-v2/DESIGN_SYSTEM.md](docs/n1-v2/DESIGN_SYSTEM.md), [docs/n1-v2/BRAND_ASSETS.md](docs/n1-v2/BRAND_ASSETS.md), [docs/n1-v2/GRAPHICS_ENGINE.md](docs/n1-v2/GRAPHICS_ENGINE.md), & [docs/n1-v2/MOTION_SYSTEM.md](docs/n1-v2/MOTION_SYSTEM.md) — Calibrated themes, SIL OFL 1.1 typography (`87.9 KB`), Adaptive 3D Spatial Core, Quality Controller, & Motion Engine specs.
-- [docs/n1-v2/IMPLEMENTATION_STATUS.md](docs/n1-v2/IMPLEMENTATION_STATUS.md) — Module status census, Phase 01–03 completions, and remaining backlog.
-- [docs/n1-v2/PHASE_01_REPORT.md](docs/n1-v2/PHASE_01_REPORT.md), [docs/n1-v2/PHASE_02_REPORT.md](docs/n1-v2/PHASE_02_REPORT.md), & [docs/n1-v2/PHASE_03_REPORT.md](docs/n1-v2/PHASE_03_REPORT.md) — Phase verification and delivery reports.
-- [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md) — Verified Phase 03 build, `412` unit/integration tests, `79` E2E specs, WebGL perf (`LCP 192ms`, `CLS 0.0323`, `60 FPS`), and `320px`–`3840px` results.
+- [docs/n1-v2/DESIGN_SYSTEM.md](docs/n1-v2/DESIGN_SYSTEM.md), [docs/n1-v2/BRAND_ASSETS.md](docs/n1-v2/BRAND_ASSETS.md), [docs/n1-v2/GRAPHICS_ENGINE.md](docs/n1-v2/GRAPHICS_ENGINE.md), [docs/n1-v2/MOTION_SYSTEM.md](docs/n1-v2/MOTION_SYSTEM.md), [docs/n1-v2/APP_SHELL.md](docs/n1-v2/APP_SHELL.md), & [docs/n1-v2/RESPONSIVE_ARCHITECTURE.md](docs/n1-v2/RESPONSIVE_ARCHITECTURE.md) — Calibrated themes, SIL OFL 1.1 typography (`87.9 KB`), Adaptive 3D Spatial Core, 6-Mode Shell, & `320px–3840px` Responsive Architecture.
+- [docs/n1-v2/IMPLEMENTATION_STATUS.md](docs/n1-v2/IMPLEMENTATION_STATUS.md) — Module status census, Phase 01–04 completions, and remaining backlog.
+- [docs/n1-v2/PHASE_01_REPORT.md](docs/n1-v2/PHASE_01_REPORT.md), [docs/n1-v2/PHASE_02_REPORT.md](docs/n1-v2/PHASE_02_REPORT.md), [docs/n1-v2/PHASE_03_REPORT.md](docs/n1-v2/PHASE_03_REPORT.md), & [docs/n1-v2/PHASE_04_REPORT.md](docs/n1-v2/PHASE_04_REPORT.md) — Phase verification and delivery reports.
+- [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md) — Verified Phase 04 build, `416` unit/integration tests, `85` E2E specs, cross-browser (`Chromium`, `Firefox`, `WebKit`), Web Vitals (`LCP 212 ms`, `CLS 0.0002`), and `320px`–`3840px` results.
 - [docs/n1-v2/SECURITY.md](docs/n1-v2/SECURITY.md), [docs/n1-v2/KNOWN_LIMITATIONS.md](docs/n1-v2/KNOWN_LIMITATIONS.md), [docs/n1-v2/DECISIONS.md](docs/n1-v2/DECISIONS.md), and [CHANGELOG.md](CHANGELOG.md).
 
 ### Original Specifications

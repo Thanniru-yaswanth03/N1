@@ -2,6 +2,20 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase04] — 2026-12-10 (Branch: `n1-v2`)
+### Added
+- **Adaptive 6-Mode Application Shell (`apps/web/src/components/shell/`, `SiteShell.tsx`, `Navbar.tsx`, `layout.tsx`):** Added `ShellProvider` & `shell-mode.ts` (`portal`, `workspace`, `tool-workspace`, `board-fullscreen`, `duel-focused`, `admin`), collapsible desktop `AppSidebar` (`236px`/`68px`, persisted via `n1-sidebar-collapsed`, compact-by-default on `1024px–1279px` laptops, Quick Tools favorites/recents, Search `⌘K`, Theme, UI/3D & Admin links), safe-area/keyboard/landscape-aware `MobileBottomNav`, `WorkspaceContainer`, `AdaptiveSplitPane`, and `CollapsiblePanel`.
+- **Bidirectional Portal & Spatial Core Synchronization (`apps/web/src/app/page.tsx`, `N1SpatialCore.tsx`, `PortalQuickStudioDock.tsx`):** Connected `N1SpatialCore` controlled selection state cleanly with an inline Quick Studio preview bar and live Favorites/Recent utilities strip (`LCP 212 ms`, `CLS 0.0002`).
+- **Tools Workbench & Workspace Enhancements (`tools/page.tsx`, `ToolCard.tsx`, `ToolLayout.tsx`, `ImageConverterTool.tsx`):** Added compact Tools workbench header, live `Showing X of 32` filter count, `Clear` reset, persisted `Grid / List` toggle (`n1_tools_view_mode`), honest `Upcoming N1 Studios (Phases 11–14 · Planned)` strip, `All Tools` back button + Favorite star toggle in `ToolLayout`, `pb-24 lg:pb-6` bottom sticky bar clearance in `ImageConverterTool`, and migrated remaining dark-only accent classes (`ToolCard`, `QueueList`, `DeveloperTools`, `TextTools`, `CalculatorTools`, `ImagePdfTools`) to semantic Light/Dark `n1-*` tokens.
+- **Tests & Documentation (`phase04-adaptive-shell.test.ts`, `phase04-adaptive-shell.spec.ts`):** Added `4` unit/SSR checks and `6` Playwright E2E specs, created `APP_SHELL.md`, `RESPONSIVE_ARCHITECTURE.md`, and `PHASE_04_REPORT.md`, and saved `12` verified visual captures under `docs/screenshots/n1-v2-phase04/`.
+
+### Changed
+- **Root Containment & Mobile Input Zoom Protection (`globals.css`, `drop/`, `board/`, `duel/`):** Switched root `html, body` from `overflow-x: hidden` to `overflow-x: clip` to preserve `position: sticky`, upgraded key form inputs to `text-base sm:text-sm`, clarified `Server-Mediated Ephemeral` Drop staging copy, and added `break-words` / `whitespace-pre-wrap` wrapping inside `DuelArena`.
+- **Admin Console Dual-Theme Overhaul (`/admin`, `/admin/login`):** Migrated `/admin` completely off hardcoded dark backgrounds/text onto Mineral Paper Light & Precision Obsidian Dark semantic `n1-*` tokens, removed `-mt-24 -mb-16` offsets cleanly via `admin` shell mode, added `← Portal` + Theme switcher, and upgraded tabs to `role="tablist"`/`role="tab"`.
+
+### Verification
+- Verified `0` TypeScript & lint errors, **416 / 416** sequential unit/integration tests (`28` files: `43` validation, `260` api, `113` web), **49 / 49** built Next.js routes (`103 kB` shared First Load JS unchanged), **85 / 85** Chromium Playwright E2E scenarios (`3.4m`), cross-browser verification across **Chromium, Firefox (`155.0`), and WebKit (`26.6`)**, `maxOverflowPx: 0` across **21 viewports (`320px–3840px` + landscape)** and `125%–200%` zoom, and measured Web Vitals (`LCP 212ms`, `CLS 0.0002` on `/`).
+
 ## [2.0.0-phase03] — 2026-12-10 (Branch: `n1-v2`)
 ### Added
 - **Adaptive Graphics Quality Controller (`apps/web/src/lib/graphics/`, `GraphicsProvider.tsx`, `useGraphicsQuality.ts`, `useRenderActivity.ts`):** Implemented 5 effective quality tiers (`ultra`, `high`, `balanced`, `low`, `reduced-motion`) plus `auto` capability adaptation, OS `prefers-reduced-motion` priority, frame-duration hysteresis & cooldown anti-oscillation, offscreen `IntersectionObserver` suspension, hidden-tab pausing, and `localStorage` (`n1-graphics-quality`) persistence.

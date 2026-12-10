@@ -1,10 +1,41 @@
 # N1 2.0 Test, Build, UI & Performance Results
 
-> All Phase 03 checks below were executed after final source edits on branch `n1-v2` (Windows, Node 22.19.0, pnpm 10.13.1, local MongoDB, headless Chromium Playwright). Phase 02, Phase 01, and Phase 00 historical results are preserved below for comparison.
+> All Phase 04 checks below were executed after final application source edits on branch `n1-v2` (Windows, Node 22.19.0, pnpm 10.13.1, local MongoDB, Playwright Chromium, Firefox 155.0, and WebKit 26.6). Historical Phase 03, Phase 02, and Phase 01 results are preserved below.
 
 ---
 
-## 1. Phase 03 Post-Final-Edit Verification Gate (`n1-v2`)
+## 1. Phase 04 Post-Final-Edit Verification Gate (`n1-v2`)
+
+| Check Command | Result | Exact Observed Details |
+|---|---|---|
+| `pnpm typecheck` | **PASSED (`0`)** | All 5 TS workspace projects (`@n1/shared`, `@n1/config`, `@n1/validation`, `@n1/api`, `@n1/web`) clean (`0` errors) |
+| `pnpm lint` (root ESLint) | **PASSED (`0`)** | `0` errors; `20` pre-existing `@typescript-eslint/no-explicit-any` warnings |
+| `pnpm --filter @n1/web lint` | **PASSED (`0`)** | `0` errors; `4` pre-existing warnings |
+| `pnpm -r --workspace-concurrency=1 test` | **PASSED (`0`)** | **28 files, 416 / 416 tests passed** (`@n1/validation` 43/43 [2 files], `@n1/api` 260/260 [16 files], `@n1/web` 113/113 [10 files, incl. `4` new `phase04-adaptive-shell.test.ts` checks]) |
+| `pnpm build` | **PASSED (`0`)** | `@n1/{shared,config,validation,api}` compiled cleanly + Next.js `15.5.26` generated **49 / 49** static/dynamic pages |
+| `pnpm exec playwright test --reporter=list` | **PASSED (`0`)** | **85 / 85 Chromium E2E tests passed (`3.4m`)** against built local `@n1/api` (`:5000`) & `@n1/web` (`:3000`) (`79` regression specs + `6` new `phase04-adaptive-shell.spec.ts` specs) |
+
+### Production Route Bundle Sizes & Web Vitals (`pnpm build` + Chromium PerformanceObserver)
+- **First Load JS shared by all:** `103 kB` (unchanged vs Phase 03 `103 kB`).
+- **Route First Load JS (`1440×900` measured Web Vitals):**
+  - Portal `/`: `151 kB` (`8.57 kB`) — `LCP 212 ms`, `CLS 0.0002`, click latency `33 ms`
+  - `/tools`: `122 kB` (`3.92 kB`) — `LCP 376 ms`, `CLS 0.0023`, click latency `15 ms`
+  - `/tools/[slug]`: `401 kB` (`277 kB`) — `/tools/image-converter`: `LCP 440 ms`, `CLS 0.0572`, click latency `10 ms`
+  - `/drop`: `145 kB` (`11.3 kB`) — `LCP 356 ms`, `CLS 0.0025`, click latency `11 ms`
+  - `/board`: `121 kB` (`3.02 kB`) — `LCP 356 ms`, `CLS 0.0041`, click latency `13 ms`
+  - `/duel`: `118 kB` (`6.91 kB`) — `LCP 460 ms`, `CLS 0.0008`, click latency `11 ms`
+  - `/board/[code]` `162 kB`, `/duel/[code]` `154 kB`, `/admin` `146 kB`, `/admin/login` `140 kB`, `/design-system` `166 kB`, `/d/[code]` `148 kB`, `/drop/success/[code]` `152 kB`.
+
+### Cross-Browser (`Chromium`, `Firefox`, `WebKit`), 21-Viewport & Zoom Sweep (`156` Matrix Checks)
+- **Cross-Browser Engine Verification (`chromium`, `firefox`, `webkit`):** Tested `7` routes (`/`, `/tools`, `/tools/json-formatter`, `/drop`, `/board`, `/duel`, `/admin/login`) at `1440×900` plus `390×844` mobile `/tools` across all three engines: `mobileBottomVisible: true`, `mobileOverflow: false`, `0` consoleErrors, `0` pageErrors, single `<main>` landmark preserved cleanly.
+- **21-Viewport Sweep (`320×568` to `3840×2160` + `667×375` / `844×390` / `1180×820` landscape):** `maxOverflowPx: 0` and `0` failures across all `6` core routes (`126` viewport checks).
+- **Zoom Checks (`125%`, `150%`, `200%` equivalent CSS widths):** `0 / 9` overflow failures on `/`, `/tools`, `/drop`.
+- **Admin Light & Dark Theme Check:** Logged into `/admin`, toggled to `light` (`bodyBg: rgb(246, 247, 251)`), `scrollOverflow: false`.
+- **Screenshots Saved & Visually Inspected (`12` PNGs):** Saved under `docs/screenshots/n1-v2-phase04/`.
+
+---
+
+## 2. Phase 03 Post-Final-Edit Verification Gate (`926b2cd`, Historical Comparison)
 
 | Check Command | Result | Exact Observed Details |
 |---|---|---|

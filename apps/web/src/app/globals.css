@@ -267,7 +267,7 @@ body {
   position: relative;
   min-height: 100dvh;
   max-width: 100vw;
-  overflow-x: hidden;
+  overflow-x: clip;
   background-color: var(--n1-bg);
   color: var(--n1-text-primary);
   font-family:

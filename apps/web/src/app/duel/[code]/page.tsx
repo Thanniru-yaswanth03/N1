@@ -279,7 +279,7 @@ export default function DuelRoomPage() {
                 placeholder="e.g. CodeSlayer"
                 value={joiningName}
                 onChange={e => setJoiningName(e.target.value)}
-                className="w-full min-h-[44px] bg-n1-surface-recessed border border-n1-border rounded-lg px-4 py-2.5 text-sm text-n1-text-primary placeholder:text-n1-text-muted focus-ring"
+                className="w-full min-h-[44px] bg-n1-surface-recessed border border-n1-border rounded-lg px-4 py-2.5 text-base sm:text-sm text-n1-text-primary placeholder:text-n1-text-muted focus-ring"
               />
             </div>
 

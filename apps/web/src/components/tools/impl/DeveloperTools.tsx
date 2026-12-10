@@ -929,7 +929,7 @@ export function RegexTesterTool() {
                   <div key={idx} className="p-2.5 rounded-lg bg-[var(--color-surface-raised)] flex items-center justify-between gap-2">
                     <div className="min-w-0 truncate">
                       <span className="text-[11px] text-[var(--color-text-muted)] mr-2">#{idx + 1} at index {m.index}:</span>
-                      <span className="text-emerald-400 font-semibold">
+                      <span className="text-n1-success-text font-semibold">
                         {m.match === '' ? '(zero-width match)' : m.match}
                       </span>
                     </div>
@@ -1340,7 +1340,7 @@ export function CronParserTool() {
             <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
               Plain English Schedule ({evaluation.fieldCount}-Field)
             </h4>
-            <p className="text-sm font-medium text-emerald-400 font-mono leading-relaxed">
+            <p className="text-sm font-medium text-n1-success-text font-mono leading-relaxed">
               {evaluation.description}
             </p>
             <p className="text-[11px] font-mono text-[var(--color-text-muted)]">
@@ -1417,7 +1417,7 @@ export function HttpStatusTool() {
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Search by code (e.g. 404) or keyword (e.g. timeout, forbidden)..."
-          className="w-full p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm text-[var(--color-text-primary)] focus:outline-none focus:border-purple-500"
+          className="w-full p-3 rounded-lg border border-n1-border-subtle bg-n1-surface-raised text-base sm:text-sm text-n1-text-primary focus:outline-none focus:border-n1-accent"
         />
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1445,12 +1445,12 @@ export function HttpStatusTool() {
           const is4xx = item.code >= 400 && item.code < 500;
 
           const color = is2xx
-            ? 'text-emerald-400 border-emerald-500/30'
+            ? 'text-n1-success-text border-n1-success-border'
             : is3xx
-            ? 'text-blue-400 border-blue-500/30'
+            ? 'text-n1-info-text border-n1-info-border'
             : is4xx
-            ? 'text-amber-400 border-amber-500/30'
-            : 'text-rose-400 border-rose-500/30';
+            ? 'text-n1-warning-text border-n1-warning-border'
+            : 'text-n1-error-text border-n1-error-border';
 
           return (
             <div

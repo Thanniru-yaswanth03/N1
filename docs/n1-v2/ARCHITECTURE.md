@@ -1,6 +1,6 @@
-# N1 System Architecture (File-Verified — Updated Through Phase 03)
+# N1 System Architecture (File-Verified — Updated Through Phase 04)
 
-> Verified directly against source files on branch `n1-v2` (post-Phase 03 Adaptive 3D & Motion Engine).
+> Verified directly against source files on branch `n1-v2` (post-Phase 04 Adaptive Shell & Responsive Workspace Overhaul).
 
 ---
 
@@ -100,6 +100,7 @@ Note: Documentation previously claimed `31` tools (including a stale `"31 Client
 
 ## 6. Deployment & State Management Summary
 
+- **Adaptive Application Shell & Responsive Layer (`apps/web/src/components/shell/`, `SiteShell.tsx`, `Navbar.tsx`):** Context-aware 6-mode `ShellProvider` (`portal`, `workspace`, `tool-workspace`, `board-fullscreen`, `duel-focused`, `admin`), collapsible `AppSidebar` (`n1-sidebar-collapsed` persistence + compact `1024px` laptop rail), safe-area-aware `MobileBottomNav` (keyboard/landscape auto-hide), `WorkspaceContainer`/`AdaptiveSplitPane`/`CollapsiblePanel` primitives, bidirectional `PortalQuickStudioDock`, Tools Grid/List persistence, and semantic Light/Dark `/admin` parity (`APP_SHELL.md`, `RESPONSIVE_ARCHITECTURE.md`).
 - **Spatial, Graphics Quality & Motion Layer (`apps/web/src/components/{spatial,motion}/`, `apps/web/src/lib/graphics/`):** 5-tier adaptive controller (`GraphicsProvider`, `useGraphicsQuality`, `useRenderActivity`) with hysteresis & Worker yielding (`workload-coordinator.ts` wired to `ImageConverterTool`), lazy-loaded `N1SpatialCore` / `SpatialCoreCanvas` with `SceneErrorBoundary`, `webglcontextlost` recovery & `SceneResourceRegistry` disposal, `ThemeAwareLighting`, portable GLSL shader ring (`shaders.ts`), `MotionProvider` (`LazyMotion` async `domAnimation` + `MotionConfig reducedMotion="user"`), `PageTransition`, and `GraphicsSettingsControl`.
 - **Deployment Blueprints:**
   - `vercel.json`: runs `pnpm build:web` -> `apps/web/.next`. Production `main` serves `https://n1-pi-eight.vercel.app`; development branch `n1-v2` builds isolated preview deployments without altering production.

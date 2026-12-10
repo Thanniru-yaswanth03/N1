@@ -903,7 +903,7 @@ export function ImageConverterTool() {
       : 0;
 
   return (
-    <div className="space-y-5 pb-20 lg:pb-6">
+    <div className={`space-y-5 ${items.length > 0 ? 'pb-24 lg:pb-6' : 'pb-4'}`}>
       {/* Hidden native pickers */}
       <input
         ref={fileInputRef}

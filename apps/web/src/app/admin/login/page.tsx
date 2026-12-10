@@ -71,7 +71,7 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="min-h-[100dvh] -mt-24 -mb-16 bg-n1-bg text-n1-text-primary flex flex-col items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-[100dvh] bg-n1-bg text-n1-text-primary flex flex-col items-center justify-center p-4 relative overflow-hidden">
       <div className="w-full max-w-md relative z-10 space-y-5">
         <div className="flex items-center justify-between gap-2">
           <BrandLogo size="sm" />

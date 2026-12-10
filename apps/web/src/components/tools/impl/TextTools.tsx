@@ -41,7 +41,7 @@ export function WordCounterTool() {
           <span className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider block mb-1">
             Words
           </span>
-          <span className="text-2xl sm:text-3xl font-bold text-purple-400 font-mono">
+          <span className="text-2xl sm:text-3xl font-bold text-n1-accent-text font-mono">
             {stats.wordCount}
           </span>
         </div>
@@ -59,7 +59,7 @@ export function WordCounterTool() {
           <span className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider block mb-1">
             Sentences
           </span>
-          <span className="text-2xl sm:text-3xl font-bold text-emerald-400 font-mono">
+          <span className="text-2xl sm:text-3xl font-bold text-n1-success-text font-mono">
             {stats.sentences}
           </span>
         </div>
@@ -68,7 +68,7 @@ export function WordCounterTool() {
           <span className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider block mb-1">
             Reading Time
           </span>
-          <span className="text-2xl sm:text-3xl font-bold text-amber-400 font-mono">
+          <span className="text-2xl sm:text-3xl font-bold text-n1-warning-text font-mono">
             ~{stats.readingMinutes}m
           </span>
         </div>
@@ -131,11 +131,11 @@ export function CharacterCounterTool() {
     <div className="space-y-6">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
-          { label: 'Total Chars', val: metrics.total, color: 'text-purple-400' },
-          { label: 'Letters', val: metrics.letters, color: 'text-blue-400' },
-          { label: 'Digits', val: metrics.digits, color: 'text-emerald-400' },
-          { label: 'Spaces', val: metrics.spaces, color: 'text-amber-400' },
-          { label: 'Punctuation', val: metrics.punctuation, color: 'text-pink-400' },
+          { label: 'Total Chars', val: metrics.total, color: 'text-n1-accent-text' },
+          { label: 'Letters', val: metrics.letters, color: 'text-n1-info-text' },
+          { label: 'Digits', val: metrics.digits, color: 'text-n1-success-text' },
+          { label: 'Spaces', val: metrics.spaces, color: 'text-n1-warning-text' },
+          { label: 'Punctuation', val: metrics.punctuation, color: 'text-n1-duel' },
           { label: 'UTF-8 Bytes', val: metrics.utf8Bytes, color: 'text-n1-text-primary' },
         ].map(m => (
           <div key={m.label} className="p-3.5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-center">
@@ -616,7 +616,7 @@ export function MarkdownFormatterTool() {
       </div>
 
       <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-        <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-purple-400">
+        <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-n1-accent-text">
           SANITIZED HTML PREVIEW
         </div>
         <div className="w-full h-96 p-6 overflow-auto text-sm text-n1-text-primary space-y-3 prose dark:prose-invert max-w-none [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-n1-accent-text [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-medium [&_blockquote]:border-l-4 [&_blockquote]:border-n1-accent [&_blockquote]:pl-3 [&_blockquote]:italic [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:bg-n1-surface-raised [&_pre]:font-mono [&_pre]:text-xs [&_pre]:overflow-auto [&_ul]:list-disc [&_ul]:ml-5 [&_ol]:list-decimal [&_ol]:ml-5 [&_a]:text-n1-board [&_a]:underline">
@@ -653,7 +653,7 @@ export function SlugGeneratorTool() {
           value={title}
           onChange={e => setTitle(e.target.value)}
           placeholder="Enter title to generate slug..."
-          className="w-full p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm text-[var(--color-text-primary)] focus:outline-none focus:border-purple-500"
+          className="w-full p-3 rounded-lg border border-n1-border-subtle bg-n1-surface-raised text-base sm:text-sm text-n1-text-primary focus:outline-none focus:border-n1-accent"
         />
 
         <div className="flex items-center gap-4 text-xs text-[var(--color-text-secondary)]">

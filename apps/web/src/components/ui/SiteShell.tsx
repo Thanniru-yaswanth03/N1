@@ -1,46 +1,105 @@
 'use client';
 
 import React from 'react';
-import { usePathname } from 'next/navigation';
 import { BrandLogo } from '../brand/BrandLogo';
 import { TOOLS } from '../../lib/tools-data';
 import { PageTransition } from '../motion/PageTransition';
+import { cn } from '../../lib/utils';
+import { useShell } from '../shell/ShellProvider';
+import { AppSidebar } from '../shell/AppSidebar';
+import { MobileBottomNav } from '../shell/MobileBottomNav';
 
-function isFullscreenBoardRoom(pathname: string | null): boolean {
-  return Boolean(pathname?.startsWith('/board/') && pathname !== '/board');
+/**
+ * Context-aware desktop sidebar and mobile bottom dock chrome driven by ShellProvider.
+ */
+export function ShellNavigationChrome() {
+  const {
+    showDesktopSidebar,
+    sidebarCollapsed,
+    toggleSidebar,
+    activePillar,
+  } = useShell();
+
+  if (!showDesktopSidebar) {
+    return null;
+  }
+
+  return (
+    <AppSidebar
+      collapsed={sidebarCollapsed}
+      onToggleCollapse={toggleSidebar}
+      activePillar={activePillar}
+    />
+  );
 }
 
 /**
- * Route-aware main landmark shell that removes global navbar top/bottom offsets
- * inside full-viewport Study Board rooms while keeping semantic `<main>` unique.
+ * Context-aware bottom navigation dock for mobile screens (< md).
+ */
+export function ShellBottomChrome() {
+  const { showMobileBottomNav } = useShell();
+  if (!showMobileBottomNav) {
+    return null;
+  }
+  return <MobileBottomNav />;
+}
+
+/**
+ * Route-aware main landmark shell that adapts top/side/bottom offsets across Portal,
+ * Workspace, Tool Workspace, Fullscreen Board, Focused Duel, and Admin modes.
  */
 export function MainShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const isBoardRoom = isFullscreenBoardRoom(pathname);
+  const {
+    mode,
+    showMobileBottomNav,
+    desktopOffsetClass,
+  } = useShell();
+
+  const isFrameless = mode === 'board-fullscreen' || mode === 'admin';
 
   return (
     <main
       id="main-content"
       tabIndex={-1}
-      className={isBoardRoom ? 'flex-1 min-h-[100dvh] outline-none' : 'flex-1 pt-24 pb-16 outline-none'}
+      className={cn(
+        'flex-1 outline-none transition-[padding] duration-200',
+        isFrameless
+          ? 'min-h-[100dvh]'
+          : cn(
+              'pt-20 sm:pt-24',
+              showMobileBottomNav ? 'pb-24 md:pb-14' : 'pb-14',
+              desktopOffsetClass
+            )
+      )}
     >
-      {isBoardRoom ? children : <PageTransition>{children}</PageTransition>}
+      {mode === 'board-fullscreen' ? children : <PageTransition>{children}</PageTransition>}
     </main>
   );
 }
 
 /**
- * Global semantic footer omitted inside full-viewport Study Board rooms so
- * collaborative canvas overlays never sit atop footer links.
+ * Global semantic footer omitted inside full-viewport Study Board rooms and aligned
+ * with the desktop sidebar rail when visible.
  */
 export function SiteFooter() {
-  const pathname = usePathname();
-  if (isFullscreenBoardRoom(pathname)) {
+  const {
+    showFooter,
+    showMobileBottomNav,
+    desktopOffsetClass,
+  } = useShell();
+
+  if (!showFooter) {
     return null;
   }
 
   return (
-    <footer className="border-t border-n1-border bg-n1-surface-recessed/70 pt-12 pb-8 px-4 sm:px-6">
+    <footer
+      className={cn(
+        'border-t border-n1-border bg-n1-surface-recessed/70 pt-12 px-4 sm:px-6 transition-[padding] duration-200',
+        showMobileBottomNav ? 'pb-24 md:pb-8' : 'pb-8',
+        desktopOffsetClass
+      )}
+    >
       <div className="max-w-[1120px] mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
           {/* Brand & Mission */}

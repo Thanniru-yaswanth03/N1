@@ -368,9 +368,9 @@ export default function CreateDropPage() {
         <div className="flex justify-center mb-3">
           <PillarMotif pillar="drop" size="md" />
         </div>
-        <div className="inline-flex items-center gap-2 mb-3">
+        <div className="inline-flex flex-wrap justify-center items-center gap-2 mb-3">
           <Badge variant="primary" dot pulse>
-            Temporary • Zero-Retention
+            Server-Mediated Ephemeral
           </Badge>
           <Badge variant="gold">Self-Destructing</Badge>
         </div>
@@ -378,7 +378,7 @@ export default function CreateDropPage() {
           Create an Anonymous Drop
         </h1>
         <p className="text-sm text-n1-text-secondary max-w-lg mx-auto">
-          Share files or private text without leaving a trace. Content is securely held, then permanently purged forever upon expiration.
+          Stage files or confidential text over encrypted transport with hashed passphrases and automatic physical purge upon expiration or view-limit burn.
         </p>
       </div>
 
@@ -580,7 +580,7 @@ export default function CreateDropPage() {
                   onChange={e => setTextContent(e.target.value)}
                   placeholder="Paste or type confidential notes, credentials, private keys, or code snippets here..."
                   disabled={isSubmitting}
-                  className={`w-full bg-n1-surface-raised border text-n1-text-primary placeholder:text-n1-text-muted text-sm rounded-xl p-4 transition-all duration-200 focus-ring font-mono leading-relaxed resize-y min-h-[180px] ${isTextOverLimit
+                  className={`w-full bg-n1-surface-raised border text-n1-text-primary placeholder:text-n1-text-muted text-base sm:text-sm rounded-xl p-4 transition-all duration-200 focus-ring font-mono leading-relaxed resize-y min-h-[180px] ${isTextOverLimit
                       ? 'border-rose-500 focus-visible:ring-rose-500'
                       : 'border-n1-border hover:border-n1-purple/50 focus-visible:ring-n1-purple'
                     }`}
@@ -675,7 +675,7 @@ export default function CreateDropPage() {
                       onChange={e => setPassword(e.target.value)}
                       placeholder="Enter a secret passphrase (up to 128 characters)..."
                       maxLength={128}
-                      className="w-full bg-n1-surface-raised border border-n1-border text-n1-text-primary placeholder:text-n1-text-muted text-sm rounded-xl pl-4 pr-10 py-2.5 transition-all duration-200 focus-ring hover:border-n1-purple/50"
+                      className="w-full bg-n1-surface-raised border border-n1-border text-n1-text-primary placeholder:text-n1-text-muted text-base sm:text-sm rounded-xl pl-4 pr-10 py-2.5 transition-all duration-200 focus-ring hover:border-n1-accent-border"
                     />
                     <button
                       type="button"

@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ToolDefinition } from '../../types/tool';
 import { ToolIcon } from './ToolIcons';
 import { ToolCard } from './ToolCard';
 import { Badge } from '../ui/Badge';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
+import { WorkspaceContainer } from '../shell/WorkspacePrimitives';
 import { TOOLS } from '../../lib/tools-data';
 
 interface ToolLayoutProps {
@@ -16,17 +17,43 @@ interface ToolLayoutProps {
 }
 
 export function ToolLayout({ tool, actions, children }: ToolLayoutProps) {
-  // Track recently used tool in localStorage
+  const [isFavorite, setIsFavorite] = useState(false);
+
+  // Track recently used tool & favorite status in localStorage
   useEffect(() => {
     try {
       const stored = localStorage.getItem('n1_client_tools_recent_v1');
       const recents: string[] = stored ? JSON.parse(stored) : [];
       const updated = [tool.slug, ...recents.filter(s => s !== tool.slug)].slice(0, 10);
       localStorage.setItem('n1_client_tools_recent_v1', JSON.stringify(updated));
+
+      const favRaw =
+        localStorage.getItem('n1_client_tools_favs_v1') ||
+        localStorage.getItem('n1_favorite_tools');
+      const favs: string[] = favRaw ? JSON.parse(favRaw) : [];
+      setIsFavorite(favs.includes(tool.slug));
     } catch {
       // LocalStorage access may fail in private mode
     }
   }, [tool.slug]);
+
+  const handleToggleFavorite = () => {
+    try {
+      const favRaw =
+        localStorage.getItem('n1_client_tools_favs_v1') ||
+        localStorage.getItem('n1_favorite_tools');
+      const existing: string[] = favRaw ? JSON.parse(favRaw) : [];
+      const next = existing.includes(tool.slug)
+        ? existing.filter(s => s !== tool.slug)
+        : [tool.slug, ...existing];
+      localStorage.setItem('n1_client_tools_favs_v1', JSON.stringify(next));
+      localStorage.setItem('n1_favorite_tools', JSON.stringify(next));
+      setIsFavorite(next.includes(tool.slug));
+      window.dispatchEvent(new Event('storage'));
+    } catch {
+      // Ignore storage access errors
+    }
+  };
 
   // Find up to 3 related tools in the same category
   const relatedTools = TOOLS.filter(
@@ -41,27 +68,58 @@ export function ToolLayout({ tool, actions, children }: ToolLayoutProps) {
   };
 
   return (
-    <div className="min-h-screen py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+    <WorkspaceContainer size="wide" className="py-5 sm:py-8">
       {/* ── Breadcrumbs & Back Navigation ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-        <Breadcrumbs
-          items={[
-            { label: 'Home', href: '/' },
-            { label: 'Tools', href: '/tools' },
-            {
-              label: categoryLabels[tool.category] || tool.category,
-              href: `/tools?category=${tool.category}`,
-            },
-            { label: tool.title },
-          ]}
-        />
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+        <div className="flex items-center gap-2 min-w-0">
+          <Link
+            href="/tools"
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-2.5 py-1 rounded-lg border border-n1-border bg-n1-surface hover:bg-n1-surface-raised text-xs font-semibold text-n1-text-primary transition-colors focus-ring shrink-0"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+            <span>All Tools</span>
+          </Link>
 
-        {/* Client-Side Privacy Pill */}
-        <div className="self-start sm:self-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-n1-tools-soft text-n1-tools border border-n1-tools-border">
-          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-          </svg>
-          <span>100% Client-Side • Zero Data Upload</span>
+          <div className="hidden sm:block min-w-0">
+            <Breadcrumbs
+              items={[
+                { label: 'Home', href: '/' },
+                { label: 'Tools', href: '/tools' },
+                {
+                  label: categoryLabels[tool.category] || tool.category,
+                  href: `/tools?category=${tool.category}`,
+                },
+                { label: tool.title },
+              ]}
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleToggleFavorite}
+            aria-pressed={isFavorite}
+            aria-label={isFavorite ? 'Remove tool from favorites' : 'Pin tool to favorites'}
+            className={
+              isFavorite
+                ? 'min-h-[38px] px-2.5 py-1 rounded-lg border border-n1-warning-border bg-n1-warning-soft text-n1-warning-text text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer focus-ring'
+                : 'min-h-[38px] px-2.5 py-1 rounded-lg border border-n1-border bg-n1-surface text-n1-text-secondary hover:text-n1-text-primary text-xs font-medium inline-flex items-center gap-1 transition-colors cursor-pointer focus-ring'
+            }
+          >
+            <span>{isFavorite ? '★ Saved' : '☆ Favorite'}</span>
+          </button>
+
+          {/* Client-Side Privacy Pill */}
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-n1-tools-soft text-n1-tools border border-n1-tools-border">
+            <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+            <span className="hidden sm:inline">100% Client-Side • Zero Data Upload</span>
+            <span className="sm:hidden">Local</span>
+          </div>
         </div>
       </div>
 
@@ -142,6 +200,6 @@ export function ToolLayout({ tool, actions, children }: ToolLayoutProps) {
           </div>
         </section>
       )}
-    </div>
+    </WorkspaceContainer>
   );
 }

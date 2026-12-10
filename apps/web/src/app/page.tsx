@@ -7,12 +7,15 @@ import { Button, Badge, Card } from '../components/ui';
 import { FirstUseGuide } from '../components/onboarding/FirstUseGuide';
 import { PillarMotif } from '../components/brand/Graphics';
 import { N1SpatialCore } from '../components/spatial/N1SpatialCore';
+import type { BrandPillar } from '../components/brand/BrandLogo';
+import { PortalQuickStudioDock } from '../components/shell/PortalQuickStudioDock';
 import { TOOLS } from '../lib/tools-data';
 
 export default function HomePage() {
   const router = useRouter();
   const [quickCode, setQuickCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
+  const [activePillar, setActivePillar] = useState<BrandPillar>('core');
 
   const handleQuickLookup = (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,7 +34,7 @@ export default function HomePage() {
   return (
     <div className="max-w-[1120px] mx-auto px-4 sm:px-6">
       {/* ── Asymmetric Split Workspace Hero ── */}
-      <section className="pt-6 pb-14 md:pt-12 md:pb-20 border-b border-n1-border-subtle">
+      <section className="pt-4 pb-10 md:pt-12 md:pb-16 border-b border-n1-border-subtle">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left Column: Editorial Statement + Instant Transfer Terminal */}
           <div className="lg:col-span-7 space-y-6 text-left">
@@ -104,7 +107,7 @@ export default function HomePage() {
                   maxLength={6}
                   autoComplete="off"
                   spellCheck="false"
-                  className="w-full sm:flex-1 min-h-[44px] bg-n1-surface-recessed border border-n1-border rounded-lg px-4 py-2 text-center sm:text-left text-sm font-mono tracking-[0.2em] uppercase text-n1-text-primary font-bold placeholder:tracking-normal placeholder:font-normal placeholder:text-n1-text-muted focus-ring"
+                  className="w-full sm:flex-1 min-h-[44px] bg-n1-surface-recessed border border-n1-border rounded-lg px-4 py-2 text-center sm:text-left text-base sm:text-sm font-mono tracking-[0.2em] uppercase text-n1-text-primary font-bold placeholder:tracking-normal placeholder:font-normal placeholder:text-n1-text-muted focus-ring"
                 />
                 <Button type="submit" variant="primary" size="md" className="w-full sm:w-auto shrink-0 font-semibold">
                   Open Drop →
@@ -121,7 +124,10 @@ export default function HomePage() {
 
           {/* Right Column: Progressive N1 Spatial Core (3D on capable GPUs, instant SVG fallback) */}
           <div className="lg:col-span-5 space-y-3">
-            <N1SpatialCore />
+            <N1SpatialCore
+              selectedPillar={activePillar}
+              onSelectPillar={setActivePillar}
+            />
             <div className="grid grid-cols-2 gap-2.5 text-left">
               <div className="p-3 rounded-lg bg-n1-surface border border-n1-border-subtle">
                 <span className="type-meta text-n1-text-muted block">Local Tools</span>
@@ -138,6 +144,11 @@ export default function HomePage() {
             </div>
           </div>
         </div>
+
+        <PortalQuickStudioDock
+          activePillar={activePillar}
+          onSelectPillar={setActivePillar}
+        />
       </section>
 
       <div className="pt-8">
