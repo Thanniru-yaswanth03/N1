@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { DuelClientQuestion, DuelPlayer, DUEL_CATEGORIES } from '@n1/shared';
+import { MotionReveal } from '../motion/MotionPrimitives';
 
 interface DuelArenaProps {
   questions: DuelClientQuestion[];
@@ -257,15 +258,17 @@ export function DuelArena({
                   <span className="text-sm font-medium leading-relaxed flex-1">{optionText}</span>
 
                   {showFeedback && isSelected && lastAnswerResult && (
-                    <span
-                      className={`text-xs font-bold px-2 py-0.5 rounded border shrink-0 type-stat ${
-                        lastAnswerResult.isCorrect
-                          ? 'bg-n1-success-soft text-n1-success-text border-n1-success-border'
-                          : 'bg-n1-error-soft text-n1-error-text border-n1-error-border'
-                      }`}
-                    >
-                      {lastAnswerResult.isCorrect ? `+${lastAnswerResult.scoreEarned}` : '+0'}
-                    </span>
+                    <MotionReveal delay={0}>
+                      <span
+                        className={`text-xs font-bold px-2 py-0.5 rounded border shrink-0 type-stat inline-block ${
+                          lastAnswerResult.isCorrect
+                            ? 'bg-n1-success-soft text-n1-success-text border-n1-success-border'
+                            : 'bg-n1-error-soft text-n1-error-text border-n1-error-border'
+                        }`}
+                      >
+                        {lastAnswerResult.isCorrect ? `+${lastAnswerResult.scoreEarned}` : '+0'}
+                      </span>
+                    </MotionReveal>
                   )}
                 </button>
               );

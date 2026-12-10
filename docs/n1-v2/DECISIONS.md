@@ -61,3 +61,13 @@ Evaluated free/open-source libraries against React `19.3.0`, Next.js `15.5.26`, 
 - **Context:** Phase 02 forbids installing heavy WebGL/animation bundles prematurely while requiring consistent motion tokens and reduced-motion accessibility.
 - **Decision:** Define duration/spring timing custom properties in `packages/config/src/theme.ts`, `globals.css`, and `apps/web/src/lib/motion.ts` (`0` new npm dependencies), pairing pure CSS transform/opacity transitions with `@media (prefers-reduced-motion: reduce)` overrides.
 - **Consequences:** Zero extra bundle JS added in Phase 02 while creating a single token contract that Phase 03's Adaptive 3D Controller (`QualityContext`) will consume.
+
+## ADR-011: React 19 Spatial Stack (`three 0.187.0` + `@react-three/fiber 9.8.2` + `motion 15.0.2`) Without Drei Overhead
+- **Context:** Adding 3D and spring motion on React `19.3.0` / Next `15.5.26` must not bloat `/tools/[slug]` or introduce peer conflicts or proprietary dependencies.
+- **Decision:** Install strictly MIT-licensed `three@0.187.0`, `@react-three/fiber@9.8.2`, `@types/three@0.187.0`, and `motion@15.0.2` in `@n1/web` (`packages/config` & API unchanged), skipping `@react-three/drei` to avoid pulling extra transient helper bundles when our custom geometric monolith, pointer tilt, lighting rig, and portable GLSL shader are lightweight and self-contained. Load `SpatialCoreCanvas` exclusively through `next/dynamic(..., { ssr: false })`, wrap `MotionProvider` with `LazyMotion` async `domAnimation`, use `motion/react-m` proxies in `MotionPrimitives`, and keep `ToolLayout` CSS-animated.
+- **Consequences:** Initial `First Load JS shared by all` stays unchanged at `103 kB` and all `32` `/tools/[slug]` pages remain unchanged at `400 kB` (`0` Three.js bytes downloaded on `/tools/*`), while `SpatialCoreCanvas` lazy chunks (`951,398 B` uncompressed) stream only onto 3D views when permitted by capabilities and quality settings.
+
+## ADR-012: Above-the-Fold Portal Hero Priority (`CLS < 0.1`)
+- **Context:** Live Chromium `PerformanceObserver` measurements detected `CLS = 0.1425` on first-time `/` loads because `FirstUseGuide` hydrated client-side above the Hero banner and pushed primary Hero copy & `N1SpatialCore` down.
+- **Decision:** Render `<FirstUseGuide />` cleanly below the Hero divider section in `apps/web/src/app/page.tsx` while keeping SSR `N1SpatialCore` inside a fixed `aspect-[4/3]` container backed immediately by `PortalSpatialAperture` SVG.
+- **Consequences:** Measured Chromium `CLS` dropped from `0.1425` to `0.0323` (`<= 0.1` target) and `LCP` measured `192 ms` while keeping first-visit onboarding visible and dismissible.

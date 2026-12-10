@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
 import { ThemeProvider } from '../components/theme-provider';
+import { GraphicsProvider } from '../components/spatial/GraphicsProvider';
+import { MotionProvider } from '../components/motion/MotionProvider';
 import { ToastProvider } from '../hooks/use-toast';
 import { ToastContainer } from '../components/ui/Toast';
 import { Navbar } from '../components/ui/Navbar';
@@ -85,22 +87,26 @@ export default function RootLayout({
         </a>
 
         <ThemeProvider>
-          <ToastProvider>
-            {/* Navigation */}
-            <Navbar />
+          <GraphicsProvider>
+            <MotionProvider>
+              <ToastProvider>
+                {/* Navigation */}
+                <Navbar />
 
-            {/* Main Content Area */}
-            <MainShell>{children}</MainShell>
+                {/* Main Content Area */}
+                <MainShell>{children}</MainShell>
 
-            {/* Global Toast Container */}
-            <ToastContainer />
+                {/* Global Toast Container */}
+                <ToastContainer />
 
-            {/* Global Command Palette (Ctrl+K / Cmd+K) */}
-            <CommandPalette />
+                {/* Global Command Palette (Ctrl+K / Cmd+K) */}
+                <CommandPalette />
 
-            {/* Global Footer */}
-            <SiteFooter />
-          </ToastProvider>
+                {/* Global Footer */}
+                <SiteFooter />
+              </ToastProvider>
+            </MotionProvider>
+          </GraphicsProvider>
         </ThemeProvider>
       </body>
     </html>

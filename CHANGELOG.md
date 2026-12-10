@@ -2,6 +2,20 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase03] — 2026-12-10 (Branch: `n1-v2`)
+### Added
+- **Adaptive Graphics Quality Controller (`apps/web/src/lib/graphics/`, `GraphicsProvider.tsx`, `useGraphicsQuality.ts`, `useRenderActivity.ts`):** Implemented 5 effective quality tiers (`ultra`, `high`, `balanced`, `low`, `reduced-motion`) plus `auto` capability adaptation, OS `prefers-reduced-motion` priority, frame-duration hysteresis & cooldown anti-oscillation, offscreen `IntersectionObserver` suspension, hidden-tab pausing, and `localStorage` (`n1-graphics-quality`) persistence.
+- **N1 Spatial Core 3D Experience (`N1SpatialCore.tsx`, `SpatialCoreCanvas.tsx`, `SceneErrorBoundary.tsx`, `SceneFallback.tsx`, `ThemeAwareLighting.tsx`, `shaders.ts`):** Lazy-loaded (`next/dynamic`, `ssr: false`) React Three Fiber (`9.8.2`) + Three.js (`0.187.0`) sculptural centerpiece derived from N1's `[N|1]` frame with sharp faceted crystal core, 4 interactive pillar nodes (`Drop`, `Board`, `Duel`, `Tools`), portable GLSL harmonic grid shader, Obsidian Dark vs Mineral Paper Light materials/lighting, runtime `webglcontextlost` recovery, zero-leak `SceneResourceRegistry` disposal, and immediate `PortalSpatialAperture` SVG fallback.
+- **Motion Engine & Pillar Effects (`MotionProvider.tsx`, `PageTransition.tsx`, `MotionPrimitives.tsx`, `DropTransferVisual.tsx`):** Integrated `motion 15.0.2` (`LazyMotion` + `MotionConfig reducedMotion="user"` + `motion/react-m` proxies), non-blocking route transitions, spring interaction primitives (`MotionReveal`, `InteractiveSurface`, `AnimatedPillIndicator`), honest Drop transfer conduit (`DropTransferVisual`), authoritative Duel score animations, and computational `workload-coordinator.ts` wired into `ImageConverterTool.tsx`.
+- **User Graphics Settings & `/design-system` Showcase Extensions (`GraphicsSettingsControl.tsx`, `/design-system`):** Added accessible Navbar popover & full panel controls showing selected vs effective quality tier, reduction reasons, WebGL status, worker yield simulator, and fallback previews.
+- **Tests & Documentation (`phase03-graphics-motion.test.ts`, `phase03-spatial-motion.spec.ts`):** Added `11` unit/SSR/shader/disposal tests and `7` Playwright E2E scenarios, created `GRAPHICS_ENGINE.md`, `MOTION_SYSTEM.md`, and `PHASE_03_REPORT.md`, and captured `6` Phase 03 visual screenshots in `docs/screenshots/n1-v2-phase03/`.
+
+### Changed
+- **Portal Layout Stability (`apps/web/src/app/page.tsx`):** Repositioned `FirstUseGuide` cleanly below the Hero divider so initial homepage layout remains anchored above the fold (`CLS` improved from `0.1425` to `0.0323`).
+
+### Verification
+- Verified `0` TypeScript & lint errors, **412 / 412** sequential unit/integration tests (`27` files), **49 / 49** built Next.js routes (`103 kB` shared First Load JS & `400 kB` `/tools/[slug]`, `+0 kB`), **79 / 79** Playwright E2E scenarios (`1.7m`), `161` multi-viewport/zoom checks (`320px–3840px`, `125%–200%` zoom, `LCP 192ms`, `CLS 0.0323`, `60 FPS` Chromium WebGL sampled).
+
 ## [2.0.0-phase02] — 2026-12-10 (Branch: `n1-v2`)
 ### Added
 - **Brand & Original Vector Graphics (`apps/web/src/components/brand/`, `apps/web/public/`):** Original `BrandLogo` & `BrandMark` (`auto`, `dark`, `light`, `monochrome`, `high-contrast` across `default`, `drop`, `board`, `duel`, `tools`), vector `favicon.svg` (`668 B`), `icon.svg` (`691 B`), and custom `PortalHeroGraphic`, `PillarMotif`, `EmptyIllustration`, and `SubtleGridBackdrop` SVGs.

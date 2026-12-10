@@ -57,15 +57,17 @@ Responsive fluid scale tokens (`--n1-text-display: clamp(2rem, 4.2vw, 3.35rem)`,
 
 ---
 
-## 5. Adaptive 3D Engine Blueprint (Scheduled Phase 03)
+## 5. Adaptive 3D & Motion Engine (Implemented Phase 03)
 
-| Quality Tier | Trigger / Profile | Phase 03 Plan |
+> Full architectural details live in [GRAPHICS_ENGINE.md](GRAPHICS_ENGINE.md) and [MOTION_SYSTEM.md](MOTION_SYSTEM.md).
+
+| Quality Tier | Trigger / Profile | Implemented Runtime Behavior (`n1-v2`) |
 |---|---|---|
-| `Ultra` | Capable desktop GPU | Interactive Three.js geometry + subtle shader lighting + `IntersectionObserver` / `document.hidden` pause |
-| `High` | Standard laptops/tablets | Capped DPR (`<= 1.5`) simplified WebGL mesh, yields to Workers |
-| `Balanced` *(Default)* | Mid-tier / unknown GPU | Lightweight crisp frame or SVG spatial layers |
-| `Low` | Resource-constrained mobile | Pure CSS/SVG spatial vector artwork (`PortalHeroGraphic`, `PillarMotif`) |
-| `Reduced Motion` | `(prefers-reduced-motion: reduce)` | Static high-craft vector artwork & `<= 100ms` crossfade |
+| `Ultra` | Capable wide desktop + WebGL2 + no reduced-motion | Sharp faceted crystal prism + octahedral satellite nodes, DPR cap `2x`, `84` particles, custom GLSL harmonic grid shader ring, full lighting & shadows |
+| `High` | Standard desktops/laptops | Cubic satellites, DPR cap `1.6x`, `44` particles, shader ring enabled without expensive shadows |
+| `Balanced` *(Mobile Default)* | Capable mobile / mid-tier laptops / omitted Safari hints | Minimal WebGL core, DPR cap `1.35x`, `18` particles, custom shaders disabled |
+| `Low` | Constrained hardware, `saveData`, manual override, WebGL failure | WebGL completely disabled; renders `PortalSpatialAperture` SVG + lightweight CSS 3D pointer tilt (`SceneFallback`) |
+| `Reduced Motion` | OS `(prefers-reduced-motion: reduce)` *(strict priority)* or manual override | Continuous animation loops and parallax tilt disabled cleanly; static SVG presentation |
 
 ---
 
@@ -73,3 +75,4 @@ Responsive fluid scale tokens (`--n1-text-display: clamp(2rem, 4.2vw, 3.35rem)`,
 1. Never hardcode `#09090f`, `bg-black`, `text-white`, or `-300` dark-only Tailwind inks on themed containers — always use semantic `bg-n1-surface*`, `text-n1-text-*`, `border-n1-border`, or pillar tokens (`n1-drop`, `n1-board`, `n1-duel`, `n1-tools`). Solid filled primary buttons must pair `bg-n1-accent` with `text-n1-accent-fg` (never bare pillar fill with dark/white text).
 2. Interactive controls must preserve at least `--n1-touch-min: 44px` (`min-h-[44px]` / `min-w-[44px]`) on touch targets, `:focus-visible` outlines, and keyboard Escape / focus-trap behavior.
 3. Full-viewport workspace rooms (`/board/[code]`) use `MainShell` + `SiteFooter` exclusions so global chrome never overlaps floating canvas controls.
+4. Compute-heavy background studios (`/tools/image-converter`, future Phase 05 engines) must register active work via `setHeavyWorkload(id, active)` so decorative 3D/GPU loops yield immediately.

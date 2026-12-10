@@ -50,6 +50,7 @@ import {
 } from '../../../lib/image-converter/types';
 import { isConvertibleImageFormat } from '../../../lib/image-converter/validation';
 import { ImageWorkerPool } from '../../../lib/image-converter/worker-pool';
+import { setHeavyWorkload } from '../../../lib/graphics/workload-coordinator';
 import { SettingsSidebar } from './image-converter/SettingsSidebar';
 import { QueueList, QueueViewMode } from './image-converter/QueueList';
 import {
@@ -178,6 +179,13 @@ export function ImageConverterTool() {
   }, []);
 
   // Periodic UI timer while batch runs for live ETA/elapsed clock
+  useEffect(() => {
+    setHeavyWorkload('image-converter', isRunning);
+    return () => {
+      setHeavyWorkload('image-converter', false);
+    };
+  }, [isRunning]);
+
   useEffect(() => {
     if (!isRunning) return;
     const id = setInterval(() => setNowTick(Date.now()), 300);

@@ -66,7 +66,7 @@ export function ToolLayout({ tool, actions, children }: ToolLayoutProps) {
       </div>
 
       {/* ── Tool Header ── */}
-      <div className="relative rounded-panel p-6 sm:p-8 mb-8 border border-n1-border bg-n1-surface shadow-n1-sm overflow-hidden">
+      <div className="animate-in relative rounded-panel p-6 sm:p-8 mb-8 border border-n1-border bg-n1-surface shadow-n1-sm overflow-hidden">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-start gap-4">
             <div className="flex-shrink-0 flex items-center justify-center w-14 h-14 rounded-xl bg-n1-tools-soft border border-n1-tools-border text-n1-tools shadow-inner">
@@ -100,9 +100,8 @@ export function ToolLayout({ tool, actions, children }: ToolLayoutProps) {
             </div>
           )}
         </div>
-      </div>
-
       {/* ── Main Tool Workspace (outer RootLayout provides single <main> landmark) ── */}
+      </div>
       <section aria-label="Tool workspace" className="mb-14">
         {children}
       </section>

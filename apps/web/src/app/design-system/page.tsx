@@ -44,12 +44,21 @@ import { BrandLogo, BrandMark } from '../../components/brand/BrandLogo';
 import {
   EmptyVaultGraphic,
   PillarMotif,
-  PortalSpatialAperture,
   SignalFaultGraphic,
 } from '../../components/brand/Graphics';
 import { useTheme, type Theme } from '../../components/theme-provider';
 import { useToast } from '../../hooks/use-toast';
 import { MOTION_DURATIONS, MOTION_EASINGS, MOTION_SPRINGS } from '../../lib/motion';
+import { useGraphicsQuality } from '../../hooks/useGraphicsQuality';
+import { setHeavyWorkload } from '../../lib/graphics/workload-coordinator';
+import { N1SpatialCore } from '../../components/spatial/N1SpatialCore';
+import { GraphicsSettingsControl } from '../../components/spatial/GraphicsSettingsControl';
+import { SceneFallback } from '../../components/spatial/SceneFallback';
+import {
+  AnimatedPillIndicator,
+  InteractiveSurface,
+  MotionReveal,
+} from '../../components/motion/MotionPrimitives';
 
 interface TokenRow {
   token: string;
@@ -104,6 +113,7 @@ const SAMPLE_TOKEN_CODE = `{
 export default function DesignSystemPage() {
   const { theme, resolvedTheme, setTheme, prefersReducedMotion } = useTheme();
   const { toast } = useToast();
+  const { effectiveLevel, heavyWorkloadActive } = useGraphicsQuality();
 
   // Interactive Component Gallery State
   const [sectionTab, setSectionTab] = useState('components');
@@ -120,6 +130,7 @@ export default function DesignSystemPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetSide, setSheetSide] = useState<'bottom' | 'right'>('bottom');
   const [motionPulse, setMotionPulse] = useState(false);
+  const [sharedPillIdx, setSharedPillIdx] = useState<'drop' | 'board' | 'duel' | 'tools'>('drop');
 
   const tokenColumns: TableColumn<TokenRow>[] = [
     {
@@ -214,17 +225,18 @@ export default function DesignSystemPage() {
         </div>
 
         <div className="lg:col-span-5">
-          <PortalSpatialAperture className="max-w-[360px]" />
+          <N1SpatialCore compact />
         </div>
       </header>
 
       {/* ── Quick Navigation Tabs ── */}
       <Tabs value={sectionTab} onValueChange={setSectionTab} variant="segmented">
-        <TabsList aria-label="Design System Sections" className="w-full sm:w-auto">
+        <TabsList aria-label="Design System Sections" className="w-full sm:w-auto flex-wrap">
           <TabsTrigger value="components">Interactive Gallery</TabsTrigger>
           <TabsTrigger value="brand">Brand &amp; Vector System</TabsTrigger>
           <TabsTrigger value="tokens">Semantic Tokens &amp; Typography</TabsTrigger>
           <TabsTrigger value="motion">Motion &amp; Feedback</TabsTrigger>
+          <TabsTrigger value="spatial">Spatial &amp; 3D Quality</TabsTrigger>
         </TabsList>
 
         {/* ── TAB 1: Interactive Component Gallery ── */}
@@ -645,6 +657,32 @@ export default function DesignSystemPage() {
                 Calibrated Motion Node
               </div>
             </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+              <InteractiveSurface className="p-4 rounded-xl border border-n1-border bg-n1-surface space-y-2">
+                <div className="text-xs font-bold text-n1-text-primary">Spring InteractiveSurface</div>
+                <p className="text-xs text-n1-text-secondary">
+                  Subtle GPU-composited elevation on pointer hover and tap, static under Reduced Motion ({effectiveLevel}).
+                </p>
+              </InteractiveSurface>
+
+              <div className="p-4 rounded-xl border border-n1-border bg-n1-surface space-y-2">
+                <div className="text-xs font-bold text-n1-text-primary">Shared Layout Pill Indicator</div>
+                <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-n1-surface-recessed border border-n1-border-subtle">
+                  {(['drop', 'board', 'duel', 'tools'] as const).map(pill => (
+                    <button
+                      key={pill}
+                      type="button"
+                      onClick={() => setSharedPillIdx(pill)}
+                      className="relative px-3 py-1.5 min-h-[34px] text-xs font-semibold capitalize rounded-lg text-n1-text-primary cursor-pointer focus-ring"
+                    >
+                      {sharedPillIdx === pill && <AnimatedPillIndicator layoutId="ds-shared-pill" />}
+                      <span className="relative z-10">{pill}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           </WorkspacePanel>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -669,6 +707,47 @@ export default function DesignSystemPage() {
               onRetry={() => toast({ title: 'Retry Invoked', description: 'Re-establishing transport channel.', variant: 'warning' })}
             />
           </div>
+        </TabsContent>
+
+        {/* ── TAB 5: Adaptive 3D Spatial Core & Quality Engine ── */}
+        <TabsContent value="spatial" className="space-y-8 pt-6">
+          <GraphicsSettingsControl variant="panel" />
+
+          <WorkspacePanel
+            title="Live Worker Coordination & Fallback States"
+            subtitle="Simulated computational batch lock demonstrates automatic 3D quality yielding while Image Converter or OCR Workers execute."
+            actions={
+              <Button
+                size="sm"
+                variant={heavyWorkloadActive ? 'danger' : 'secondary'}
+                onClick={() => setHeavyWorkload('design-system-demo', !heavyWorkloadActive)}
+              >
+                {heavyWorkloadActive ? 'Release Simulated Worker' : 'Simulate Heavy Worker'}
+              </Button>
+            }
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-n1-text-primary">SVG &amp; CSS 3D Non-WebGL Fallback</div>
+                <div className="h-[260px]">
+                  <SceneFallback selectedPillar={sharedPillIdx} effectiveLevel="low" />
+                </div>
+              </div>
+              <div className="space-y-4">
+                <MotionReveal>
+                  <Card variant="raised" className="p-4 space-y-2">
+                    <div className="text-xs font-bold text-n1-text-primary">Developer Integration Contract</div>
+                    <p className="text-xs text-n1-text-secondary leading-relaxed">
+                      Consume <code>useGraphicsQuality()</code>, <code>useRenderActivity()</code>, and{' '}
+                      <code>setHeavyWorkload(id, active)</code> from <code>lib/graphics/workload-coordinator</code> so
+                      3D canvases suspend automatically offscreen, in background tabs, and during heavy Worker batches.
+                    </p>
+                  </Card>
+                </MotionReveal>
+                <LoadingOverlay message="Streaming lazy SpatialCoreCanvas module..." size="sm" />
+              </div>
+            </div>
+          </WorkspacePanel>
         </TabsContent>
       </Tabs>
 

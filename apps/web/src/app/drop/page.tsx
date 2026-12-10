@@ -17,6 +17,7 @@ import { formatBytes } from '../../lib/utils';
 import { apiClient, ApiError } from '../../lib/api-client';
 import { saveRecentDrop } from '../../lib/recent-drops';
 import { PillarMotif } from '../../components/brand/Graphics';
+import { DropTransferVisual } from '../../components/drop/DropTransferVisual';
 
 const MAX_FILES = 10;
 const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
@@ -770,6 +771,24 @@ export default function CreateDropPage() {
               </div>
             </div>
           </div>
+
+          {/* Live Data Conduit Visual paired cleanly with real upload telemetry */}
+          <DropTransferVisual
+            stage={
+              errorMessage
+                ? 'error'
+                : isSubmitting
+                  ? uploadProgress >= 100
+                    ? 'complete'
+                    : 'transferring'
+                  : (activeTab === 'files' && files.length > 0) ||
+                      (activeTab === 'text' && textContent.trim().length > 0)
+                    ? 'ready'
+                    : 'idle'
+            }
+            progressPct={uploadProgress}
+            itemCount={activeTab === 'files' ? files.length : textContent.trim() ? 1 : 0}
+          />
 
           {/* 19. Upload Progress Bar (when in flight) */}
           {isSubmitting && (

@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button, Badge, Card } from '../components/ui';
 import { FirstUseGuide } from '../components/onboarding/FirstUseGuide';
-import { PortalSpatialAperture, PillarMotif } from '../components/brand/Graphics';
+import { PillarMotif } from '../components/brand/Graphics';
+import { N1SpatialCore } from '../components/spatial/N1SpatialCore';
 import { TOOLS } from '../lib/tools-data';
 
 export default function HomePage() {
@@ -29,8 +30,6 @@ export default function HomePage() {
 
   return (
     <div className="max-w-[1120px] mx-auto px-4 sm:px-6">
-      <FirstUseGuide />
-
       {/* ── Asymmetric Split Workspace Hero ── */}
       <section className="pt-6 pb-14 md:pt-12 md:pb-20 border-b border-n1-border-subtle">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
@@ -120,9 +119,9 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Right Column: Original Architectural Vector Composition */}
+          {/* Right Column: Progressive N1 Spatial Core (3D on capable GPUs, instant SVG fallback) */}
           <div className="lg:col-span-5 space-y-3">
-            <PortalSpatialAperture />
+            <N1SpatialCore />
             <div className="grid grid-cols-2 gap-2.5 text-left">
               <div className="p-3 rounded-lg bg-n1-surface border border-n1-border-subtle">
                 <span className="type-meta text-n1-text-muted block">Local Tools</span>
@@ -140,6 +139,10 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <div className="pt-8">
+        <FirstUseGuide />
+      </div>
 
       {/* ── Asymmetric Four-Pillar Studio Grid ── */}
       <section id="capabilities" className="py-14 md:py-16">

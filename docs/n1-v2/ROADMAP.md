@@ -1,6 +1,6 @@
 # N1 2.0 Master Roadmap — 20 Development Phases & 22 Selected Features
 
-> **Status Discipline:** **Phase 00**, **Phase 01**, and **Phase 02** are complete on branch `n1-v2`. Phases **03–19** and later N1 2.0 feature scopes below remain *planned architecture specifications*—none are advertised as shipped in production (`main`).
+> **Status Discipline:** **Phase 00**, **Phase 01**, **Phase 02**, and **Phase 03** are complete on branch `n1-v2`. Phases **04–19** and later N1 2.0 feature scopes below remain *planned architecture specifications*—none are advertised as shipped in production (`main`).
 
 ---
 
@@ -40,7 +40,7 @@
 | **Phase 00** | Repository Audit, Safety, Architecture & GitHub Baseline | Dedicated `n1-v2` branch, baseline tests/build, 16-viewport screenshot census, complete architecture & security docs, ROADMAP | — | **COMPLETE** |
 | **Phase 01** | Baseline Critical Defect & P0 Security Remediation | Fix root ESLint errors, monorepo `.env` loading, Duel token leak & WS hijack, Markdown XSS, Regex hang, `magic-bytes` `<4B` gap, `env.ts` prod fail-fast, Board responsive/sync, Cron/PDF/URL leaks | F01, F13, F16, F20 | **COMPLETE** |
 | **Phase 02** | Unified Design System, Fonts, Theme Parity & Responsive Shell | Bundled SIL OFL 1.1 variable WOFF2 fonts (`87.9 KB`), original SVG brand & motifs, Obsidian Dark / Mineral Paper Light semantic tokens, `27` shared UI primitives, motion tokens, & full screen migration | F03, F04, F05, F07 | **COMPLETE** |
-| **Phase 03** | Adaptive 3D & Motion Engine Architecture | Install evaluated OSS stack (`motion` + `three` / R3F or lightweight WebGL layer), build `QualityContext` (`Ultra..Reduced Motion`), tab/offscreen pause & cleanup manager | F02 | Planned |
+| **Phase 03** | Adaptive 3D & Motion Engine Architecture | Lazy-loaded `three 0.187.0` + `@react-three/fiber 9.8.2` `N1 Spatial Core`, `motion 15.0.2` transitions, `GraphicsProvider` 5-tier controller with hysteresis & Worker yielding, custom GLSL shader ring, offscreen/hidden pause, SVG fallback & `GraphicsSettingsControl` | F02 | **COMPLETE** |
 | **Phase 04** | Portal (`/`) 3D Spatial Experience & Information Architecture | Redesign `/` with custom spatial hero scene, non-generic typographic hierarchy, accurate copy (`bcryptjs` honesty), instant Drop launcher | F02, F06 | Planned |
 | **Phase 05** | Ephemeral Drop Backend Integrity & Storage Hardening | Multer aggregate 200MB stream/size abort guard, atomic multi-file burn cleanup, staging `tmp/` sweep, CORS `PATCH`/headers fix, auth on `/metrics` | F08, F20 | Planned |
 | **Phase 06** | Ephemeral Drop Frontend UX & Sandboxed Media Viewer | Redesign `/drop`, `/drop/success/[code]`, `/d/[code]`, accessible password/view inputs, preview sandbox, `RecentDropsDrawer` keyboard accessibility | F08, F09 | Planned |

@@ -4,6 +4,7 @@ import React from 'react';
 import { usePathname } from 'next/navigation';
 import { BrandLogo } from '../brand/BrandLogo';
 import { TOOLS } from '../../lib/tools-data';
+import { PageTransition } from '../motion/PageTransition';
 
 function isFullscreenBoardRoom(pathname: string | null): boolean {
   return Boolean(pathname?.startsWith('/board/') && pathname !== '/board');
@@ -23,7 +24,7 @@ export function MainShell({ children }: { children: React.ReactNode }) {
       tabIndex={-1}
       className={isBoardRoom ? 'flex-1 min-h-[100dvh] outline-none' : 'flex-1 pt-24 pb-16 outline-none'}
     >
-      {children}
+      {isBoardRoom ? children : <PageTransition>{children}</PageTransition>}
     </main>
   );
 }

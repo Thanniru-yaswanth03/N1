@@ -1,10 +1,39 @@
 # N1 2.0 Test, Build, UI & Performance Results
 
-> All Phase 02 checks below were executed after final source edits on branch `n1-v2` (Windows, Node 22.19.0, pnpm 10.13.1, local MongoDB, headless Chromium Playwright). Phase 01 and Phase 00 historical baselines are preserved below for comparison.
+> All Phase 03 checks below were executed after final source edits on branch `n1-v2` (Windows, Node 22.19.0, pnpm 10.13.1, local MongoDB, headless Chromium Playwright). Phase 02, Phase 01, and Phase 00 historical results are preserved below for comparison.
 
 ---
 
-## 1. Phase 02 Post-Final-Edit Verification Gate (`n1-v2`)
+## 1. Phase 03 Post-Final-Edit Verification Gate (`n1-v2`)
+
+| Check Command | Result | Exact Observed Details |
+|---|---|---|
+| `pnpm typecheck` | **PASSED (`0`)** | All 5 TS workspace projects (`@n1/shared`, `@n1/config`, `@n1/validation`, `@n1/api`, `@n1/web`) clean (`0` errors) |
+| `pnpm lint` (root ESLint) | **PASSED (`0`)** | `0` errors; `20` pre-existing `@typescript-eslint/no-explicit-any` warnings |
+| `pnpm --filter @n1/web lint` | **PASSED (`0`)** | `0` errors; `4` pre-existing warnings |
+| `pnpm -r --workspace-concurrency=1 test` | **PASSED (`0`)** | **27 files, 412 / 412 tests passed** (`@n1/validation` 43/43 [2 files], `@n1/api` 260/260 [16 files], `@n1/web` 109/109 [9 files, incl. `11` new `phase03-graphics-motion.test.ts` checks]) |
+| `pnpm build` | **PASSED (`0`)** | `@n1/{shared,config,validation,api}` compiled cleanly + Next.js `15.5.26` generated **49 / 49** static/dynamic pages |
+| `npx playwright test --reporter=list` | **PASSED (`0`)** | **79 / 79 E2E tests passed (`1.7m`)** against built local `@n1/api` (`:5000`) & `@n1/web` (`:3000`) (`72` existing + `7` new `phase03-spatial-motion.spec.ts` checks) |
+
+### Bundle Budget, Lazy Chunk & Runtime WebGL Performance Measurements
+- **Shared First Load JS Baseline vs Phase 03:** **`103 kB` -> `103 kB` (`+0 kB` change)**; ordinary tool pages (`/tools/[slug]`) **`400 kB` -> `400 kB` (`+0 kB` change)**; `/tools` `120 kB`, `/board` `121 kB`, `/board/[code]` `162 kB`, `/duel` `118 kB`, `/duel/[code]` `153 kB`, `/drop` `144 kB`, `/` `148 kB`, `/design-system` `165 kB`.
+- **On-Demand Lazy Spatial & Motion Chunks (only loaded on `/` / `/design-system` with active WebGL; `0` bytes downloaded on `/tools/json-formatter`):** `5` chunks (`6337.js` `15,030 B`, `5485.js` `8,842 B`, `4fa2e750.js` `165,777 B`, `192f0001.js` `368,483 B`, `12311578.js` `393,266 B`) = **`951,398 B` (`929.1 KB` uncompressed)** response body bytes (`Content-Length` header streamed chunked, gzipped wire transfer not separately header-reported).
+- **Measured Chromium WebGL Performance on `/` (`1440×900`, `Ultra` tier active):**
+  - **LCP (`largest-contentful-paint`):** `192 ms` (`< 2.5s` target)
+  - **CLS (`layout-shift`):** `0.0323` (`< 0.10` target; lowered from `0.1425` after repositioning `FirstUseGuide` below Hero)
+  - **Active 3D Frame Time (60 `requestAnimationFrame` samples):** `16.67 ms` average, `16.80 ms` p95, **`~60 FPS`** sampled in headless Chromium. *(Note: headless Chromium ANGLE/SwiftShader timing is not a guarantee across all physical mobile GPUs.)*
+
+### Multi-Viewport, Zoom, WebGL Fallback & Browser Verification (`161` Matrix Checks)
+Executed Chromium sweep across **18 viewports** (`320×568`, `360×800`, `375×812`, `390×844`, `414×896`, `430×932`, `480×960`, `844×390`, `768×1024`, `820×1180`, `1024×768`, `1280×720`, `1366×768`, `1440×900`, `1920×1080`, `2560×1440`, `3440×1440`, `3840×2160`) on Dark + representative viewports on Light across `/`, `/drop`, `/board`, `/duel`, `/tools`, `/tools/json-formatter`, `/design-system` + `125%`, `150%`, `200%` zoom:
+- **Horizontal Overflow (`scrollWidth - clientWidth > 2px`):** `0 / 161` (`+0` across zoom tests)
+- **Multi-`<main>` Landmark Violations & Uncaught `pageerror`:** `0 / 161`
+- **WebGL Failure / Context-Loss / Reduced-Motion Checks:** Blocked `getContext('webgl'|'webgl2')` -> automatic `'low'` SVG fallback; runtime `webglcontextlost` event -> automatic `'low'` fallback; OS `prefers-reduced-motion: reduce` -> forces `'reduced-motion'` over manual `'ultra'`; offscreen scroll & `visibilityState='hidden'` -> `data-render-paused="true"`.
+- **Browser Binaries Note:** Chromium (`available: true`, `0` pageErrors); Firefox (`firefox-1543`) and WebKit (`webkit-2359`) Playwright binaries are not installed in this environment (`available: false`). Physical mobile hardware tests remain unrun locally.
+- **Screenshots Saved & Inspected:** `6` PNGs under `docs/screenshots/n1-v2-phase03/`.
+
+---
+
+## 2. Phase 02 Post-Final-Edit Verification Gate (`b7c8ee7`, Historical Comparison)
 
 | Check Command | Result | Exact Observed Details |
 |---|---|---|

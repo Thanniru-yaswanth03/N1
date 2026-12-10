@@ -8,6 +8,7 @@ import { Button } from './Button';
 import { cn } from '../../lib/utils';
 import { RecentDropsDrawer } from '../drop/RecentDropsDrawer';
 import { BrandLogo, BrandPillar } from '../brand/BrandLogo';
+import { GraphicsSettingsControl } from '../spatial/GraphicsSettingsControl';
 
 export function Navbar() {
   const pathname = usePathname();
@@ -162,6 +163,9 @@ export function Navbar() {
             <span>Recent Drops</span>
           </button>
 
+          {/* Graphics Quality Selector (Desktop/Tablet bar; mobile uses Drawer) */}
+          <GraphicsSettingsControl variant="popover" className="hidden sm:block" />
+
           {/* Theme Selector */}
           <div className="relative">
             <button
@@ -251,7 +255,7 @@ export function Navbar() {
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
-          <div className="md:hidden fixed top-[calc(76px+env(safe-area-inset-top,0px))] left-3 right-3 z-modal p-4 rounded-xl bg-n1-surface-raised border border-n1-border shadow-lg pointer-events-auto n1-slide-down">
+          <div className="md:hidden fixed top-[calc(76px+env(safe-area-inset-top,0px))] left-3 right-3 max-h-[calc(100dvh-92px)] overflow-y-auto z-modal p-4 rounded-xl bg-n1-surface-raised border border-n1-border shadow-lg pointer-events-auto n1-slide-down">
             <nav aria-label="Mobile navigation" className="flex flex-col gap-2">
               {navLinks.map(link => (
                 <Link
@@ -269,6 +273,15 @@ export function Navbar() {
                 </Link>
               ))}
               <div className="pt-2 border-t border-n1-border-subtle mt-1 space-y-2">
+                <details className="rounded-lg border border-n1-border bg-n1-surface/70 px-3 py-2">
+                  <summary className="text-xs font-semibold text-n1-text-primary cursor-pointer list-none flex items-center justify-between min-h-[32px]">
+                    <span>Graphics &amp; Motion Quality</span>
+                    <span className="text-[11px] font-mono text-n1-text-muted">Configure ▾</span>
+                  </summary>
+                  <div className="pt-2">
+                    <GraphicsSettingsControl variant="panel" />
+                  </div>
+                </details>
                 <button
                   type="button"
                   onClick={() => {
