@@ -3,6 +3,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '../../ui/Button';
 import { Badge } from '../../ui/Badge';
+import {
+  useWorkspaceInstanceMeta,
+  useWorkspaceScopedState,
+} from '../../../lib/workspace/instance-state';
 // ── MD5 Pure Client-Side Implementation ──────────────────────────────────────
 function md5(string: string): string {
   function rotateLeft(lValue: number, iShiftBits: number) {
@@ -154,8 +158,10 @@ function md5(string: string): string {
 
 // ── 1. JSON Formatter & Validator ───────────────────────────────────────────
 export function JsonFormatterTool() {
-  const [input, setInput] = useState('{\n  "name": "N1 Platform",\n  "privacy": "First",\n  "features": ["Drop", "Tools", "Zero-Budget"],\n  "active": true\n}');
-  const [indent, setIndent] = useState<number>(2);
+  const workspaceMeta = useWorkspaceInstanceMeta();
+  const isNarrowPane = Boolean(workspaceMeta?.isNarrowPane);
+  const [input, setInput] = useWorkspaceScopedState('json_input', '{\n  "name": "N1 Platform",\n  "privacy": "First",\n  "features": ["Drop", "Tools", "Zero-Budget"],\n  "active": true\n}');
+  const [indent, setIndent] = useWorkspaceScopedState<number>('json_indent', 2);
   const [copied, setCopied] = useState(false);
 
   const { formatted, error, isValid } = useMemo(() => {
@@ -225,7 +231,7 @@ export function JsonFormatterTool() {
       </div>
 
       {/* Editor Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className={isNarrowPane ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 lg:grid-cols-2 gap-4'}>
         {/* Input Pane */}
         <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
           <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] flex items-center justify-between text-xs font-semibold text-[var(--color-text-secondary)]">
@@ -276,6 +282,7 @@ export function JsonFormatterTool() {
 
 // ── 2. Base64 Encoder / Decoder ─────────────────────────────────────────────
 export function Base64Tool() {
+  const isNarrowPane = Boolean(useWorkspaceInstanceMeta()?.isNarrowPane);
   const [mode, setMode] = useState<'encode' | 'decode'>('encode');
   const [urlSafe, setUrlSafe] = useState(false);
   const [input, setInput] = useState('Hello, N1 Privacy Platform! 🚀');
@@ -366,7 +373,7 @@ export function Base64Tool() {
       </div>
 
       {/* Editor Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className={isNarrowPane ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 lg:grid-cols-2 gap-4'}>
         <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
           <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-[var(--color-text-secondary)]">
             {mode === 'encode' ? 'INPUT PLAIN TEXT' : 'INPUT BASE64 STRING'}

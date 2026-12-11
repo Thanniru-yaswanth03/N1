@@ -1,0 +1,519 @@
+import { TOOL_REGISTRY } from '../tools/registry';
+import type { CommandContext, CommandDefinition } from './types';
+
+const NATURAL_TOOL_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  'image-converter': [
+    'convert HEIC',
+    'heif photo converter',
+    'apple aae sidecar',
+    'batch convert images',
+    'webp avif bmp jpg',
+  ],
+  'jpg-to-pdf': [
+    'images to document',
+    'photos to pdf',
+    'assemble pdf',
+    'combine jpg pages',
+  ],
+  'regex-tester': ['test pattern', 'regular expression match', 'find regex'],
+  'word-counter': ['count characters', 'character count', 'reading time', 'words'],
+  'cron-parser': ['cron schedule', 'crontab next run', 'cron expression'],
+  'json-formatter': ['prettify json', 'validate json', 'minify json'],
+  'jwt-debugger': ['decode jwt token', 'inspect jwt claims'],
+  'qr-code-generator': ['create qr code', 'qr generator', 'wifi qr'],
+  'image-metadata': ['inspect exif', 'strip gps photo', 'camera info'],
+  'markdown-formatter': ['markdown preview', 'md to html'],
+};
+
+function buildToolCommands(): CommandDefinition[] {
+  return TOOL_REGISTRY.map(entry => ({
+    id: `tool.${entry.slug}`,
+    title: entry.title,
+    description: entry.shortDescription,
+    category: 'tool',
+    aliases: [...entry.aliases, ...(NATURAL_TOOL_ALIASES[entry.slug] ?? [])],
+    keywords: [entry.category, ...entry.tags, ...entry.operations],
+    toolSlug: entry.slug,
+    href: `/tools/${entry.slug}`,
+    supportsWorkspaceTargets: true,
+    isNetworkDependent: false,
+    execute(ctx, handlers, target = 'default') {
+      if (target === 'new-tab' || target === 'split-pane' || target === 'current-tab') {
+        return handlers.openToolInWorkspace(entry.slug, target);
+      }
+      if (target === 'default' && ctx.pathname.startsWith('/workspace')) {
+        return handlers.openToolInWorkspace(entry.slug, 'new-tab');
+      }
+      handlers.navigate(`/tools/${entry.slug}`);
+      return { ok: true, navigatedTo: `/tools/${entry.slug}` };
+    },
+  }));
+}
+
+function buildBuiltinCommands(): CommandDefinition[] {
+  return [
+    // Pillars
+    {
+      id: 'pillar.drop',
+      title: 'Create Drop',
+      description: 'Send files or confidential text with self-destruct timers',
+      category: 'pillar',
+      aliases: ['send file', 'upload file', 'transfer confidential file', 'ephemeral drop'],
+      keywords: ['drop', 'share', 'upload', 'burn', 'password'],
+      href: '/drop',
+      isNetworkDependent: true,
+      execute(_ctx, handlers) {
+        handlers.navigate('/drop');
+        return { ok: true, navigatedTo: '/drop' };
+      },
+    },
+    {
+      id: 'pillar.board',
+      title: 'Open Study Board',
+      description: 'Launch a real-time collaborative whiteboard session',
+      category: 'pillar',
+      aliases: ['whiteboard', 'collaborate canvas', 'draw session'],
+      keywords: ['board', 'sketch', 'realtime', 'host'],
+      href: '/board',
+      isNetworkDependent: true,
+      execute(_ctx, handlers) {
+        handlers.navigate('/board');
+        return { ok: true, navigatedTo: '/board' };
+      },
+    },
+    {
+      id: 'pillar.duel',
+      title: 'Enter Quably Duel',
+      description: 'Compete in live 60-second peer technical quiz battles',
+      category: 'pillar',
+      aliases: ['1v1 quiz', 'technical duel', 'peer quiz match'],
+      keywords: ['duel', 'quiz', 'matchmaking', 'arena'],
+      href: '/duel',
+      isNetworkDependent: true,
+      execute(_ctx, handlers) {
+        handlers.navigate('/duel');
+        return { ok: true, navigatedTo: '/duel' };
+      },
+    },
+    {
+      id: 'pillar.tools',
+      title: 'Browse Developer Tools',
+      description: `Open catalog of all ${TOOL_REGISTRY.length} browser-local utilities`,
+      category: 'pillar',
+      aliases: ['all tools', 'toolbox catalog', 'utilities'],
+      keywords: ['tools', 'offline', 'local', 'catalog'],
+      href: '/tools',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/tools');
+        return { ok: true, navigatedTo: '/tools' };
+      },
+    },
+    {
+      id: 'pillar.portal',
+      title: 'Go to N1 Portal',
+      description: 'Return to homepage with interactive N1 Spatial Core',
+      category: 'navigation',
+      aliases: ['home', 'portal spatial core'],
+      keywords: ['portal', 'home', '3d'],
+      href: '/',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/');
+        return { ok: true, navigatedTo: '/' };
+      },
+    },
+
+    // Multi-Tool Workspace Actions
+    {
+      id: 'workspace.open',
+      title: 'Open Multi-Tool Workspace',
+      description: 'Work with multiple independent tool tabs and split panes side by side',
+      category: 'workspace',
+      aliases: ['multi tool', 'tab workspace', 'split screen tools'],
+      keywords: ['workspace', 'tabs', 'split', 'multitask'],
+      href: '/workspace',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/workspace');
+        return { ok: true, navigatedTo: '/workspace' };
+      },
+    },
+    {
+      id: 'workspace.split-horizontal',
+      title: 'Workspace: Split Screen Side-by-Side',
+      description: 'Switch active workspace layout to dual horizontal split panes',
+      category: 'workspace',
+      aliases: ['split left right', 'two pane horizontal', 'dual panel'],
+      keywords: ['split', 'panes', 'horizontal'],
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        return handlers.setWorkspaceLayout('split-horizontal');
+      },
+    },
+    {
+      id: 'workspace.split-vertical',
+      title: 'Workspace: Split Screen Top & Bottom',
+      description: 'Switch active workspace layout to stacked vertical split panes',
+      category: 'workspace',
+      aliases: ['split top bottom', 'two pane vertical'],
+      keywords: ['split', 'panes', 'vertical'],
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        return handlers.setWorkspaceLayout('split-vertical');
+      },
+    },
+    {
+      id: 'workspace.single-pane',
+      title: 'Workspace: Single Pane Focus Mode',
+      description: 'Focus active tab in single-pane layout without closing other tabs',
+      category: 'workspace',
+      aliases: ['exit split', 'single panel'],
+      keywords: ['single', 'focus', 'pane'],
+      isNetworkDependent: false,
+      getAvailability(ctx) {
+        return ctx.openWorkspaceTabs > 0
+          ? { status: 'available' }
+          : { status: 'disabled', reason: 'Open a tool in Workspace first' };
+      },
+      execute(_ctx, handlers) {
+        return handlers.setWorkspaceLayout('single');
+      },
+    },
+    {
+      id: 'workspace.reopen-tab',
+      title: 'Workspace: Reopen Last Closed Tab',
+      description: 'Restore the most recently closed workspace tool tab',
+      category: 'workspace',
+      aliases: ['restore tab', 'undo close tab'],
+      keywords: ['reopen', 'tab', 'restore'],
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        return handlers.reopenClosedTab();
+      },
+    },
+    {
+      id: 'workspace.clear-tabs',
+      title: 'Workspace: Clear All Tabs',
+      description: 'Close every open workspace tool instance and release local temporary assets',
+      category: 'workspace',
+      aliases: ['close all tabs', 'reset workspace tabs'],
+      keywords: ['clear', 'close', 'workspace'],
+      requiresConfirmation: true,
+      confirmationPrompt: 'Close all open workspace tabs and discard unsaved tool inputs?',
+      isNetworkDependent: false,
+      getAvailability(ctx) {
+        return ctx.openWorkspaceTabs > 0
+          ? { status: 'available' }
+          : { status: 'disabled', reason: 'No open workspace tabs' };
+      },
+      execute(_ctx, handlers) {
+        return handlers.clearWorkspaceTabs();
+      },
+    },
+
+    // Personal Dashboard
+    {
+      id: 'dashboard.open',
+      title: 'Open Personal Dashboard',
+      description: 'Customize quick modules, personal tool collections, and favorites',
+      category: 'dashboard',
+      aliases: ['custom dashboard', 'my dashboard', 'collections'],
+      keywords: ['dashboard', 'customize', 'collections', 'favorites'],
+      href: '/dashboard',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/dashboard');
+        return { ok: true, navigatedTo: '/dashboard' };
+      },
+    },
+    {
+      id: 'dashboard.reset-layout',
+      title: 'Dashboard: Reset Default Layout',
+      description: 'Restore default module order, visibility, and layout density on /dashboard',
+      category: 'dashboard',
+      aliases: ['restore dashboard defaults'],
+      keywords: ['reset', 'dashboard', 'layout'],
+      requiresConfirmation: true,
+      confirmationPrompt: 'Reset all dashboard modules and density settings to defaults?',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        return handlers.resetDashboard();
+      },
+    },
+
+    // Appearance & Graphics Quality
+    {
+      id: 'appearance.dark',
+      title: 'Appearance: Precision Obsidian (Dark Theme)',
+      description: 'Switch interface to high-contrast Obsidian Dark palette',
+      category: 'appearance',
+      aliases: ['dark mode', 'night theme', 'obsidian dark'],
+      keywords: ['dark', 'theme', 'appearance'],
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.setTheme('dark');
+        return { ok: true, message: 'Switched to Dark Theme' };
+      },
+    },
+    {
+      id: 'appearance.light',
+      title: 'Appearance: Warm Mineral Paper (Light Theme)',
+      description: 'Switch interface to calibrated Mineral Paper Light palette',
+      category: 'appearance',
+      aliases: ['light mode', 'day theme', 'paper light'],
+      keywords: ['light', 'theme', 'appearance'],
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.setTheme('light');
+        return { ok: true, message: 'Switched to Light Theme' };
+      },
+    },
+    {
+      id: 'appearance.system',
+      title: 'Appearance: Follow System Theme',
+      description: 'Synchronize Light/Dark mode automatically with OS setting',
+      category: 'appearance',
+      aliases: ['system theme', 'auto theme'],
+      keywords: ['system', 'theme'],
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.setTheme('system');
+        return { ok: true, message: 'Theme synced to OS preference' };
+      },
+    },
+    {
+      id: 'graphics.auto',
+      title: 'Graphics: Auto Adaptive Quality',
+      description: 'Let N1 adapt 3D and motion tiers cleanly to device capabilities',
+      category: 'graphics',
+      aliases: ['auto graphics', 'adaptive 3d'],
+      keywords: ['graphics', '3d', 'auto', 'quality'],
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.setGraphicsMode('auto');
+        return { ok: true, message: 'Graphics tier set to Auto' };
+      },
+    },
+    {
+      id: 'graphics.low',
+      title: 'Graphics: Low Quality (Disable Heavy 3D)',
+      description: 'Use lightweight CSS/SVG fallbacks and minimize GPU/battery draw',
+      category: 'graphics',
+      aliases: ['low graphics', 'disable 3d', 'battery saver'],
+      keywords: ['low', 'graphics', 'performance', 'webgl off'],
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.setGraphicsMode('low');
+        return { ok: true, message: 'Graphics tier set to Low' };
+      },
+    },
+    {
+      id: 'graphics.reduced-motion',
+      title: 'Graphics: Reduced Motion',
+      description: 'Minimize spatial movement and spring transitions for accessibility',
+      category: 'graphics',
+      aliases: ['reduce motion', 'static accessibility ui'],
+      keywords: ['reduced motion', 'accessibility', 'a11y'],
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.setGraphicsMode('reduced-motion');
+        return { ok: true, message: 'Graphics tier set to Reduced Motion' };
+      },
+    },
+    {
+      id: 'graphics.balanced',
+      title: 'Graphics: Balanced Quality',
+      description: 'Conservative WebGL pixel ratio with efficient on-demand rendering',
+      category: 'graphics',
+      aliases: ['balanced graphics', 'medium 3d'],
+      keywords: ['balanced', 'graphics'],
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.setGraphicsMode('balanced');
+        return { ok: true, message: 'Graphics tier set to Balanced' };
+      },
+    },
+    {
+      id: 'graphics.ultra',
+      title: 'Graphics: Ultra Quality',
+      description: 'Enable full spatial geometry and dynamic lighting on capable GPUs',
+      category: 'graphics',
+      aliases: ['ultra graphics', 'high quality 3d'],
+      keywords: ['ultra', 'graphics', '3d'],
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.setGraphicsMode('ultra');
+        return { ok: true, message: 'Graphics tier set to Ultra' };
+      },
+    },
+
+    // Processing & Privacy Settings
+    {
+      id: 'settings.low-memory',
+      title: 'Processing: Toggle Low-Memory Mode',
+      description: 'Cap heavy batch workers to sequential execution (1 worker)',
+      category: 'settings',
+      aliases: ['low memory mode', 'sequential worker', 'ram saver'],
+      keywords: ['memory', 'worker', 'concurrency', 'processing'],
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        const next = handlers.toggleLowMemoryMode();
+        return {
+          ok: true,
+          message: `Low-Memory Mode ${next ? 'enabled (1 worker)' : 'disabled'}`,
+        };
+      },
+    },
+    {
+      id: 'settings.clear-temp-assets',
+      title: 'Processing: Clear Inactive Temporary Assets',
+      description: 'Purge unreferenced OPFS/IndexedDB temporary processing blobs',
+      category: 'settings',
+      aliases: ['clean cache', 'clear opfs blobs'],
+      keywords: ['cleanup', 'opfs', 'storage', 'assets'],
+      isNetworkDependent: false,
+      async execute(_ctx, handlers) {
+        const cleared = await handlers.clearTemporaryAssets();
+        return { ok: true, message: `Cleared ${cleared} inactive temporary asset(s)` };
+      },
+    },
+    {
+      id: 'settings.clear-recents',
+      title: 'Privacy: Clear Recent Activity History',
+      description: 'Remove local recently-used tools and command history from this browser',
+      category: 'settings',
+      aliases: ['clear history', 'wipe recent tools'],
+      keywords: ['privacy', 'history', 'recent', 'clear'],
+      requiresConfirmation: true,
+      confirmationPrompt: 'Clear local recently-used tool and command history?',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.clearRecentHistory();
+        return { ok: true, message: 'Cleared recent local history' };
+      },
+    },
+
+    // Informational / Design System / Docs
+    {
+      id: 'nav.design-system',
+      title: 'Design System & Processing Diagnostics',
+      description: 'Inspect tokens, 3D quality settings, and live N1ProcessingEngine telemetry',
+      category: 'navigation',
+      aliases: ['diagnostics', 'design tokens', '3d settings', 'worker telemetry'],
+      keywords: ['design', 'ui', 'diagnostics', 'processing'],
+      href: '/design-system',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/design-system');
+        return { ok: true, navigatedTo: '/design-system' };
+      },
+    },
+    {
+      id: 'nav.privacy',
+      title: 'Privacy Policy & Zero-Account Model',
+      description: 'Inspect ephemeral retention & browser-local processing policies',
+      category: 'navigation',
+      aliases: ['privacy policy'],
+      keywords: ['privacy', 'policy', 'anonymous'],
+      href: '/privacy',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/privacy');
+        return { ok: true, navigatedTo: '/privacy' };
+      },
+    },
+    {
+      id: 'nav.help',
+      title: 'Help & Guide',
+      description: 'Guides for Drops, Study Board, Quably Duel, Workspace & Tools',
+      category: 'navigation',
+      aliases: ['documentation', 'faq', 'how to use'],
+      keywords: ['help', 'docs', 'guide'],
+      href: '/help',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/help');
+        return { ok: true, navigatedTo: '/help' };
+      },
+    },
+
+    // Authorization-Aware Admin Navigation
+    {
+      id: 'admin.login',
+      title: 'Admin Login',
+      description: 'Authenticate as platform administrator via session-scoped credentials',
+      category: 'admin',
+      aliases: ['moderator login', 'admin auth'],
+      keywords: ['admin', 'login', 'moderation'],
+      href: '/admin/login',
+      isNetworkDependent: true,
+      execute(_ctx, handlers) {
+        handlers.navigate('/admin/login');
+        return { ok: true, navigatedTo: '/admin/login' };
+      },
+    },
+    {
+      id: 'admin.console',
+      title: 'Admin Moderation Console',
+      description: 'Inspect drops, abuse reports, IP-hash blocklist, and operational metrics',
+      category: 'admin',
+      aliases: ['moderation console', 'admin panel', 'metrics'],
+      keywords: ['admin', 'moderation', 'reports'],
+      href: '/admin',
+      isNetworkDependent: true,
+      requiresAdminAuth: true,
+      getAvailability(ctx: CommandContext) {
+        return ctx.hasAdminSession
+          ? { status: 'available' }
+          : {
+              status: 'disabled',
+              reason: 'Authorization required: sign in first via Admin Login (/admin/login)',
+            };
+      },
+      execute(_ctx, handlers) {
+        handlers.navigate('/admin');
+        return { ok: true, navigatedTo: '/admin' };
+      },
+    },
+  ];
+}
+
+/**
+ * Extensible centralized command registry consumed by the Global Command Center.
+ * Built-in tool entries derive automatically from Phase 05's TOOL_REGISTRY,
+ * while future studios (Phase 07+) can register additional contextual commands.
+ */
+export class N1CommandRegistry {
+  private readonly extraCommands: CommandDefinition[] = [];
+  private readonly builtinCommands: readonly CommandDefinition[];
+
+  constructor() {
+    this.builtinCommands = [...buildBuiltinCommands(), ...buildToolCommands()];
+  }
+
+  register(command: CommandDefinition): () => void {
+    const existingIdx = this.extraCommands.findIndex(c => c.id === command.id);
+    if (existingIdx >= 0) {
+      this.extraCommands[existingIdx] = command;
+    } else {
+      this.extraCommands.push(command);
+    }
+    return () => {
+      const idx = this.extraCommands.findIndex(c => c.id === command.id);
+      if (idx >= 0) this.extraCommands.splice(idx, 1);
+    };
+  }
+
+  getAll(): readonly CommandDefinition[] {
+    return this.extraCommands.length > 0
+      ? [...this.builtinCommands, ...this.extraCommands]
+      : this.builtinCommands;
+  }
+
+  getById(id: string): CommandDefinition | undefined {
+    return this.getAll().find(c => c.id === id);
+  }
+}
+
+export const commandRegistry = new N1CommandRegistry();

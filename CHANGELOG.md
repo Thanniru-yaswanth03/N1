@@ -2,6 +2,17 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase06] — 2026-12-11 (Branch: `n1-v2`)
+### Added
+- **Typed Command Registry & Global Command Center (`apps/web/src/lib/commands/`, `CommandCenterDialog.tsx`, `CommandPalette.tsx`):** Centralized `N1CommandRegistry` deriving all `32` tools dynamically from `TOOL_REGISTRY` plus workspace, dashboard, pillar navigation, appearance, graphics quality, and auth-gated admin commands. Lazy-loaded `CommandCenterDialog` supports `Ctrl+K` / `Cmd+K`, fuzzy/alias ranking, recent commands, favorite prioritization, inline confirmation for destructive actions, and `+ Tab` / `Split` / `Open` secondary execution.
+- **Multi-Tool Workspace (`apps/web/src/lib/workspace/`, `WorkspaceShell.tsx`, `WorkspaceToolLauncherModal.tsx`, `/workspace`):** Implemented session-memory `N1WorkspaceStore` (`maxTabs: 12`, `maxHeavyTabs: 3`, `maxWarmLightweightMounts: 6`), horizontal/vertical split panes, `isNarrowPane` stacking, `WorkspaceInstanceProvider` + `useWorkspaceScopedState` (enabling independent duplicate tabs and preserving state across tab switches in `JsonFormatterTool`, `Base64Tool`, `WordCounterTool`, `PercentageCalculatorTool`, `CronParserTool`, `RegexTesterTool`, `MarkdownFormatterTool`, and `ImageConverterTool`), `processingEngine.getOwnerJobState(ownerId)` active-job close guard, and responsive mobile tab switcher sheet.
+- **Customizable Personal Dashboard & Tool Collections (`apps/web/src/lib/preferences/`, `DashboardShell.tsx`, `/dashboard`):** Added versioned `localStorage` stores for dashboard widgets (`n1_dashboard_config_v1` with `7` real data-backed widgets, edit mode reorder/drag/pin/resize/hide/density/reset, and corrupt-JSON recovery), user-defined tool collections (`n1_tool_collections_v1` CRUD + starter presets), and unified `useActivityPreferences()` single source of truth for Favorites, Recents, and history opt-out across Sidebar, Portal Dock, Tools Catalog, Tool Layout, Command Center, and Dashboard.
+- **Phase 06 Verification & Documentation:** Added `3` unit suites (`phase06-workspace-commands.test.ts`), `4` E2E specs (`phase06-workspace-dashboard.spec.ts`), created `PHASE_06_REPORT.md`, `WORKSPACE_ARCHITECTURE.md`, `COMMAND_REGISTRY.md`, and `DASHBOARD_CUSTOMIZATION.md`, and captured `9` verified screenshots under `docs/screenshots/n1-v2-phase06/`.
+
+### Changed
+- **Unified Navigation & Shell Triggers (`AppSidebar.tsx`, `Navbar.tsx`, `PortalQuickStudioDock.tsx`, `ToolLayout.tsx`, `app/tools/page.tsx`):** Added direct `/workspace` and `/dashboard` navigation links, standardized `Ctrl+K` / `Cmd+K` globally without stealing focus from editable inputs (removing `/tools` local `Ctrl+K` hijack), and kept standalone `/tools/[slug]` SSR-safe.
+- **Verification:** Post-final-edit checks (`425/425` sequential unit/integration tests across `30` files, `51/51` built Next.js routes, `93/93` Playwright E2E tests, `48` viewport/zoom checks across `320px–3840px` with `0` overflow, and Chromium/Firefox/WebKit smoke) are recorded canonically in [docs/n1-v2/PHASE_06_REPORT.md](docs/n1-v2/PHASE_06_REPORT.md).
+
 ## [2.0.0-phase05] — 2026-12-11 (Branch: `n1-v2`)
 ### Added
 - **Typed Tool & Operation Registry (`apps/web/src/types/tool.ts`, `apps/web/src/lib/tools/registry.ts`):** Defined typed capabilities, browser requirements, resource classes, and offline guarantees across all `32` client utilities and `34` registered operations (including `qr-generator` -> `qr-code-generator` alias resolution and `createInlineOperationAdapter`).

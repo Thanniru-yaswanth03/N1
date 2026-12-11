@@ -1,4 +1,4 @@
-# N1 Known Limitations (Updated Through Phase 05)
+# N1 Known Limitations (Updated Through Phase 06)
 
 1. **Physical Device Hardware Coverage:** Headless browser verification now covers **Chromium**, **Firefox (`155.0`)**, and **WebKit (`26.6`)** across `320px–3840px` (`21` viewports + `125%–200%` zoom). Physical iPhone Safari / Android Chrome hardware testing (including genuine hardware GPU thermal throttling, pinch-zoom gestures, and physical virtual-keyboard viewport animations) remains unrun locally (`MobileBottomNav` keyboard detection uses `focusin`/`focusout` proxy in desktop/headless browsers).
 2. **Render Free Tier Ephemeral Disk:** `render.yaml` sets `STORAGE_DRIVER=local` on Render's free web service. Container restarts or deploys clear `./storage/drops`; `S3StorageService` (`Cloudflare R2` / `Backblaze B2`) is declared in `env.ts` / `.env.example` and remains scheduled for Phase 17.
@@ -19,7 +19,11 @@
    - Legacy URL query-parameter drop tokens (`?token=`) remain supported alongside header auth until Phase 05 deprecation.
 9. **Test-Runner JSX Attribute Warning Note (`@n1/web` Vitest):** Running `phase02-design-system.test.ts` outside Next SWC (`vitest` / `esbuild`) logs one non-fatal React dev warning (`Received true for a non-boolean attribute jsx`) when components containing Next's `<style jsx>` render in isolation; production `next build` compiles `<style jsx>` natively with zero warnings.
 10. **Phase 05 Benchmarking & SSR Boundaries (see [PHASE_05_REPORT.md](./PHASE_05_REPORT.md)):**
+   - Root `package.json` `"test"` runs Vitest suites across workspace packages sequentially (`--workspace-concurrency=1`) to prevent Windows CPU starvation.
    - Automated Phase 05 batch benchmarks exercised synthetic `48×48` / `64×64` PNG batches (`10`, `100`, `500`), `128×128` cancellation, and E2E `IMG_1001.HEIC` conversion; large `10–100 × 12 MP` camera photography stress tests remain unrun in automated Chromium CI.
    - `performance.memory.usedJSHeapSize` telemetry tracks main-thread V8 JavaScript heap only, excluding separate Web Worker heaps and native `libheif` WASM memory allocations.
    - File-input media/PDF utilities load via `next/dynamic(..., { ssr: false })` inside `ToolRunner.tsx` so `<input type="file">` mounts only after client hydration attaches event handlers (route titles, breadcrumbs, descriptions, and metadata remain SSR-rendered).
-   - Root `package.json` `"test"` runs `pnpm -r --workspace-concurrency=1 test` sequentially to prevent CPU contention; a second consecutive canonical execution on untouched final code remains tracked for final release hardening.
+11. **Phase 06 Multi-Tool Workspace & Preference Boundaries (see [PHASE_06_REPORT.md](./PHASE_06_REPORT.md)):**
+   - Workspace open tabs, split-pane topology, and per-instance tool inputs reside strictly in session memory (`N1WorkspaceStore`) and reset on full browser reload/close; durable opt-in workspace crash recovery belongs to Phase 17.
+   - Multi-tool unmount state preservation beyond the `6`-tab lightweight warm mount cache applies to the flagship utilities integrated with `useWorkspaceScopedState` (`JsonFormatterTool`, `WordCounterTool`, `PercentageCalculatorTool`, `RegexTesterTool`, `CronParserTool`, `MarkdownFormatterTool`, and `ImageConverterTool`).
+   - Physical iOS/Android drag-to-reorder testing remains unrun locally (`DashboardShell` includes explicit keyboard/touch `↑`/`↓` reorder controls alongside HTML5 drag-and-drop).

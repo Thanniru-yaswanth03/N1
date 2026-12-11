@@ -1,6 +1,6 @@
 # N1 Security Posture & Vulnerability Register
 
-> Updated through **Phase 05 (`n1-v2`)**. Documents verified defense-in-depth controls, Phase 01 security remediations (`SEC-01`–`SEC-09`), Phase 05 processing isolation/sanitized error guarantees ([PHASE_05_REPORT.md](./PHASE_05_REPORT.md)), and remaining scheduled hardening (`SEC-08`/`09` partial / `SEC-10`).
+> Updated through **Phase 06 (`n1-v2`)**. Documents verified defense-in-depth controls, Phase 01 security remediations (`SEC-01`–`SEC-09`), Phase 05–06 client isolation & authorization boundaries ([PHASE_05_REPORT.md](./PHASE_05_REPORT.md), [PHASE_06_REPORT.md](./PHASE_06_REPORT.md)), and remaining scheduled hardening (`SEC-08`/`09` partial / `SEC-10`).
 
 ---
 
@@ -15,7 +15,7 @@
   - Strict 13-extension whitelist, 31 dangerous double-extension blocklist, `< 4`-byte `.txt` signature + `0x7f`/UTF-8 validation, path traversal normalization, early `200MB` cumulative upload abort guard, atomic multi-file burn cleanup.
   - Downloads served with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`.
   - `MarkdownFormatterTool` strictly sanitized via `marked` + `DOMPurify` (stripping inline JS schemes, `<script>`, event handlers).
-  - Universal Image Converter & all 32 client tools run 100% browser-locally with zero network uploads (`phase05-performance.spec.ts` asserts `0` API POST/PUT requests during tool runs), sanitized `ProcessingException` messages (`lib/processing/errors.ts`), and OPFS/IndexedDB temporary asset cleanup.
+  - **Phase 06 Command Center, Workspace & Preference Privacy Guards:** Search queries are evaluated cleanly locally without `eval()`; `/workspace` URL parameters validate against `TOOL_REGISTRY`; `activity-store.ts` strictly whitelists registered tool slugs (rejecting filenames, JWTs, drop codes, and user inputs); corrupt dashboard/collection JSON payloads recover safely without crashing; and `admin.console` commands check session auth and enforce destructive confirmations.
 
 ---
 

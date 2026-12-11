@@ -1,6 +1,6 @@
 # N1 2.0 Test, Build, UI & Performance Results
 
-> **Latest Verified Gate (`Phase 05` on `n1-v2`):** All Phase 05 post-final-edit checks (`pnpm typecheck`, root & web `lint`, `422 / 422` sequential workspace tests across 29 files, `pnpm build` across 49 routes with `/tools/[slug]` down from `401 kB` -> `123 kB`, `89 / 89` Chromium Playwright E2E tests, cross-browser smoke across Chromium/Firefox/WebKit, Cold vs Warm route metrics, and synthetic `10`/`100`/`500` batch benchmarks) are documented canonically in **[PHASE_05_REPORT.md](./PHASE_05_REPORT.md)** and summarized by methodology in [PERFORMANCE_BENCHMARKS.md](./PERFORMANCE_BENCHMARKS.md). Historical Phase 04–01 logs remain preserved below.
+> **Latest Verified Gate (`Phase 06` on `n1-v2`):** Post-final-edit checks (`pnpm typecheck`, root & web `lint`, **425 / 425** sequential tests across 30 files, `pnpm build` across **51 static/dynamic routes**, **93 / 93** Chromium Playwright E2E tests, cross-browser smoke on **Chromium, Firefox, and WebKit**, `48` multi-viewport/zoom overflow checks `maxOverflowPx: 0`, and Command Center / Workspace interactive timings) are documented canonically in **[PHASE_06_REPORT.md](./PHASE_06_REPORT.md)**. Phase 05 results live in [PHASE_05_REPORT.md](./PHASE_05_REPORT.md); earlier Phase 04–01 logs remain preserved below.
 
 ---
 

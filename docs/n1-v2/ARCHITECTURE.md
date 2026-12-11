@@ -1,6 +1,6 @@
-# N1 System Architecture (File-Verified — Updated Through Phase 05)
+# N1 System Architecture (File-Verified — Updated Through Phase 06)
 
-> Verified directly against source files on branch `n1-v2` (post-Phase 05 Shared Processing Engine, Worker Architecture & Per-Tool Code Splitting). See [PROCESSING_ENGINE.md](./PROCESSING_ENGINE.md), [WORKER_ARCHITECTURE.md](./WORKER_ARCHITECTURE.md), [TOOL_REGISTRY.md](./TOOL_REGISTRY.md), and [PHASE_05_REPORT.md](./PHASE_05_REPORT.md).
+> Verified directly against source files on branch `n1-v2` (post-Phase 06 Global Command Center, Multi-Tool Workspace & Customizable Personal Dashboard). See [COMMAND_REGISTRY.md](./COMMAND_REGISTRY.md), [WORKSPACE_ARCHITECTURE.md](./WORKSPACE_ARCHITECTURE.md), [DASHBOARD_CUSTOMIZATION.md](./DASHBOARD_CUSTOMIZATION.md), and [PHASE_06_REPORT.md](./PHASE_06_REPORT.md).
 
 ---
 
@@ -47,17 +47,19 @@ graph TD
 
 | Route | Render Type (`next build`) | First Load JS | Purpose & Primary Modules |
 |---|---|---|---|
-| `/` | Static (`○`) | `148 kB` | Portal home, lazy-loaded 3D `N1SpatialCore` + instant `PortalSpatialAperture` SVG fallback, Drop code form, below-hero `FirstUseGuide` (`CLS 0.0323`) |
+| `/` | Static (`○`) | `153 kB` | Portal home, lazy-loaded 3D `N1SpatialCore` + instant `PortalSpatialAperture` SVG fallback, Drop code form, unified `PortalQuickStudioDock` (`Ctrl+K` / `/workspace` / `/dashboard`) |
+| `/workspace` | Static (`○`) | `140 kB` | Multi-tool tabbed & split-pane workspace (`WorkspaceShell`, `N1WorkspaceStore`, `useWorkspaceScopedState`, independent duplicate instances, active-job close guard) |
+| `/dashboard` | Static (`○`) | `141 kB` | Customizable personal dashboard (`DashboardShell`, `7` real data-backed widgets, edit mode reorder/pin/resize/hide/density/reset, `n1_tool_collections_v1` CRUD) |
 | `/drop` | Static (`○`) | `144 kB` | File/Text upload UI (`XMLHttpRequest` progress, `DropTransferVisual` conduit, expiry presets, password, burn/view limits) |
 | `/drop/success/[code]` | Dynamic (`ƒ`) | `151 kB` | Share URL, 6-char code, QR (`qrcode`), cryptographic owner deletion trigger, `ShareSheet` |
 | `/d/[code]` | Dynamic (`ƒ`) | `148 kB` | Recipient unlock (`x-unlock-token`), text/inline viewer, single download, streaming ZIP |
-| `/board` | Static (`○`) | `121 kB` | Study Board lobby & 9 preset template starter selector |
+| `/board` | Static (`○`) | `122 kB` | Study Board lobby & 9 preset template starter selector |
 | `/board/[code]` | Dynamic (`ƒ`) | `162 kB` | Collaborative HTML5 Canvas (`BoardCanvas` Dark/Light adaptive grid), `BoardHeader`, `BoardToolbar`, `BoardChatDrawer`, `ParticipantsModal`, `ShareModal` |
-| `/duel` | Static (`○`) | `118 kB` | Quably Duel category/difficulty setup, live matchmaking queue, private code join |
+| `/duel` | Static (`○`) | `119 kB` | Quably Duel category/difficulty setup, live matchmaking queue, private code join |
 | `/duel/[code]` | Dynamic (`ƒ`) | `153 kB` | 1v1 real-time battle (`DuelLobby`, `DuelArena` authoritative Motion reveals, `DuelResults`) over `/ws/duel` |
-| `/tools` | Static (`○`) | `120 kB` | Searchable directory of **32** client-side utilities (`TOOLS`), favorites & recents in `localStorage` |
-| `/tools/[slug]` | SSG (`●` × 32) | `123 kB` | Per-tool code-split dynamic runners (`ToolRunner.tsx` + `ToolChunkErrorBoundary` retry + `registry.ts`; `ImageConverterTool` runs via `processingEngine` + `workload-coordinator`) |
-| `/admin/login` & `/admin` | Static (`○`) | `139 / 145 kB` | `sessionStorage` bearer token login, drop moderation, abuse queue, IP-hash blocklist, telemetry, audit logs |
+| `/tools` | Static (`○`) | `124 kB` | Searchable directory of **32** client-side utilities (`TOOLS`), unified `useActivityPreferences()` favorites & recents |
+| `/tools/[slug]` | SSG (`●` × 32) | `136 kB` | Per-tool code-split dynamic runners (`ToolRunner.tsx` + `ToolChunkErrorBoundary` retry + `registry.ts`; `ImageConverterTool` runs via `processingEngine` + `workload-coordinator`) |
+| `/admin/login` & `/admin` | Static (`○`) | `140 / 146 kB` | `sessionStorage` bearer token login, drop moderation, abuse queue, IP-hash blocklist, telemetry, audit logs |
 | `/design-system`, `/help`, `/privacy`, `/terms` | Static (`○`) | `136–165 kB` | Interactive design-system & spatial quality gallery (`/design-system` `165 kB`), docs/FAQ, privacy, terms (`136 kB`) |
 | `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml` | Static (`○`) | `103 kB` | PWA & crawler metadata (excludes ephemeral `/d/*`, `/board/*`, `/duel/*`, `/admin/*`) |
 
@@ -102,7 +104,8 @@ Note: Documentation previously claimed `31` tools (including a stale `"31 Client
 
 - **Adaptive Application Shell & Responsive Layer (`apps/web/src/components/shell/`, `SiteShell.tsx`, `Navbar.tsx`):** Context-aware 6-mode `ShellProvider` (`portal`, `workspace`, `tool-workspace`, `board-fullscreen`, `duel-focused`, `admin`), collapsible `AppSidebar` (`n1-sidebar-collapsed` persistence + compact `1024px` laptop rail), safe-area-aware `MobileBottomNav` (keyboard/landscape auto-hide), `WorkspaceContainer`/`AdaptiveSplitPane`/`CollapsiblePanel` primitives, bidirectional `PortalQuickStudioDock`, Tools Grid/List persistence, and semantic Light/Dark `/admin` parity (`APP_SHELL.md`, `RESPONSIVE_ARCHITECTURE.md`).
 - **Spatial, Graphics Quality & Motion Layer (`apps/web/src/components/{spatial,motion}/`, `apps/web/src/lib/graphics/`):** 5-tier adaptive controller (`GraphicsProvider`, `useGraphicsQuality`, `useRenderActivity`) with hysteresis & Worker yielding (`workload-coordinator.ts` wired to `ImageConverterTool`), lazy-loaded `N1SpatialCore` / `SpatialCoreCanvas` with `SceneErrorBoundary`, `webglcontextlost` recovery & `SceneResourceRegistry` disposal, `ThemeAwareLighting`, portable GLSL shader ring (`shaders.ts`), `MotionProvider` (`LazyMotion` async `domAnimation` + `MotionConfig reducedMotion="user"`), `PageTransition`, and `GraphicsSettingsControl`.
-- **Shared Processing & Worker Orchestration (`apps/web/src/lib/processing/`, `apps/web/src/lib/tools/registry.ts`, `ProcessingDiagnosticsPanel.tsx`):** Centralized `N1ProcessingEngine`, `ProcessingJobStore` (`attemptId` guards), `AdaptiveJobScheduler` (Low-Memory Mode `concurrency = 1`), `SharedWorkerPool`, `SharedAssetStore` (refcounted OPFS + IndexedDB + RAM fallback), `resourceLifecycle`, capability detector, `workload-coordinator`, typed `32`-tool / `34`-operation registry, and `/design-system` Tab 5 diagnostics panel ([PROCESSING_ENGINE.md](./PROCESSING_ENGINE.md), [WORKER_ARCHITECTURE.md](./WORKER_ARCHITECTURE.md)).
+- **Shared Processing & Worker Orchestration (`apps/web/src/lib/processing/`, `apps/web/src/lib/tools/registry.ts`, `ProcessingDiagnosticsPanel.tsx`):** Centralized `N1ProcessingEngine` (with `getOwnerJobState(ownerId)`), `ProcessingJobStore` (`attemptId` guards), `AdaptiveJobScheduler` (Low-Memory Mode `concurrency = 1`), `SharedWorkerPool`, `SharedAssetStore` (refcounted OPFS + IndexedDB + RAM fallback), `resourceLifecycle`, capability detector, `workload-coordinator`, typed `32`-tool / `34`-operation registry, and `/design-system` Tab 5 diagnostics panel ([PROCESSING_ENGINE.md](./PROCESSING_ENGINE.md), [WORKER_ARCHITECTURE.md](./WORKER_ARCHITECTURE.md)).
+- **Command Center, Multi-Tool Workspace & Personal Preferences (`apps/web/src/lib/{commands,workspace,preferences}/`, `apps/web/src/components/{command-center,workspace,dashboard}/`):** Typed `N1CommandRegistry` + lazy `CommandCenterDialog` (`Ctrl+K`/`Cmd+K`, fuzzy/alias scoring, auth checks, inline destructive confirmations), session-scoped `N1WorkspaceStore` (`maxTabs: 12`, `maxHeavyTabs: 3`, `maxWarmLightweightMounts: 6`, `WorkspaceInstanceProvider`, `useWorkspaceScopedState`), and versioned `localStorage` stores (`n1_dashboard_config_v1`, `n1_tool_collections_v1`, unified `useActivityPreferences()`) ([COMMAND_REGISTRY.md](./COMMAND_REGISTRY.md), [WORKSPACE_ARCHITECTURE.md](./WORKSPACE_ARCHITECTURE.md), [DASHBOARD_CUSTOMIZATION.md](./DASHBOARD_CUSTOMIZATION.md)).
 - **Deployment Blueprints:**
   - `vercel.json`: runs `pnpm build:web` -> `apps/web/.next`. Production `main` serves `https://n1-pi-eight.vercel.app`; development branch `n1-v2` builds isolated preview deployments without altering production.
   - `render.yaml`: free-tier Node service running `pnpm install && pnpm build:api` -> `pnpm start:api` (`PORT=10000`, `STORAGE_DRIVER=local`). Note: Render uses ephemeral container disk—restarts wipe `./storage/drops` until `S3StorageService` is implemented.

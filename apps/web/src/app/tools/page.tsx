@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { TOOLS, TOOL_CATEGORIES } from '../../lib/tools-data';
 import { ToolCategory } from '../../types/tool';
@@ -8,6 +9,10 @@ import { ToolCard } from '../../components/tools/ToolCard';
 import { Breadcrumbs } from '../../components/ui/Breadcrumbs';
 import { PillarMotif } from '../../components/brand/Graphics';
 import { WorkspaceContainer } from '../../components/shell/WorkspacePrimitives';
+import {
+  toggleFavoriteTool,
+  useActivityPreferences,
+} from '../../lib/preferences/activity-store';
 
 const VIEW_MODE_STORAGE_KEY = 'n1_tools_view_mode';
 
@@ -40,8 +45,7 @@ function ToolsCatalogContent() {
 
   const [activeCategory, setActiveCategory] = useState<string>(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
-  const [favorites, setFavorites] = useState<string[]>([]);
-  const [recentlyUsed, setRecentlyUsed] = useState<string[]>([]);
+  const { favorites, recentTools: recentlyUsed } = useActivityPreferences();
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -73,43 +77,17 @@ function ToolsCatalogContent() {
     }
   }, [searchParams]);
 
-  // Load favorites & recents from localStorage
-  useEffect(() => {
-    try {
-      // Primary key: n1_client_tools_favs_v1 (fallback to legacy n1_favorite_tools)
-      const storedFavs =
-        localStorage.getItem('n1_client_tools_favs_v1') ||
-        localStorage.getItem('n1_favorite_tools');
-      if (storedFavs) {
-        setFavorites(JSON.parse(storedFavs));
-      }
-
-      const storedRecents = localStorage.getItem('n1_client_tools_recent_v1');
-      if (storedRecents) {
-        setRecentlyUsed(JSON.parse(storedRecents));
-      }
-    } catch {
-      // LocalStorage access may fail in private mode
-    }
-  }, []);
-
   const toggleFavorite = (slug: string) => {
-    setFavorites(prev => {
-      const next = prev.includes(slug) ? prev.filter(s => s !== slug) : [...prev, slug];
-      try {
-        localStorage.setItem('n1_client_tools_favs_v1', JSON.stringify(next));
-        localStorage.setItem('n1_favorite_tools', JSON.stringify(next));
-      } catch {
-        // LocalStorage access may fail in private mode
-      }
-      return next;
-    });
+    toggleFavoriteTool(slug);
   };
 
-  // Keyboard shortcut for search
+  // Focus local filter via '/'; leave Ctrl+K / Cmd+K cleanly for the Global Command Center
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.key === '/' || (e.ctrlKey && e.key === 'k')) && document.activeElement !== searchInputRef.current) {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+      if (e.key === '/' && !isTyping && document.activeElement !== searchInputRef.current) {
         e.preventDefault();
         searchInputRef.current?.focus();
       }
@@ -179,6 +157,19 @@ function ToolsCatalogContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            href="/workspace"
+            className="min-h-[38px] px-3 rounded-xl border border-n1-border bg-n1-surface-raised hover:border-n1-accent-border text-xs font-semibold text-n1-text-primary inline-flex items-center focus-ring"
+          >
+            Multi-Tool Workspace
+          </Link>
+          <Link
+            href="/dashboard"
+            className="min-h-[38px] px-3 rounded-xl border border-n1-border bg-n1-surface-raised hover:border-n1-accent-border text-xs font-semibold text-n1-text-primary inline-flex items-center focus-ring"
+          >
+            Dashboard
+          </Link>
+
           <span
             data-testid="tools-result-count"
             className="text-xs font-mono px-3 py-2 rounded-xl bg-n1-surface-recessed border border-n1-border-subtle text-n1-text-secondary"

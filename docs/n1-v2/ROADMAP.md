@@ -1,6 +1,6 @@
 # N1 2.0 Master Roadmap — 20 Development Phases & 22 Selected Features
 
-> **Status Discipline:** **Phase 00**, **Phase 01**, **Phase 02**, **Phase 03**, **Phase 04**, and **Phase 05** are complete on branch `n1-v2`. Phases **06–19** and unbuilt feature scopes below remain *planned architecture specifications*—none are advertised as shipped in production (`main`).
+> **Status Discipline:** **Phases 00–06** (`Repository Audit`, `Remediation`, `Design System`, `Adaptive 3D`, `Portal & Shell`, `Processing Engine`, `Command Center, Multi-Tool Workspace & Dashboard`) are complete on branch `n1-v2`. Phases **07–19** and unbuilt feature scopes below remain *planned architecture specifications*—none are advertised as shipped in production (`main`).
 >
 > **Authoritative Reconciled Schedule:** Updated in Phase 05 to match the finalized 20-phase / 22-feature plan while preserving every legacy security, backend, storage, Board, Duel, and Admin improvement item explicitly inside its matching phase (excluding paid S3/R2 storage infrastructure unless explicitly requested by the maintainer).
 
@@ -45,7 +45,7 @@
 | **Phase 03** | Adaptive 3D, motion and graphics engine | Lazy Three.js + R3F `N1SpatialCore`, `motion` `LazyMotion`, 5-tier quality controller with hysteresis, Worker coordination, SVG fallback | **COMPLETE** |
 | **Phase 04** | Premium Portal and responsive application shell | 6-mode `ShellProvider`, collapsible desktop `AppSidebar`, keyboard/landscape-aware `MobileBottomNav`, Portal bidirectional sync, Tools Grid/List, Light/Dark `/admin` | **COMPLETE** |
 | **Phase 05** | Performance, memory and shared processing infrastructure | Per-tool `ToolRunner` code splitting (`123 kB` `/tools/[slug]` First Load JS), typed tool/operation registry, shared processing engine/scheduler/worker-pool, resource budgets, local asset store, Image Converter migration, thumbnail/BeforeAfter/ZIP optimization, diagnostics UI & benchmarks (`PHASE_05_REPORT.md`); **also audited:** backend WS cleanup (`SEC-08`/`09`/`10` hardening tracked cleanly to Phase 19/16) | **COMPLETE** |
-| **Phase 06** | Multi-tool workspace, customizable dashboard and global command palette | Multi-tool workspace tabs, customizable Portal/Tools Quick Workspace layout, expanded Command Palette wired directly to Phase 05 Tool Registry | Planned |
+| **Phase 06** | Multi-tool workspace, customizable dashboard and global command palette | Typed extensible `CommandRegistry` + lazy `CommandCenterDialog` (`Ctrl+K`/`Cmd+K`, fuzzy/alias search, workspace targets), `/workspace` multi-tab & desktop split-screen container (`N1WorkspaceStore`, `useWorkspaceScopedState`, `isNarrowPane`, active-job close guard), `/dashboard` customizable workspace + `Collections` + unified Favorites/Recents (`PHASE_06_REPORT.md`) | **COMPLETE** |
 | **Phase 07** | Universal File Inspector, Smart Clipboard and Background Task Manager | Shared inspection surface, Smart Clipboard detector, global live Background Task Manager subscribed to Phase 05 `JobStore` | Planned |
 | **Phase 08** | Image Studio | Full browser-local Image Studio built atop Phase 05 `ProcessingEngine`, `SharedAssetStore`, and `ResourceBudget` | Planned |
 | **Phase 09** | PDF Studio | Isolated lazy-loaded PDF merge, split, reorder, compress, and visual preview studio | Planned |

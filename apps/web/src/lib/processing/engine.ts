@@ -255,6 +255,34 @@ export class N1ProcessingEngine {
     this.scheduler.resumeOwner(ownerId);
   }
 
+  getOwnerJobState(ownerId: string): {
+    activeCount: number;
+    queuedCount: number;
+    progressPct: number | null;
+    stageLabel: string | null;
+  } {
+    const jobs = this.jobStore.getAllJobs().filter(j => j.ownerId === ownerId);
+    let activeCount = 0;
+    let queuedCount = 0;
+    let progressSum = 0;
+    let stageLabel: string | null = null;
+    for (const j of jobs) {
+      if (j.state === 'running' || j.state === 'preparing' || j.state === 'cancelling') {
+        activeCount += 1;
+        progressSum += j.progress;
+        if (!stageLabel && j.stageLabel) stageLabel = j.stageLabel;
+      } else if (j.state === 'queued' || j.state === 'paused') {
+        queuedCount += 1;
+      }
+    }
+    return {
+      activeCount,
+      queuedCount,
+      progressPct: activeCount > 0 ? Math.round(progressSum / activeCount) : null,
+      stageLabel,
+    };
+  }
+
   async clearInactiveTemporaryAssets(): Promise<number> {
     const count = await sharedAssetStore.clearInactiveTemporaryAssets();
     this.emitDiagnostics();

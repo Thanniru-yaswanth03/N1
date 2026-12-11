@@ -7,6 +7,8 @@ import { BrandLogo, BrandMark, type BrandPillar } from '../brand/BrandLogo';
 import { TOOLS } from '../../lib/tools-data';
 import { useTheme } from '../theme-provider';
 import { useGraphicsQuality } from '../../hooks/useGraphicsQuality';
+import { useActivityPreferences } from '../../lib/preferences/activity-store';
+import { useWorkspaceState } from '../../lib/workspace/workspace-store';
 import { cn } from '../../lib/utils';
 
 interface SidebarQuickTool {
@@ -65,6 +67,20 @@ const PRIMARY_ITEMS: Array<{
     badge: String(TOOLS.length),
     iconPath: 'M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z',
   },
+  {
+    href: '/workspace',
+    label: 'Workspace',
+    pillar: 'core',
+    match: p => p.startsWith('/workspace'),
+    iconPath: 'M4 5a1 1 0 011-1h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm8 0v15',
+  },
+  {
+    href: '/dashboard',
+    label: 'Dashboard',
+    pillar: 'core',
+    match: p => p.startsWith('/dashboard'),
+    iconPath: 'M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10-3a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z',
+  },
 ];
 
 /**
@@ -79,46 +95,31 @@ export function AppSidebar({
   const pathname = usePathname() || '/';
   const { resolvedTheme, toggleTheme } = useTheme();
   const { presetSpec } = useGraphicsQuality();
+  const activity = useActivityPreferences();
+  const ws = useWorkspaceState();
   const [quickTools, setQuickTools] = useState<SidebarQuickTool[]>([]);
 
   useEffect(() => {
-    const syncTools = () => {
-      try {
-        const favRaw =
-          localStorage.getItem('n1_client_tools_favs_v1') ||
-          localStorage.getItem('n1_favorite_tools');
-        const recRaw = localStorage.getItem('n1_client_tools_recent_v1');
-        const favs: string[] = favRaw ? JSON.parse(favRaw) : [];
-        const recs: string[] = recRaw ? JSON.parse(recRaw) : [];
-        const picked: SidebarQuickTool[] = [];
-        const seen = new Set<string>();
-
-        for (const slug of favs) {
-          const found = TOOLS.find(t => t.slug === slug);
-          if (found && !seen.has(slug)) {
-            seen.add(slug);
-            picked.push({ slug, title: found.title, kind: 'fav' });
-          }
-          if (picked.length >= 3) break;
-        }
-        for (const slug of recs) {
-          if (picked.length >= 4) break;
-          const found = TOOLS.find(t => t.slug === slug);
-          if (found && !seen.has(slug)) {
-            seen.add(slug);
-            picked.push({ slug, title: found.title, kind: 'recent' });
-          }
-        }
-        setQuickTools(picked);
-      } catch {
-        setQuickTools([]);
+    const picked: SidebarQuickTool[] = [];
+    const seen = new Set<string>();
+    for (const slug of activity.favorites) {
+      const found = TOOLS.find(t => t.slug === slug);
+      if (found && !seen.has(slug)) {
+        seen.add(slug);
+        picked.push({ slug, title: found.title, kind: 'fav' });
       }
-    };
-
-    syncTools();
-    window.addEventListener('storage', syncTools);
-    return () => window.removeEventListener('storage', syncTools);
-  }, [pathname]);
+      if (picked.length >= 3) break;
+    }
+    for (const slug of activity.recentTools) {
+      if (picked.length >= 4) break;
+      const found = TOOLS.find(t => t.slug === slug);
+      if (found && !seen.has(slug)) {
+        seen.add(slug);
+        picked.push({ slug, title: found.title, kind: 'recent' });
+      }
+    }
+    setQuickTools(picked);
+  }, [activity.favorites, activity.recentTools]);
 
   return (
     <aside
@@ -194,6 +195,10 @@ export function AppSidebar({
           )}
           {PRIMARY_ITEMS.map(item => {
             const active = item.match(pathname);
+            const resolvedBadge =
+              item.href === '/workspace' && ws.tabs.length > 0
+                ? String(ws.tabs.length)
+                : item.badge;
             return (
               <Link
                 key={item.href}
@@ -214,9 +219,9 @@ export function AppSidebar({
                   </svg>
                   {!collapsed && <span className="truncate">{item.label}</span>}
                 </span>
-                {!collapsed && item.badge && (
+                {!collapsed && resolvedBadge && (
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-n1-surface-recessed border border-n1-border-subtle text-n1-text-muted">
-                    {item.badge}
+                    {resolvedBadge}
                   </span>
                 )}
               </Link>

@@ -1,0 +1,592 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { getRegisteredTool, resolveToolSlug } from '../tools/registry';
+import { processingEngine } from '../processing/engine';
+import { sharedAssetStore } from '../processing/asset-store';
+import { recordRecentTool } from '../preferences/activity-store';
+import type {
+  CollectionLaunchSummary,
+  ClosedWorkspaceTab,
+  WorkspaceActionResult,
+  WorkspaceLayoutMode,
+  WorkspaceOpenMode,
+  WorkspacePaneSide,
+  WorkspaceState,
+  WorkspaceTab,
+} from './types';
+
+export const DEFAULT_WORKSPACE_PREFERENCES = {
+  maxTabs: 12,
+  maxHeavyTabs: 3,
+  maxWarmLightweightMounts: 6,
+} as const;
+
+const MAX_CLOSED_HISTORY = 10;
+
+function isHeavyResourceClass(
+  resourceClass: WorkspaceTab['resourceClass']
+): boolean {
+  return resourceClass === 'media-intensive' || resourceClass === 'memory-intensive';
+}
+
+function makeIds(): { tabId: string; instanceId: string } {
+  const rand = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  return {
+    tabId: `tab_${rand}`,
+    instanceId: `inst_${rand}`,
+  };
+}
+
+/**
+ * In-memory multi-tool workspace coordinator holding session tabs, split-pane
+ * topology, and per-instance scoped state WITHOUT persisting private user inputs
+ * to localStorage. Full crash recovery belongs to Phase 17.
+ */
+export class N1WorkspaceStore {
+  private state: WorkspaceState = {
+    tabs: [],
+    closedTabs: [],
+    layout: 'single',
+    splitRatio: 0.5,
+    leftTabId: null,
+    rightTabId: null,
+    activePane: 'left',
+    maximizedPane: null,
+    preferences: { ...DEFAULT_WORKSPACE_PREFERENCES },
+  };
+
+  private instanceStates = new Map<string, Record<string, unknown>>();
+  private listeners = new Set<() => void>();
+
+  private notify(): void {
+    for (const listener of this.listeners) {
+      try {
+        listener();
+      } catch {
+        // Isolate listener failures
+      }
+    }
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    listener();
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  getSnapshot(): WorkspaceState {
+    return this.state;
+  }
+
+  getActiveTabId(): string | null {
+    if (this.state.layout !== 'single' && this.state.activePane === 'right' && this.state.rightTabId) {
+      return this.state.rightTabId;
+    }
+    return this.state.leftTabId ?? this.state.tabs[0]?.tabId ?? null;
+  }
+
+  getActiveTab(): WorkspaceTab | null {
+    const activeId = this.getActiveTabId();
+    return this.state.tabs.find(t => t.tabId === activeId) ?? null;
+  }
+
+  hasActiveJobs(instanceId: string): boolean {
+    const status = processingEngine.getOwnerJobState(instanceId);
+    return status.activeCount > 0 || status.queuedCount > 0;
+  }
+
+  getHeavyTabCount(): number {
+    return this.state.tabs.filter(t => isHeavyResourceClass(t.resourceClass)).length;
+  }
+
+  openTool(slugInput: string, mode: WorkspaceOpenMode = 'new-tab'): WorkspaceActionResult {
+    const canonical = resolveToolSlug(slugInput);
+    const entry = getRegisteredTool(canonical);
+    if (!entry) {
+      return {
+        ok: false,
+        errorCode: 'UNKNOWN_TOOL',
+        message: `Tool "${slugInput}" is not registered.`,
+      };
+    }
+
+    const heavyIncoming = isHeavyResourceClass(entry.processing.resource.resourceClass);
+    const targetPane: WorkspacePaneSide =
+      mode === 'split-pane'
+        ? this.state.activePane === 'left'
+          ? 'right'
+          : 'left'
+        : this.state.layout !== 'single' && this.state.activePane === 'right'
+          ? 'right'
+          : 'left';
+
+    // Replace active tab in current pane when explicitly requested & safe
+    if (mode === 'current-tab') {
+      const targetTabId =
+        targetPane === 'right' ? this.state.rightTabId : this.state.leftTabId;
+      const existing = this.state.tabs.find(t => t.tabId === targetTabId);
+      if (existing) {
+        if (this.hasActiveJobs(existing.instanceId)) {
+          return {
+            ok: false,
+            errorCode: 'ACTIVE_JOB_RUNNING',
+            message: `${existing.title} still has active processing jobs. Open in a new tab or cancel the active job first.`,
+          };
+        }
+        const replacingHeavy = isHeavyResourceClass(existing.resourceClass);
+        const projectedHeavy = this.getHeavyTabCount() - (replacingHeavy ? 1 : 0) + (heavyIncoming ? 1 : 0);
+        if (heavyIncoming && projectedHeavy > this.state.preferences.maxHeavyTabs) {
+          return {
+            ok: false,
+            errorCode: 'HEAVY_BUDGET_REACHED',
+            message: `Safe memory limit reached (${this.state.preferences.maxHeavyTabs} heavy media tabs open). Close an idle media tab first.`,
+          };
+        }
+
+        const { tabId, instanceId } = makeIds();
+        const now = Date.now();
+        const nextTab: WorkspaceTab = {
+          tabId,
+          instanceId,
+          slug: entry.slug,
+          title: entry.title,
+          icon: entry.icon,
+          resourceClass: entry.processing.resource.resourceClass,
+          pinned: existing.pinned,
+          dirty: false,
+          pane: existing.pane,
+          createdAt: now,
+          lastActivatedAt: now,
+        };
+
+        this.cleanupInstanceResources(existing.instanceId);
+        this.instanceStates.set(instanceId, {});
+        const nextTabs = this.state.tabs.map(t => (t.tabId === existing.tabId ? nextTab : t));
+        this.state = {
+          ...this.state,
+          tabs: nextTabs,
+          leftTabId: existing.tabId === this.state.leftTabId ? nextTab.tabId : this.state.leftTabId,
+          rightTabId: existing.tabId === this.state.rightTabId ? nextTab.tabId : this.state.rightTabId,
+        };
+        recordRecentTool(entry.slug);
+        this.notify();
+        return { ok: true, tab: nextTab };
+      }
+    }
+
+    if (this.state.tabs.length >= this.state.preferences.maxTabs) {
+      return {
+        ok: false,
+        errorCode: 'TAB_LIMIT_REACHED',
+        message: `Workspace tab cap reached (${this.state.preferences.maxTabs} open tabs). Close an unused tab first.`,
+      };
+    }
+
+    if (heavyIncoming && this.getHeavyTabCount() >= this.state.preferences.maxHeavyTabs) {
+      return {
+        ok: false,
+        errorCode: 'HEAVY_BUDGET_REACHED',
+        message: `Safe memory limit reached (${this.state.preferences.maxHeavyTabs} heavy media tabs). Close an existing heavy tab before opening another.`,
+      };
+    }
+
+    const { tabId, instanceId } = makeIds();
+    const now = Date.now();
+    const newTab: WorkspaceTab = {
+      tabId,
+      instanceId,
+      slug: entry.slug,
+      title: entry.title,
+      icon: entry.icon,
+      resourceClass: entry.processing.resource.resourceClass,
+      pinned: false,
+      dirty: false,
+      pane: targetPane,
+      createdAt: now,
+      lastActivatedAt: now,
+    };
+
+    this.instanceStates.set(instanceId, {});
+    const nextTabs = [...this.state.tabs, newTab];
+
+    let nextLayout = this.state.layout;
+    let nextLeft = this.state.leftTabId;
+    let nextRight = this.state.rightTabId;
+    let nextActivePane = this.state.activePane;
+
+    if (mode === 'split-pane') {
+      if (nextLayout === 'single') {
+        nextLayout = 'split-horizontal';
+      }
+      if (!nextLeft && targetPane === 'right') {
+        nextLeft = this.state.tabs[0]?.tabId ?? null;
+      }
+      if (targetPane === 'right') {
+        nextRight = newTab.tabId;
+      } else {
+        nextLeft = newTab.tabId;
+      }
+      nextActivePane = targetPane;
+    } else if (nextLayout !== 'single' && targetPane === 'right') {
+      nextRight = newTab.tabId;
+      nextActivePane = 'right';
+    } else {
+      nextLeft = newTab.tabId;
+      nextActivePane = 'left';
+    }
+
+    this.state = {
+      ...this.state,
+      tabs: nextTabs,
+      layout: nextLayout,
+      leftTabId: nextLeft,
+      rightTabId: nextRight,
+      activePane: nextActivePane,
+      maximizedPane: null,
+    };
+    recordRecentTool(entry.slug);
+    this.notify();
+    return { ok: true, tab: newTab };
+  }
+
+  openCollection(slugs: string[]): CollectionLaunchSummary {
+    let opened = 0;
+    let skippedLimit = 0;
+    let skippedHeavy = 0;
+    for (const slug of slugs) {
+      const res = this.openTool(slug, 'new-tab');
+      if (res.ok) {
+        opened += 1;
+      } else if (res.errorCode === 'HEAVY_BUDGET_REACHED') {
+        skippedHeavy += 1;
+      } else if (res.errorCode === 'TAB_LIMIT_REACHED') {
+        skippedLimit += 1;
+      }
+    }
+    return { opened, skippedLimit, skippedHeavy };
+  }
+
+  duplicateTab(tabId: string): WorkspaceActionResult {
+    const source = this.state.tabs.find(t => t.tabId === tabId);
+    if (!source) {
+      return { ok: false, errorCode: 'UNKNOWN_TOOL', message: 'Tab not found.' };
+    }
+    return this.openTool(source.slug, 'new-tab');
+  }
+
+  activateTab(tabId: string, preferredPane?: WorkspacePaneSide): void {
+    const tab = this.state.tabs.find(t => t.tabId === tabId);
+    if (!tab) return;
+    const now = Date.now();
+    const targetPane: WorkspacePaneSide =
+      preferredPane ??
+      (this.state.layout === 'single'
+        ? 'left'
+        : this.state.rightTabId === tabId
+          ? 'right'
+          : this.state.leftTabId === tabId
+            ? 'left'
+            : this.state.activePane);
+
+    this.state = {
+      ...this.state,
+      tabs: this.state.tabs.map(t =>
+        t.tabId === tabId ? { ...t, pane: targetPane, lastActivatedAt: now } : t
+      ),
+      leftTabId: targetPane === 'left' ? tabId : this.state.leftTabId,
+      rightTabId: targetPane === 'right' ? tabId : this.state.rightTabId,
+      activePane: targetPane,
+    };
+    recordRecentTool(tab.slug);
+    this.notify();
+  }
+
+  setActivePane(pane: WorkspacePaneSide): void {
+    if (this.state.activePane === pane) return;
+    this.state = { ...this.state, activePane: pane };
+    this.notify();
+  }
+
+  closeTab(tabId: string, options?: { forceCancelActiveJobs?: boolean }): WorkspaceActionResult {
+    const target = this.state.tabs.find(t => t.tabId === tabId);
+    if (!target) return { ok: true };
+
+    if (!options?.forceCancelActiveJobs && this.hasActiveJobs(target.instanceId)) {
+      return {
+        ok: false,
+        errorCode: 'ACTIVE_JOB_RUNNING',
+        message: `${target.title} has running or queued processing jobs.`,
+      };
+    }
+
+    this.cleanupInstanceResources(target.instanceId);
+
+    const remaining = this.state.tabs.filter(t => t.tabId !== tabId);
+    const closedEntry: ClosedWorkspaceTab = {
+      slug: target.slug,
+      title: target.title,
+      icon: target.icon,
+      pinned: target.pinned,
+      closedAt: Date.now(),
+    };
+
+    let nextLeft = this.state.leftTabId === tabId ? remaining[0]?.tabId ?? null : this.state.leftTabId;
+    let nextRight =
+      this.state.rightTabId === tabId
+        ? remaining.find(t => t.tabId !== nextLeft)?.tabId ?? null
+        : this.state.rightTabId;
+    let nextLayout = this.state.layout;
+    let nextActivePane = this.state.activePane;
+
+    if (nextLayout !== 'single' && !nextRight && remaining.length < 2) {
+      nextLayout = 'single';
+      nextActivePane = 'left';
+    }
+    if (!nextLeft && nextRight) {
+      nextLeft = nextRight;
+      nextRight = null;
+      nextLayout = 'single';
+      nextActivePane = 'left';
+    }
+
+    this.state = {
+      ...this.state,
+      tabs: remaining,
+      closedTabs: [closedEntry, ...this.state.closedTabs].slice(0, MAX_CLOSED_HISTORY),
+      layout: nextLayout,
+      leftTabId: nextLeft,
+      rightTabId: nextRight,
+      activePane: nextActivePane,
+      maximizedPane:
+        this.state.maximizedPane === 'right' && nextLayout === 'single'
+          ? null
+          : this.state.maximizedPane,
+    };
+    this.notify();
+    return { ok: true };
+  }
+
+  closeOtherTabs(keepTabId: string, forceCancel = false): void {
+    const toClose = this.state.tabs.filter(t => t.tabId !== keepTabId && !t.pinned);
+    for (const tab of toClose) {
+      if (forceCancel || !this.hasActiveJobs(tab.instanceId)) {
+        this.closeTab(tab.tabId, { forceCancelActiveJobs: forceCancel });
+      }
+    }
+  }
+
+  reopenLastClosedTab(): WorkspaceActionResult {
+    const [latest, ...rest] = this.state.closedTabs;
+    if (!latest) {
+      return { ok: false, errorCode: 'UNKNOWN_TOOL', message: 'No recently closed tab to restore.' };
+    }
+    const res = this.openTool(latest.slug, 'new-tab');
+    if (res.ok) {
+      this.state = { ...this.state, closedTabs: rest };
+      this.notify();
+    }
+    return res;
+  }
+
+  togglePinTab(tabId: string): void {
+    const nextTabs = this.state.tabs.map(t =>
+      t.tabId === tabId ? { ...t, pinned: !t.pinned } : t
+    );
+    // Keep pinned tabs grouped cleanly at the start of the tab strip while preserving relative order
+    const pinned = nextTabs.filter(t => t.pinned);
+    const unpinned = nextTabs.filter(t => !t.pinned);
+    this.state = {
+      ...this.state,
+      tabs: [...pinned, ...unpinned],
+    };
+    this.notify();
+  }
+
+  reorderTab(tabId: string, direction: 'left' | 'right'): void {
+    const list = [...this.state.tabs];
+    const idx = list.findIndex(t => t.tabId === tabId);
+    if (idx === -1) return;
+    const targetIdx = direction === 'left' ? idx - 1 : idx + 1;
+    if (targetIdx < 0 || targetIdx >= list.length) return;
+    const [moved] = list.splice(idx, 1);
+    if (!moved) return;
+    list.splice(targetIdx, 0, moved);
+    this.state = { ...this.state, tabs: list };
+    this.notify();
+  }
+
+  setLayout(layout: WorkspaceLayoutMode): void {
+    let nextRight = this.state.rightTabId;
+    const nextLeft = this.state.leftTabId ?? this.state.tabs[0]?.tabId ?? null;
+    if (layout !== 'single' && !nextRight) {
+      nextRight = this.state.tabs.find(t => t.tabId !== nextLeft)?.tabId ?? null;
+    }
+    this.state = {
+      ...this.state,
+      layout,
+      leftTabId: nextLeft,
+      rightTabId: layout === 'single' ? null : nextRight,
+      activePane: layout === 'single' ? 'left' : this.state.activePane,
+      maximizedPane: null,
+    };
+    this.notify();
+  }
+
+  setSplitRatio(ratio: number): void {
+    const clamped = Math.max(0.28, Math.min(0.72, Number(ratio.toFixed(3))));
+    if (clamped === this.state.splitRatio) return;
+    this.state = { ...this.state, splitRatio: clamped };
+    this.notify();
+  }
+
+  swapPanes(): void {
+    if (this.state.layout === 'single') return;
+    const nextLeft = this.state.rightTabId;
+    const nextRight = this.state.leftTabId;
+    this.state = {
+      ...this.state,
+      leftTabId: nextLeft,
+      rightTabId: nextRight,
+      tabs: this.state.tabs.map(t => {
+        if (t.tabId === nextLeft) return { ...t, pane: 'left' };
+        if (t.tabId === nextRight) return { ...t, pane: 'right' };
+        return t;
+      }),
+    };
+    this.notify();
+  }
+
+  moveTabToPane(tabId: string, pane: WorkspacePaneSide): void {
+    const tab = this.state.tabs.find(t => t.tabId === tabId);
+    if (!tab) return;
+    const nextLayout = this.state.layout === 'single' ? 'split-horizontal' : this.state.layout;
+    let nextLeft = this.state.leftTabId;
+    let nextRight = this.state.rightTabId;
+    if (pane === 'right') {
+      if (nextLeft === tabId) {
+        nextLeft = this.state.tabs.find(t => t.tabId !== tabId)?.tabId ?? null;
+      }
+      nextRight = tabId;
+    } else {
+      if (nextRight === tabId) {
+        nextRight = this.state.tabs.find(t => t.tabId !== tabId)?.tabId ?? null;
+      }
+      nextLeft = tabId;
+    }
+    this.state = {
+      ...this.state,
+      layout: nextLayout,
+      leftTabId: nextLeft,
+      rightTabId: nextRight,
+      activePane: pane,
+      maximizedPane: null,
+      tabs: this.state.tabs.map(t => (t.tabId === tabId ? { ...t, pane } : t)),
+    };
+    this.notify();
+  }
+
+  toggleMaximizePane(pane: WorkspacePaneSide): void {
+    this.state = {
+      ...this.state,
+      maximizedPane: this.state.maximizedPane === pane ? null : pane,
+    };
+    this.notify();
+  }
+
+  closePane(pane: WorkspacePaneSide): void {
+    if (this.state.layout === 'single') return;
+    const keepId = pane === 'left' ? this.state.rightTabId : this.state.leftTabId;
+    this.state = {
+      ...this.state,
+      layout: 'single',
+      leftTabId: keepId ?? this.state.tabs[0]?.tabId ?? null,
+      rightTabId: null,
+      activePane: 'left',
+      maximizedPane: null,
+    };
+    this.notify();
+  }
+
+  clearWorkspace(forceCancelActiveJobs = true): void {
+    for (const tab of this.state.tabs) {
+      if (forceCancelActiveJobs || !this.hasActiveJobs(tab.instanceId)) {
+        this.cleanupInstanceResources(tab.instanceId);
+      }
+    }
+    this.instanceStates.clear();
+    this.state = {
+      ...this.state,
+      tabs: [],
+      layout: 'single',
+      splitRatio: 0.5,
+      leftTabId: null,
+      rightTabId: null,
+      activePane: 'left',
+      maximizedPane: null,
+    };
+    this.notify();
+  }
+
+  getInstanceSlot<T>(instanceId: string, key: string): T | undefined {
+    const map = this.instanceStates.get(instanceId);
+    if (!map || !(key in map)) return undefined;
+    return map[key] as T;
+  }
+
+  setInstanceSlot(instanceId: string, key: string, value: unknown): void {
+    let map = this.instanceStates.get(instanceId);
+    if (!map) {
+      map = {};
+      this.instanceStates.set(instanceId, map);
+    }
+    map[key] = value;
+  }
+
+  markInstanceDirty(instanceId: string, dirty = true): void {
+    const target = this.state.tabs.find(t => t.instanceId === instanceId);
+    if (!target || target.dirty === dirty) return;
+    this.state = {
+      ...this.state,
+      tabs: this.state.tabs.map(t =>
+        t.instanceId === instanceId ? { ...t, dirty } : t
+      ),
+    };
+    this.notify();
+  }
+
+  resetForTest(): void {
+    for (const tab of this.state.tabs) {
+      this.cleanupInstanceResources(tab.instanceId);
+    }
+    this.instanceStates.clear();
+    this.state = {
+      tabs: [],
+      closedTabs: [],
+      layout: 'single',
+      splitRatio: 0.5,
+      leftTabId: null,
+      rightTabId: null,
+      activePane: 'left',
+      maximizedPane: null,
+      preferences: { ...DEFAULT_WORKSPACE_PREFERENCES },
+    };
+    this.notify();
+  }
+
+  private cleanupInstanceResources(instanceId: string): void {
+    processingEngine.cancelOwnerJobs(instanceId, 'Workspace instance closed');
+    void sharedAssetStore.clearSession(instanceId);
+    this.instanceStates.delete(instanceId);
+  }
+}
+
+export const workspaceStore = new N1WorkspaceStore();
+
+export function useWorkspaceState(): WorkspaceState {
+  const [snap, setSnap] = useState<WorkspaceState>(() => workspaceStore.getSnapshot());
+  useEffect(() => workspaceStore.subscribe(() => setSnap(workspaceStore.getSnapshot())), []);
+  return snap;
+}

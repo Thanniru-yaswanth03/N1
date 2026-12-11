@@ -7,11 +7,13 @@ import {
   RegexMatchItem,
   runRegexWithWorker,
 } from '../../../lib/regex-runner';
+import { useWorkspaceScopedState } from '../../../lib/workspace/instance-state';
 
 export function RegexTesterTool() {
-  const [pattern, setPattern] = useState('[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+');
-  const [flags, setFlags] = useState({ g: true, i: true, m: false, s: false, u: false, y: false });
-  const [testString, setTestString] = useState(
+  const [pattern, setPattern] = useWorkspaceScopedState('regex_pattern', '[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+');
+  const [flags, setFlags] = useWorkspaceScopedState('regex_flags', { g: true, i: true, m: false, s: false, u: false, y: false });
+  const [testString, setTestString] = useWorkspaceScopedState(
+    'regex_sample',
     'Contact support at support@n1.io or security@company.org. You can also reach hello@example.com for inquiries.'
   );
   const [matches, setMatches] = useState<RegexMatchItem[]>([]);

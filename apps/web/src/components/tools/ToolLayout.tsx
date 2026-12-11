@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ToolDefinition } from '../../types/tool';
 import { ToolIcon } from './ToolIcons';
 import { ToolCard } from './ToolCard';
@@ -9,6 +10,12 @@ import { Badge } from '../ui/Badge';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { WorkspaceContainer } from '../shell/WorkspacePrimitives';
 import { TOOLS } from '../../lib/tools-data';
+import {
+  recordRecentTool,
+  toggleFavoriteTool,
+  useActivityPreferences,
+} from '../../lib/preferences/activity-store';
+import { workspaceStore } from '../../lib/workspace/workspace-store';
 
 interface ToolLayoutProps {
   tool: ToolDefinition;
@@ -17,42 +24,21 @@ interface ToolLayoutProps {
 }
 
 export function ToolLayout({ tool, actions, children }: ToolLayoutProps) {
-  const [isFavorite, setIsFavorite] = useState(false);
+  const router = useRouter();
+  const activity = useActivityPreferences();
+  const isFavorite = activity.favorites.includes(tool.slug);
 
-  // Track recently used tool & favorite status in localStorage
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('n1_client_tools_recent_v1');
-      const recents: string[] = stored ? JSON.parse(stored) : [];
-      const updated = [tool.slug, ...recents.filter(s => s !== tool.slug)].slice(0, 10);
-      localStorage.setItem('n1_client_tools_recent_v1', JSON.stringify(updated));
-
-      const favRaw =
-        localStorage.getItem('n1_client_tools_favs_v1') ||
-        localStorage.getItem('n1_favorite_tools');
-      const favs: string[] = favRaw ? JSON.parse(favRaw) : [];
-      setIsFavorite(favs.includes(tool.slug));
-    } catch {
-      // LocalStorage access may fail in private mode
-    }
+    recordRecentTool(tool.slug);
   }, [tool.slug]);
 
   const handleToggleFavorite = () => {
-    try {
-      const favRaw =
-        localStorage.getItem('n1_client_tools_favs_v1') ||
-        localStorage.getItem('n1_favorite_tools');
-      const existing: string[] = favRaw ? JSON.parse(favRaw) : [];
-      const next = existing.includes(tool.slug)
-        ? existing.filter(s => s !== tool.slug)
-        : [tool.slug, ...existing];
-      localStorage.setItem('n1_client_tools_favs_v1', JSON.stringify(next));
-      localStorage.setItem('n1_favorite_tools', JSON.stringify(next));
-      setIsFavorite(next.includes(tool.slug));
-      window.dispatchEvent(new Event('storage'));
-    } catch {
-      // Ignore storage access errors
-    }
+    toggleFavoriteTool(tool.slug);
+  };
+
+  const handleOpenInWorkspace = () => {
+    workspaceStore.openTool(tool.slug, 'new-tab');
+    router.push('/workspace');
   };
 
   // Find up to 3 related tools in the same category
@@ -97,7 +83,15 @@ export function ToolLayout({ tool, actions, children }: ToolLayoutProps) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleOpenInWorkspace}
+            className="min-h-[38px] px-2.5 py-1 rounded-lg border border-n1-border bg-n1-surface hover:bg-n1-surface-raised text-xs font-semibold text-n1-text-primary transition-colors cursor-pointer focus-ring"
+          >
+            + Workspace Tab
+          </button>
+
           <button
             type="button"
             onClick={handleToggleFavorite}

@@ -59,6 +59,11 @@ import {
 import { processingEngine } from '../../../lib/processing/engine';
 import { sharedAssetStore } from '../../../lib/processing/asset-store';
 import { setHeavyWorkload } from '../../../lib/graphics/workload-coordinator';
+import {
+  useWorkspaceInstanceMeta,
+  useWorkspaceScopedState,
+} from '../../../lib/workspace/instance-state';
+import { workspaceStore } from '../../../lib/workspace/workspace-store';
 import { SettingsSidebar } from './image-converter/SettingsSidebar';
 import { QueueList, QueueViewMode } from './image-converter/QueueList';
 import {
@@ -83,27 +88,43 @@ type SortField = 'order' | 'name' | 'size' | 'format' | 'status';
 
 export function ImageConverterTool() {
   const { toast } = useToast();
+  const workspaceMeta = useWorkspaceInstanceMeta();
+  const isWorkspaceManaged = Boolean(workspaceMeta?.isWorkspaceManaged);
+  const isCompactLayout = Boolean(workspaceMeta?.isNarrowPane);
 
-  // Stable OPFS temp session ID for this workspace mount
+  // Stable OPFS temp session ID keyed to workspace instance when hosted in /workspace
   const sessionIdRef = useRef<string>(
-    `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+    workspaceMeta?.instanceId ??
+      `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
   );
+  if (workspaceMeta?.instanceId) {
+    sessionIdRef.current = workspaceMeta.instanceId;
+  }
 
   const [capabilities, setCapabilities] = useState<BrowserCapabilities | null>(null);
   const [opfsActive, setOpfsActive] = useState<boolean>(false);
 
-  const [items, setItems] = useState<QueueItem[]>([]);
+  const [items, setItems] = useWorkspaceScopedState<QueueItem[]>('ic_items', []);
   const itemsRef = useRef<QueueItem[]>([]);
   itemsRef.current = items;
 
-  const [manualAaeLinks, setManualAaeLinks] = useState<Record<string, string>>({});
+  const [manualAaeLinks, setManualAaeLinks] = useWorkspaceScopedState<Record<string, string>>(
+    'ic_aae_links',
+    {}
+  );
   const manualAaeLinksRef = useRef<Record<string, string>>({});
   manualAaeLinksRef.current = manualAaeLinks;
 
-  const [settings, setSettings] = useState<ConversionSettings>(DEFAULT_CONVERSION_SETTINGS);
-  const [concurrency, setConcurrency] = useState<number>(2);
-  const [lowMemoryMode, setLowMemoryMode] = useState<boolean>(true);
-  const [preserveFolderStructure, setPreserveFolderStructure] = useState<boolean>(true);
+  const [settings, setSettings] = useWorkspaceScopedState<ConversionSettings>(
+    'ic_settings',
+    DEFAULT_CONVERSION_SETTINGS
+  );
+  const [concurrency, setConcurrency] = useWorkspaceScopedState<number>('ic_concurrency', 2);
+  const [lowMemoryMode, setLowMemoryMode] = useWorkspaceScopedState<boolean>('ic_low_memory', true);
+  const [preserveFolderStructure, setPreserveFolderStructure] = useWorkspaceScopedState<boolean>(
+    'ic_preserve_folders',
+    true
+  );
   const [deduplicateByContent, setDeduplicateByContent] = useState<boolean>(true);
   const [zipSplitMb, setZipSplitMb] = useState<number>(350);
 
@@ -154,7 +175,11 @@ export function ImageConverterTool() {
     const sessionId = sessionIdRef.current;
     registerImageConverterAdapters();
     void processingEngine.warmupCapabilities();
-    void sharedAssetStore.sweepOrphanedOpfsSessions(new Set([sessionId]));
+    const activeIds = new Set<string>([
+      sessionId,
+      ...workspaceStore.getSnapshot().tabs.map(t => t.instanceId),
+    ]);
+    void sharedAssetStore.sweepOrphanedOpfsSessions(activeIds);
 
     async function init() {
       const [caps, opfsOk] = await Promise.all([
@@ -164,12 +189,14 @@ export function ImageConverterTool() {
       if (!mounted) return;
       setCapabilities(caps);
       setOpfsActive(opfsOk);
-      setConcurrency(caps.recommendedConcurrency);
-      setLowMemoryMode(caps.recommendedLowMemoryMode);
-      processingEngine.setPreferences({
-        lowMemoryMode: caps.recommendedLowMemoryMode,
-        concurrencyLimit: caps.recommendedConcurrency,
-      });
+      if (!isWorkspaceManaged) {
+        setConcurrency(caps.recommendedConcurrency);
+        setLowMemoryMode(caps.recommendedLowMemoryMode);
+        processingEngine.setPreferences({
+          lowMemoryMode: caps.recommendedLowMemoryMode,
+          concurrencyLimit: caps.recommendedConcurrency,
+        });
+      }
       // Adjust default ZIP chunk split safely on mobile/low-RAM devices
       if (caps.recommendedLowMemoryMode) {
         setZipSplitMb(150);
@@ -184,14 +211,17 @@ export function ImageConverterTool() {
 
     return () => {
       mounted = false;
-      cancelRef.current = true;
-      processingEngine.cancelOwnerJobs(sessionId, 'Image Converter unmounted');
-      disposeSharedImageWorkerPool();
-      revokeAllTrackedObjectUrls();
-      void sharedAssetStore.clearSession(sessionId);
-      void cleanupOpfsSession(sessionId);
+      // Standalone unmount cleans up completely; Workspace tab unmount preserves state & active jobs until tab close
+      if (!isWorkspaceManaged) {
+        cancelRef.current = true;
+        processingEngine.cancelOwnerJobs(sessionId, 'Image Converter unmounted');
+        disposeSharedImageWorkerPool();
+        revokeAllTrackedObjectUrls();
+        void sharedAssetStore.clearSession(sessionId);
+        void cleanupOpfsSession(sessionId);
+      }
     };
-  }, []);
+  }, [isWorkspaceManaged]);
 
   useEffect(() => {
     processingEngine.setPreferences({
@@ -1154,9 +1184,13 @@ export function ImageConverterTool() {
         </div>
       )}
 
-      {/* Mobile View Switcher (Queue vs Settings) */}
+      {/* Mobile / Narrow-Pane View Switcher (Queue vs Settings) */}
       {items.length > 0 && (
-        <div className="lg:hidden grid grid-cols-2 gap-1 p-1 rounded-xl border border-n1-border bg-n1-surface">
+        <div
+          className={`${
+            isCompactLayout ? 'grid' : 'lg:hidden grid'
+          } grid-cols-2 gap-1 p-1 rounded-xl border border-n1-border bg-n1-surface`}
+        >
           <button
             type="button"
             onClick={() => setMobilePanel('queue')}
@@ -1182,14 +1216,22 @@ export function ImageConverterTool() {
         </div>
       )}
 
-      {/* ── Main Two-Column Studio Workbench ── */}
+      {/* ── Main Two-Column Studio Workbench (Stacks cleanly inside narrow split panes) ── */}
       {items.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div
+          className={
+            isCompactLayout
+              ? 'grid grid-cols-1 gap-4 items-start'
+              : 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start'
+          }
+        >
           {/* Left 8 Cols: Queue Filters + Virtualized File List + Progress + Actions */}
           <div
-            className={`lg:col-span-8 space-y-3 min-w-0 ${
-              mobilePanel === 'settings' ? 'hidden lg:block' : 'block'
-            }`}
+            className={
+              isCompactLayout
+                ? `space-y-3 min-w-0 ${mobilePanel === 'settings' ? 'hidden' : 'block'}`
+                : `lg:col-span-8 space-y-3 min-w-0 ${mobilePanel === 'settings' ? 'hidden lg:block' : 'block'}`
+            }
           >
             {/* Queue Controls Bar */}
             <div className="rounded-xl border border-n1-border bg-n1-surface p-3 space-y-2.5">
@@ -1495,9 +1537,11 @@ export function ImageConverterTool() {
 
           {/* Right 4 Cols: Sticky Settings Rail */}
           <div
-            className={`lg:col-span-4 lg:sticky lg:top-24 min-w-0 ${
-              mobilePanel === 'queue' ? 'hidden lg:block' : 'block'
-            }`}
+            className={
+              isCompactLayout
+                ? `min-w-0 ${mobilePanel === 'queue' ? 'hidden' : 'block'}`
+                : `lg:col-span-4 lg:sticky lg:top-24 min-w-0 ${mobilePanel === 'queue' ? 'hidden lg:block' : 'block'}`
+            }
           >
             <SettingsSidebar
               settings={settings}

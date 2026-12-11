@@ -15,9 +15,9 @@
 ![Express](https://img.shields.io/badge/Express-4.22.3-000000?style=flat-square&logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_9.10-47A248?style=flat-square&logo=mongodb&logoColor=white)
 ![WebSockets](https://img.shields.io/badge/WebSockets-ws_8.22-010101?style=flat-square&logo=socketdotio&logoColor=white)
-![Unit_Tests](https://img.shields.io/badge/Unit_&_Integration-422_Passed_(Sequential)-success?style=flat-square)
-![E2E_Tests](https://img.shields.io/badge/Playwright_E2E-89%2F89_Passed-success?style=flat-square)
-![Branch](https://img.shields.io/badge/N1_2.0_Branch-Phase_05_Complete-7C3AED?style=flat-square)
+![Unit_Tests](https://img.shields.io/badge/Unit_&_Integration-425_Passed_(Sequential)-success?style=flat-square)
+![E2E_Tests](https://img.shields.io/badge/Playwright_E2E-93%2F93_Passed-success?style=flat-square)
+![Branch](https://img.shields.io/badge/N1_2.0_Branch-Phase_06_Complete-7C3AED?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blueviolet?style=flat-square)
 
 <br/>
@@ -26,7 +26,7 @@
 
 A privacy-first web ecosystem combining self-destructing file & text drops, real-time collaborative whiteboards, competitive 1v1 technical duels, and **32 client-side developer & media utilities** (including a 100% local HEIC/AAE Universal Batch Image Converter).
 
-> **Development Status:** Production (`main` @ `d559746`) serves N1 v1.1. **N1 2.0** development is active on branch `n1-v2` (**Phase 05 Complete** — per-tool `ToolRunner` code splitting reducing `/tools/[slug]` First Load JS from `401 kB` → `123 kB`, typed `32`-tool / `34`-operation registry, shared browser processing engine & worker pool in `apps/web/src/lib/processing/`, migrated Image Converter pipeline, and `/design-system` diagnostics UI; full verification & benchmark tables live in [docs/n1-v2/PHASE_05_REPORT.md](docs/n1-v2/PHASE_05_REPORT.md); Phases 06–19 remain planned in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
+> **Development Status:** Production (`main` @ `d559746`) serves N1 v1.1. **N1 2.0** development is active on branch `n1-v2` (**Phase 06 Complete** — global lazy-loaded `Ctrl+K`/`Cmd+K` Command Center backed by typed `N1CommandRegistry`, `/workspace` multi-tool tabs & horizontal/vertical split panes with session-scoped instance state, `/dashboard` customizable 7-widget personal workbench & tool collections, and unified activity/favorites sync across all routes; full verification & benchmark tables live in [docs/n1-v2/PHASE_06_REPORT.md](docs/n1-v2/PHASE_06_REPORT.md); Phases 07–19 remain planned in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
 
 [Explore Live Web App](https://n1-pi-eight.vercel.app) • [API Endpoint](https://n1-api.onrender.com/health) • [Deployment Guide](#-zero-cost-production-deployment) • [Documentation](#-documentation-index)
 
@@ -47,16 +47,30 @@ A privacy-first web ecosystem combining self-destructing file & text drops, real
   <table width="100%">
     <tr>
       <td width="42%" align="center">
+        <img src="docs/screenshots/n1-v2-phase06/workspace-split-desktop.png" alt="N1 2.0 Multi-Tool Split Workspace" width="100%" />
+        <br/><strong>Multi-Tool Split Workspace (`/workspace`)</strong>
+      </td>
+      <td width="40%" align="center">
+        <img src="docs/screenshots/n1-v2-phase06/dashboard-dark.png" alt="Customizable Personal Dashboard Dark Theme" width="100%" />
+        <br/><strong>Personal Dashboard & Collections (`/dashboard`)</strong>
+      </td>
+      <td width="18%" align="center">
+        <img src="docs/screenshots/n1-v2-phase06/command-center-mobile.png" alt="Mobile Global Command Center" width="100%" />
+        <br/><strong>Mobile Command Center (`390×844`)</strong>
+      </td>
+    </tr>
+    <tr>
+      <td width="42%" align="center">
+        <img src="docs/screenshots/n1-v2-phase06/command-center-desktop.png" alt="Global Command Center Desktop Palette" width="100%" />
+        <br/><strong>Global Command Center (`Ctrl+K`)</strong>
+      </td>
+      <td width="40%" align="center">
         <img src="docs/screenshots/n1-v2-phase04/tools-desktop-light.png" alt="Tools Studio Sidebar & Mineral Paper Light Theme" width="100%" />
         <br/><strong>Tools Studio + Sidebar (`Light 1440×900`)</strong>
       </td>
-      <td width="40%" align="center">
-        <img src="docs/screenshots/n1-v2-phase04/admin-desktop-light.png" alt="Admin Console Mineral Paper Light Theme" width="100%" />
-        <br/><strong>Admin Moderation Console (`Light`)</strong>
-      </td>
       <td width="18%" align="center">
         <img src="docs/screenshots/n1-v2-phase04/tools-mobile-dark.png" alt="Mobile Bottom Dock & Tools Workbench" width="100%" />
-        <br/><strong>Mobile (`390×844`)</strong>
+        <br/><strong>Mobile Dock (`390×844`)</strong>
       </td>
     </tr>
   </table>
@@ -399,7 +413,7 @@ PROJECT_N1/
 
 ---
 
-## 🧪 Running Automated Tests & Phase 05 Verification Status
+## 🧪 Running Automated Tests & Phase 06 Verification Status
 
 ```bash
 # Run TypeScript compilation checks across all workspace packages (0 errors)
@@ -412,14 +426,14 @@ pnpm --filter @n1/web lint
 # Run unit & integration suites sequentially (root script uses --workspace-concurrency=1)
 pnpm test
 
-# Build production bundles for all packages and Next.js (49 static/dynamic routes)
+# Build production bundles for all packages and Next.js (51 static/dynamic routes)
 pnpm build
 
 # Run full Playwright E2E suite against built local servers
 npx playwright test
 ```
 
-> **Verified Phase 05 Gate (`n1-v2`):** All post-final-edit checks (`pnpm typecheck`, root & `@n1/web` ESLint, **422 / 422** sequential unit/integration tests across 29 files, **49 / 49** built Next.js routes cutting `/tools/[slug]` to `123 kB`, **89 / 89** Chromium Playwright E2E tests, cross-browser smoke checks across Chromium/Firefox/WebKit, Cold/Warm route Web Vitals, and synthetic batch benchmarks) are recorded canonically in **[docs/n1-v2/PHASE_05_REPORT.md](docs/n1-v2/PHASE_05_REPORT.md)** and [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md).
+> **Verified Phase 06 Gate (`n1-v2`):** All post-final-edit checks (`pnpm typecheck`, root & `@n1/web` ESLint, **425 / 425** sequential unit/integration tests across 30 files, **51 / 51** built Next.js routes including `/workspace: 140 kB` and `/dashboard: 141 kB`, **93 / 93** Chromium Playwright E2E tests, **48** viewport/zoom overflow checks across `320px–3840px`, interactive performance timing, and Chromium/Firefox/WebKit smoke checks) are recorded canonically in **[docs/n1-v2/PHASE_06_REPORT.md](docs/n1-v2/PHASE_06_REPORT.md)** and [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md).
 
 ## ⚙️ Environment Variables & Browser Compatibility
 
@@ -465,10 +479,11 @@ Deploy the entire platform with **₹0 / $0 monthly cost** using **Vercel** + **
 - [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md) — 20 development phases (`Phase 00`–`19`) and 22 finalized N1 2.0 features.
 - [docs/n1-v2/ARCHITECTURE.md](docs/n1-v2/ARCHITECTURE.md) — Verified full-stack topology, routes, `32` tools, `27` shared UI primitives, and WebSocket protocols.
 - [docs/n1-v2/DESIGN_SYSTEM.md](docs/n1-v2/DESIGN_SYSTEM.md), [docs/n1-v2/BRAND_ASSETS.md](docs/n1-v2/BRAND_ASSETS.md), [docs/n1-v2/GRAPHICS_ENGINE.md](docs/n1-v2/GRAPHICS_ENGINE.md), [docs/n1-v2/MOTION_SYSTEM.md](docs/n1-v2/MOTION_SYSTEM.md), [docs/n1-v2/APP_SHELL.md](docs/n1-v2/APP_SHELL.md), & [docs/n1-v2/RESPONSIVE_ARCHITECTURE.md](docs/n1-v2/RESPONSIVE_ARCHITECTURE.md) — Calibrated themes, SIL OFL 1.1 typography (`87.9 KB`), Adaptive 3D Spatial Core, 6-Mode Shell, & `320px–3840px` Responsive Architecture.
-- [docs/n1-v2/IMPLEMENTATION_STATUS.md](docs/n1-v2/IMPLEMENTATION_STATUS.md) — Module status census, Phase 01–05 completions, and remaining backlog.
+- [docs/n1-v2/IMPLEMENTATION_STATUS.md](docs/n1-v2/IMPLEMENTATION_STATUS.md) — Module status census, Phase 01–06 completions, and remaining backlog.
 - [docs/n1-v2/PROCESSING_ENGINE.md](docs/n1-v2/PROCESSING_ENGINE.md), [docs/n1-v2/WORKER_ARCHITECTURE.md](docs/n1-v2/WORKER_ARCHITECTURE.md), [docs/n1-v2/TOOL_REGISTRY.md](docs/n1-v2/TOOL_REGISTRY.md), & [docs/n1-v2/PERFORMANCE_BENCHMARKS.md](docs/n1-v2/PERFORMANCE_BENCHMARKS.md) — Shared client processing engine, Web Worker pool lifecycle, `32`-tool / `34`-operation registry, and benchmark methodology.
-- [docs/n1-v2/PHASE_01_REPORT.md](docs/n1-v2/PHASE_01_REPORT.md), [docs/n1-v2/PHASE_02_REPORT.md](docs/n1-v2/PHASE_02_REPORT.md), [docs/n1-v2/PHASE_03_REPORT.md](docs/n1-v2/PHASE_03_REPORT.md), [docs/n1-v2/PHASE_04_REPORT.md](docs/n1-v2/PHASE_04_REPORT.md), & [docs/n1-v2/PHASE_05_REPORT.md](docs/n1-v2/PHASE_05_REPORT.md) — Phase verification and delivery reports.
-- [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md) — Test & verification index pointing to latest Phase 05 results plus historical Phase 01–04 logs.
+- [docs/n1-v2/COMMAND_REGISTRY.md](docs/n1-v2/COMMAND_REGISTRY.md), [docs/n1-v2/WORKSPACE_ARCHITECTURE.md](docs/n1-v2/WORKSPACE_ARCHITECTURE.md), & [docs/n1-v2/DASHBOARD_CUSTOMIZATION.md](docs/n1-v2/DASHBOARD_CUSTOMIZATION.md) — Global Command Center typed registry, Multi-Tool Workspace tab/split architecture, and Customizable Dashboard & Collections persistence.
+- [docs/n1-v2/PHASE_01_REPORT.md](docs/n1-v2/PHASE_01_REPORT.md), [docs/n1-v2/PHASE_02_REPORT.md](docs/n1-v2/PHASE_02_REPORT.md), [docs/n1-v2/PHASE_03_REPORT.md](docs/n1-v2/PHASE_03_REPORT.md), [docs/n1-v2/PHASE_04_REPORT.md](docs/n1-v2/PHASE_04_REPORT.md), [docs/n1-v2/PHASE_05_REPORT.md](docs/n1-v2/PHASE_05_REPORT.md), & [docs/n1-v2/PHASE_06_REPORT.md](docs/n1-v2/PHASE_06_REPORT.md) — Phase verification and delivery reports.
+- [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md) — Test & verification index pointing to latest Phase 06 results plus historical Phase 01–05 logs.
 - [docs/n1-v2/SECURITY.md](docs/n1-v2/SECURITY.md), [docs/n1-v2/KNOWN_LIMITATIONS.md](docs/n1-v2/KNOWN_LIMITATIONS.md), [docs/n1-v2/DECISIONS.md](docs/n1-v2/DECISIONS.md), and [CHANGELOG.md](CHANGELOG.md).
 
 ### Original Specifications

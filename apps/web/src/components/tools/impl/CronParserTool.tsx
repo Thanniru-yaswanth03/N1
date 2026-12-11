@@ -5,11 +5,12 @@ import {
   CRON_TIMEZONE_OPTIONS,
   evaluateCronExpression,
 } from '../../../lib/cron-helper';
+import { useWorkspaceScopedState } from '../../../lib/workspace/instance-state';
 
 export function CronParserTool() {
-  const [cron, setCron] = useState('*/15 9-17 * * 1-5');
-  const [timezone, setTimezone] = useState<string>('UTC');
-  const [runCount, setRunCount] = useState<number>(5);
+  const [cron, setCron] = useWorkspaceScopedState('cron_expr', '*/15 9-17 * * 1-5');
+  const [timezone, setTimezone] = useWorkspaceScopedState<string>('cron_tz', 'UTC');
+  const [runCount, setRunCount] = useWorkspaceScopedState<number>('cron_count', 5);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {

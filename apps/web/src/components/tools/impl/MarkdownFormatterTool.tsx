@@ -1,17 +1,24 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { renderSafeMarkdown } from '../../../lib/markdown-safe';
+import {
+  useWorkspaceInstanceMeta,
+  useWorkspaceScopedState,
+} from '../../../lib/workspace/instance-state';
 
 export function MarkdownFormatterTool() {
-  const [md, setMd] = useState(
+  const workspaceMeta = useWorkspaceInstanceMeta();
+  const isNarrowPane = Boolean(workspaceMeta?.isNarrowPane);
+  const [md, setMd] = useWorkspaceScopedState(
+    'markdown_src',
     '# N1 Privacy Platform\n\n> Zero cost, privacy-first temporary text and file sharing.\n\n## Core Features\n\n- **Client-Side Encryption**\n- *Ephemeral Drops*\n- Reusable ToolCard & ToolLayout components\n\n```json\n{\n  "status": "ready",\n  "tools": 32\n}\n```\n'
   );
 
   const safeHtml = useMemo(() => renderSafeMarkdown(md), [md]);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div className={isNarrowPane ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 lg:grid-cols-2 gap-4'}>
       <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
         <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-[var(--color-text-secondary)]">
           MARKDOWN SOURCE

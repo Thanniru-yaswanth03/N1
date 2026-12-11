@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import type { BrandPillar } from '../brand/BrandLogo';
 import { TOOLS } from '../../lib/tools-data';
+import { useActivityPreferences } from '../../lib/preferences/activity-store';
 import { cn } from '../../lib/utils';
 
 const FEATURED_SLUGS = ['image-converter', 'json-formatter', 'jpg-to-pdf', 'qr-code-generator'];
@@ -77,21 +78,7 @@ export function PortalQuickStudioDock({
   activePillar: BrandPillar;
   onSelectPillar: (pillar: BrandPillar) => void;
 }) {
-  const [favSlugs, setFavSlugs] = useState<string[]>([]);
-  const [recentSlugs, setRecentSlugs] = useState<string[]>([]);
-
-  useEffect(() => {
-    try {
-      const fRaw =
-        window.localStorage.getItem('n1_client_tools_favs_v1') ||
-        window.localStorage.getItem('n1_favorite_tools');
-      const rRaw = window.localStorage.getItem('n1_client_tools_recent_v1');
-      if (fRaw) setFavSlugs(JSON.parse(fRaw));
-      if (rRaw) setRecentSlugs(JSON.parse(rRaw));
-    } catch {
-      // Safe fallback to featured list
-    }
-  }, []);
+  const { favorites: favSlugs, recentTools: recentSlugs } = useActivityPreferences();
 
   const quickTools = useMemo(() => {
     const picked: Array<{ slug: string; title: string; tag: string }> = [];
@@ -181,6 +168,18 @@ export function PortalQuickStudioDock({
             className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-n1-accent text-n1-bg text-xs font-bold inline-flex items-center hover:opacity-95 transition-opacity focus-ring"
           >
             {detail.cta}
+          </Link>
+          <Link
+            href="/workspace"
+            className="min-h-[38px] px-3 py-1.5 rounded-lg border border-n1-border bg-n1-surface-raised text-xs font-semibold text-n1-text-primary hover:border-n1-accent-border inline-flex items-center focus-ring"
+          >
+            Workspace
+          </Link>
+          <Link
+            href="/dashboard"
+            className="min-h-[38px] px-3 py-1.5 rounded-lg border border-n1-border bg-n1-surface-raised text-xs font-semibold text-n1-text-primary hover:border-n1-accent-border inline-flex items-center focus-ring"
+          >
+            Dashboard
           </Link>
         </div>
       </div>

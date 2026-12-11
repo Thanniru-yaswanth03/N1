@@ -65,15 +65,19 @@ export function Navbar() {
   }
 
   const pillarTitle =
-    activePillar === 'drop'
-      ? 'Drop Transfer'
-      : activePillar === 'board'
-        ? 'Study Board'
-        : activePillar === 'duel'
-          ? 'Quably Duel'
-          : activePillar === 'tools'
-            ? 'Tools Studio'
-            : 'N1 Workspace';
+    pathname?.startsWith('/workspace')
+      ? 'Multi-Tool Workspace'
+      : pathname?.startsWith('/dashboard')
+        ? 'Personal Dashboard'
+        : activePillar === 'drop'
+          ? 'Drop Transfer'
+          : activePillar === 'board'
+            ? 'Study Board'
+            : activePillar === 'duel'
+              ? 'Quably Duel'
+              : activePillar === 'tools'
+                ? 'Tools Studio'
+                : 'N1 Workspace';
 
   const navLinks: Array<{
     href: string;
@@ -320,6 +324,32 @@ export function Navbar() {
                   {link.label}
                 </Link>
               ))}
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <Link
+                  href="/workspace"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={cn(
+                    'px-3 py-2.5 min-h-[44px] flex items-center justify-center rounded-lg border text-xs font-semibold transition-colors focus-ring',
+                    pathname?.startsWith('/workspace')
+                      ? 'bg-n1-accent-soft text-n1-accent-text border-n1-accent-border'
+                      : 'bg-n1-surface border-n1-border text-n1-text-primary'
+                  )}
+                >
+                  Workspace
+                </Link>
+                <Link
+                  href="/dashboard"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={cn(
+                    'px-3 py-2.5 min-h-[44px] flex items-center justify-center rounded-lg border text-xs font-semibold transition-colors focus-ring',
+                    pathname?.startsWith('/dashboard')
+                      ? 'bg-n1-accent-soft text-n1-accent-text border-n1-accent-border'
+                      : 'bg-n1-surface border-n1-border text-n1-text-primary'
+                  )}
+                >
+                  Dashboard
+                </Link>
+              </div>
               <div className="pt-2 border-t border-n1-border-subtle mt-1 space-y-2">
                 <details className="rounded-lg border border-n1-border bg-n1-surface/70 px-3 py-2">
                   <summary className="text-xs font-semibold text-n1-text-primary cursor-pointer list-none flex items-center justify-between min-h-[32px]">

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { useWorkspaceScopedState } from '../../../lib/workspace/instance-state';
 
 // ── 1. GST Calculator ───────────────────────────────────────────────────────
 export function GstCalculatorTool() {
@@ -256,14 +257,14 @@ export function EmiCalculatorTool() {
 
 // ── 3. Percentage Calculator ────────────────────────────────────────────────
 export function PercentageCalculatorTool() {
-  const [valA, setValA] = useState<number>(25);
-  const [valB, setValB] = useState<number>(200);
+  const [valA, setValA] = useWorkspaceScopedState<number>('pct_valA', 25);
+  const [valB, setValB] = useWorkspaceScopedState<number>('pct_valB', 200);
 
-  const [partA, setPartA] = useState<number>(50);
-  const [partB, setPartB] = useState<number>(250);
+  const [partA, setPartA] = useWorkspaceScopedState<number>('pct_partA', 50);
+  const [partB, setPartB] = useWorkspaceScopedState<number>('pct_partB', 250);
 
-  const [fromVal, setFromVal] = useState<number>(80);
-  const [toVal, setToVal] = useState<number>(120);
+  const [fromVal, setFromVal] = useWorkspaceScopedState<number>('pct_fromVal', 80);
+  const [toVal, setToVal] = useWorkspaceScopedState<number>('pct_toVal', 120);
 
   const res1 = useMemo(() => ((valA * valB) / 100).toFixed(2), [valA, valB]);
   const res2 = useMemo(() => partB ? ((partA / partB) * 100).toFixed(2) : '0', [partA, partB]);

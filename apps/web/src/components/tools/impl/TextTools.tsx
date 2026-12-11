@@ -2,10 +2,12 @@
 
 import React, { useState, useMemo } from 'react';
 import { Button } from '../../ui/Button';
+import { useWorkspaceScopedState } from '../../../lib/workspace/instance-state';
 
 // ── 1. Word Counter ─────────────────────────────────────────────────────────
 export function WordCounterTool() {
-  const [text, setText] = useState(
+  const [text, setText] = useWorkspaceScopedState(
+    'word_counter_text',
     'N1 is a privacy-first, zero-cost temporary file and text sharing platform. It delivers rapid, client-side encryption and processing with no tracking or data hoarding.'
   );
 
