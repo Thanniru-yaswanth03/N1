@@ -50,11 +50,18 @@ export class ProcessingJobStore {
   createJob<TConfig, TOutput>(params: {
     id?: string;
     operationId: string;
+    operationTitle?: string;
+    toolSlug?: string;
     operationVersion: string;
     ownerId: string;
+    labelSafe?: string;
     config: TConfig;
     inputAssetIds: string[];
     priority?: ProcessingPriority;
+    totalUnits?: number;
+    supportsPause?: boolean;
+    supportsRetry?: boolean;
+    supportsDetach?: boolean;
     resourceEstimate: ResourceEstimate;
   }): ProcessingJobRecord<TConfig, TOutput> {
     const id = params.id ?? `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -62,8 +69,11 @@ export class ProcessingJobStore {
     const record: ProcessingJobRecord<TConfig, TOutput> = {
       id,
       operationId: params.operationId,
+      operationTitle: params.operationTitle,
+      toolSlug: params.toolSlug,
       operationVersion: params.operationVersion,
       ownerId: params.ownerId,
+      labelSafe: params.labelSafe,
       config: params.config,
       inputAssetIds: [...params.inputAssetIds],
       outputAssetIds: [],
@@ -73,6 +83,12 @@ export class ProcessingJobStore {
       retryCount: 0,
       createdAt: Date.now(),
       progress: 0,
+      completedUnits: typeof params.totalUnits === 'number' ? 0 : undefined,
+      totalUnits: params.totalUnits,
+      estimatedRemainingMs: null,
+      supportsPause: Boolean(params.supportsPause),
+      supportsRetry: params.supportsRetry ?? true,
+      supportsDetach: Boolean(params.supportsDetach),
       resourceEstimate: params.resourceEstimate,
     };
 
@@ -136,7 +152,14 @@ export class ProcessingJobStore {
       job.attemptId = `att_${now}_${Math.random().toString(36).slice(2, 6)}`;
       job.error = undefined;
       job.progress = 0;
+      job.startedAt = undefined;
       job.completedAt = undefined;
+      job.cancelledAt = undefined;
+      job.cancelReason = undefined;
+      job.estimatedRemainingMs = null;
+      if (typeof job.totalUnits === 'number') {
+        job.completedUnits = 0;
+      }
     }
 
     if (typeof options?.progress === 'number') {
@@ -148,6 +171,10 @@ export class ProcessingJobStore {
     if (nextState === 'completed') {
       job.completedAt = now;
       job.progress = 100;
+      job.estimatedRemainingMs = 0;
+      if (typeof job.totalUnits === 'number') {
+        job.completedUnits = job.totalUnits;
+      }
       job.output = options?.output;
       if (options?.outputAssetIds) {
         job.outputAssetIds = [...options.outputAssetIds];
@@ -182,18 +209,93 @@ export class ProcessingJobStore {
     return true;
   }
 
-  updateProgress(jobId: string, progress: number, stageLabel?: string, expectedAttemptId?: string): boolean {
+  updateProgress(
+    jobId: string,
+    progress: number,
+    stageLabel?: string,
+    expectedAttemptId?: string,
+    units?: { completedUnits?: number; totalUnits?: number }
+  ): boolean {
     const job = this.jobs.get(jobId);
     if (!job) return false;
     if (TERMINAL_JOB_STATES.has(job.state) || job.state === 'cancelling') return false;
     if (expectedAttemptId && job.attemptId !== expectedAttemptId) return false;
 
     const clamped = Math.max(0, Math.min(99, Math.round(progress)));
-    if (job.progress === clamped && job.stageLabel === stageLabel) return true;
+    let changed = job.progress !== clamped || job.stageLabel !== stageLabel;
+
     job.progress = clamped;
     if (stageLabel !== undefined) job.stageLabel = stageLabel;
+
+    if (typeof units?.totalUnits === 'number') {
+      if (job.totalUnits !== units.totalUnits) changed = true;
+      job.totalUnits = units.totalUnits;
+    }
+    if (typeof units?.completedUnits === 'number') {
+      if (job.completedUnits !== units.completedUnits) changed = true;
+      job.completedUnits = units.completedUnits;
+    }
+
+    // Only compute measured ETA when actual meaningful progress/units exist (never fake countdowns)
+    if (job.startedAt && clamped >= 10 && clamped < 99) {
+      const elapsedMs = Date.now() - job.startedAt;
+      if (
+        typeof job.completedUnits === 'number' &&
+        typeof job.totalUnits === 'number' &&
+        job.completedUnits >= 1 &&
+        job.totalUnits > job.completedUnits
+      ) {
+        const msPerUnit = elapsedMs / job.completedUnits;
+        job.estimatedRemainingMs = Math.max(200, Math.round(msPerUnit * (job.totalUnits - job.completedUnits)));
+      } else if (elapsedMs >= 400 && clamped >= 15) {
+        job.estimatedRemainingMs = Math.max(200, Math.round((elapsedMs * (100 - clamped)) / clamped));
+      }
+    }
+
+    if (!changed) return true;
     this.notify();
     return true;
+  }
+
+  transferOwner(jobId: string, nextOwnerId: string): boolean {
+    const job = this.jobs.get(jobId);
+    if (!job || job.ownerId === nextOwnerId) return false;
+    job.detachedFromOwnerId = job.detachedFromOwnerId ?? job.ownerId;
+    job.ownerId = nextOwnerId;
+    this.notify();
+    return true;
+  }
+
+  attachOutputAssets(jobId: string, outputAssetIds: string[], expectedAttemptId?: string): boolean {
+    const job = this.jobs.get(jobId);
+    if (!job) return false;
+    if (expectedAttemptId && job.attemptId !== expectedAttemptId) return false;
+    const merged = Array.from(new Set([...job.outputAssetIds, ...outputAssetIds]));
+    job.outputAssetIds = merged;
+    this.notify();
+    return true;
+  }
+
+  removeJob(jobId: string): ProcessingJobRecord | null {
+    const existing = this.jobs.get(jobId);
+    if (!existing || !TERMINAL_JOB_STATES.has(existing.state)) return null;
+    this.jobs.delete(jobId);
+    this.notify();
+    return { ...existing };
+  }
+
+  clearTerminalHistory(): ProcessingJobRecord[] {
+    const removed: ProcessingJobRecord[] = [];
+    for (const [id, job] of this.jobs.entries()) {
+      if (TERMINAL_JOB_STATES.has(job.state)) {
+        removed.push({ ...job });
+        this.jobs.delete(id);
+      }
+    }
+    if (removed.length > 0) {
+      this.notify();
+    }
+    return removed;
   }
 
   pruneCompleted(maxHistory = 100): void {

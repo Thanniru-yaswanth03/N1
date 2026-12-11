@@ -21,7 +21,7 @@
   - Any inactive tab with active or queued jobs in `processingEngine.getOwnerJobState(tab.instanceId)` stays mounted inside a `hidden` wrapper solely while processing continues so workers never abort mid-batch on tab switch.
   - Idle inactive heavy tabs unmount cleanly to release DOM/Canvas/codec handles while keeping `settings` and `File`/`opfsKey` references (`ic_items`, `ic_settings`) inside `instanceStates` via `useWorkspaceScopedState`.
   - Up to `6` recent idle lightweight tabs stay warm hidden for instant `~102 ms` switching without re-initializing DOM state.
-- **Tab Close & Job Guard:** Closing a tab with running jobs returns `ACTIVE_JOB_RUNNING` and surfaces an explicit confirmation dialog (*Cancel Jobs & Close* vs *Keep Open*); forced close runs `processingEngine.cancelOwnerJobs(instanceId)` and `sharedAssetStore.clearSession(instanceId)`.
+- **Tab Close & Job Guard:** Closing a tab with running jobs returns `ACTIVE_JOB_RUNNING`; when all running/queued jobs set `supportsDetach: true` (`image.batch.convert`, `archive.zip.build`), users may choose **"Continue in Background & Close"** (`detachOwnerJobs()` -> `'detached:activity'`) alongside *Cancel Jobs & Close* (`cancelOwnerJobs`) or *Keep Open*.
 
 ---
 
@@ -33,6 +33,7 @@
 
 ---
 
-## 4. Phase 07 Extension Contract
+## 4. Phase 07 Inter-Service Integration (Implemented)
 
-Phase 07's **Background Task Manager**, **Universal File Inspector**, and **Smart Clipboard** integrate directly with `workspaceStore` by subscribing to `processingEngine` job `ownerId`s matching `WorkspaceTab.instanceId` and calling `workspaceStore.openTool(slug, target)` cleanly.
+- **All `32 / 32` Registered Tools Connected:** `useWorkspaceScopedState` and `useIncomingToolHandoff` now wrap every tool across `DeveloperTools`, `TextTools`, `CalculatorTools`, `RegexTesterTool`, `MarkdownFormatterTool`, `QrGeneratorTool`, `ImageMetadataTool`, `ImagePdfTools`, `JpgToPdfTool`, and `ImageConverterTool`, preserving inputs cleanly across `> 6`-tab eviction.
+- **N1 Lens, Clipboard & Activity Wiring:** `WorkspaceTab.instanceId` connects directly to `N1ProcessingEngine` `ownerId` telemetry in `ActivityDrawer`, while `handoffStore` launches `/workspace?tool=<slug>` with retained `sharedAssetStore` references (`ASSET_HANDOFFS.md`).

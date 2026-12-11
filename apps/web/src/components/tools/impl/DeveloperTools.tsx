@@ -7,6 +7,8 @@ import {
   useWorkspaceInstanceMeta,
   useWorkspaceScopedState,
 } from '../../../lib/workspace/instance-state';
+import { useIncomingToolHandoff } from '../../../lib/handoff/handoff-store';
+import { clipboardStore } from '../../../lib/clipboard/clipboard-store';
 // ── MD5 Pure Client-Side Implementation ──────────────────────────────────────
 function md5(string: string): string {
   function rotateLeft(lValue: number, iShiftBits: number) {
@@ -164,6 +166,12 @@ export function JsonFormatterTool() {
   const [indent, setIndent] = useWorkspaceScopedState<number>('json_indent', 2);
   const [copied, setCopied] = useState(false);
 
+  useIncomingToolHandoff('json-formatter', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setInput(handoff.textPayload);
+    }
+  });
+
   const { formatted, error, isValid } = useMemo(() => {
     if (!input.trim()) return { formatted: '', error: null, isValid: true };
     try {
@@ -224,6 +232,23 @@ export function JsonFormatterTool() {
           <Button variant="secondary" size="sm" onClick={() => setInput('')}>
             Clear
           </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!formatted}
+            onClick={() => {
+              if (!formatted) return;
+              clipboardStore.addTextItem({
+                text: formatted,
+                type: 'json',
+                title: 'Formatted JSON',
+                source: 'tool-output',
+                sourceLabel: 'JSON Formatter',
+              });
+            }}
+          >
+            + Shelf
+          </Button>
           <Button variant="primary" size="sm" onClick={handleCopy} disabled={!formatted}>
             {copied ? 'Copied!' : 'Copy Formatted'}
           </Button>
@@ -283,10 +308,16 @@ export function JsonFormatterTool() {
 // ── 2. Base64 Encoder / Decoder ─────────────────────────────────────────────
 export function Base64Tool() {
   const isNarrowPane = Boolean(useWorkspaceInstanceMeta()?.isNarrowPane);
-  const [mode, setMode] = useState<'encode' | 'decode'>('encode');
-  const [urlSafe, setUrlSafe] = useState(false);
-  const [input, setInput] = useState('Hello, N1 Privacy Platform! 🚀');
+  const [mode, setMode] = useWorkspaceScopedState<'encode' | 'decode'>('b64_mode', 'encode');
+  const [urlSafe, setUrlSafe] = useWorkspaceScopedState<boolean>('b64_urlsafe', false);
+  const [input, setInput] = useWorkspaceScopedState<string>('b64_input', 'Hello, N1 Privacy Platform! 🚀');
   const [copied, setCopied] = useState(false);
+
+  useIncomingToolHandoff('base64', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setInput(handoff.textPayload);
+    }
+  });
 
   const { output, error } = useMemo(() => {
     if (!input) return { output: '', error: null };
@@ -413,8 +444,17 @@ export function Base64Tool() {
 
 // ── 3. URL Encoder / Decoder ────────────────────────────────────────────────
 export function UrlEncoderTool() {
-  const [input, setInput] = useState('https://n1.io/search?q=zero cost privacy&category=tools&sort=asc#top');
+  const [input, setInput] = useWorkspaceScopedState<string>(
+    'url_input',
+    'https://n1.io/search?q=zero cost privacy&category=tools&sort=asc#top'
+  );
   const [copied, setCopied] = useState(false);
+
+  useIncomingToolHandoff('url-encoder', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setInput(handoff.textPayload);
+    }
+  });
 
   const encoded = useMemo(() => {
     try {
@@ -532,28 +572,40 @@ export function UrlEncoderTool() {
 
 // ── 4. UUID v4 Generator ────────────────────────────────────────────────────
 export function UuidGeneratorTool() {
-  const [count, setCount] = useState(5);
-  const [uppercase, setUppercase] = useState(false);
-  const [hyphens, setHyphens] = useState(true);
-  const [quotes, setQuotes] = useState(false);
-  const [uuids, setUuids] = useState<string[]>([]);
+  const [count, setCount] = useWorkspaceScopedState<number>('uuid_count', 5);
+  const [uppercase, setUppercase] = useWorkspaceScopedState<boolean>('uuid_upper', false);
+  const [hyphens, setHyphens] = useWorkspaceScopedState<boolean>('uuid_hyphens', true);
+  const [quotes, setQuotes] = useWorkspaceScopedState<boolean>('uuid_quotes', false);
+  const [uuids, setUuids] = useWorkspaceScopedState<string[]>('uuid_list', []);
   const [copied, setCopied] = useState(false);
 
+  const generateWith = React.useCallback(
+    (nextCount: number, nextUpper: boolean, nextHyphens: boolean, nextQuotes: boolean) => {
+      const list: string[] = [];
+      for (let i = 0; i < nextCount; i++) {
+        let id = crypto.randomUUID();
+        if (!nextHyphens) id = id.replace(/-/g, '');
+        if (nextUpper) id = id.toUpperCase();
+        if (nextQuotes) id = `"${id}"`;
+        list.push(id);
+      }
+      setUuids(list);
+    },
+    [setUuids]
+  );
+
   const generate = () => {
-    const list: string[] = [];
-    for (let i = 0; i < count; i++) {
-      let id = crypto.randomUUID();
-      if (!hyphens) id = id.replace(/-/g, '');
-      if (uppercase) id = id.toUpperCase();
-      if (quotes) id = `"${id}"`;
-      list.push(id);
-    }
-    setUuids(list);
+    generateWith(count, uppercase, hyphens, quotes);
   };
 
+  const initializedUuidRef = React.useRef(false);
   useEffect(() => {
-    generate();
-  }, [count, uppercase, hyphens, quotes]);
+    if (initializedUuidRef.current) return;
+    initializedUuidRef.current = true;
+    if (uuids.length === 0) {
+      generateWith(count, uppercase, hyphens, quotes);
+    }
+  }, [uuids.length, count, uppercase, hyphens, quotes, generateWith]);
 
   const handleCopyAll = () => {
     navigator.clipboard.writeText(uuids.join('\n'));
@@ -571,7 +623,10 @@ export function UuidGeneratorTool() {
             {[1, 5, 10, 25].map(n => (
               <button
                 key={n}
-                onClick={() => setCount(n)}
+                onClick={() => {
+                  setCount(n);
+                  generateWith(n, uppercase, hyphens, quotes);
+                }}
                 className={`px-3 py-1 text-xs rounded-lg border font-mono transition-colors ${
                   count === n
                     ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-semibold'
@@ -588,7 +643,10 @@ export function UuidGeneratorTool() {
               <input
                 type="checkbox"
                 checked={uppercase}
-                onChange={e => setUppercase(e.target.checked)}
+                onChange={e => {
+                  setUppercase(e.target.checked);
+                  generateWith(count, e.target.checked, hyphens, quotes);
+                }}
                 className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
               />
               <span>Uppercase</span>
@@ -597,7 +655,10 @@ export function UuidGeneratorTool() {
               <input
                 type="checkbox"
                 checked={hyphens}
-                onChange={e => setHyphens(e.target.checked)}
+                onChange={e => {
+                  setHyphens(e.target.checked);
+                  generateWith(count, uppercase, e.target.checked, quotes);
+                }}
                 className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
               />
               <span>Hyphens</span>
@@ -606,7 +667,10 @@ export function UuidGeneratorTool() {
               <input
                 type="checkbox"
                 checked={quotes}
-                onChange={e => setQuotes(e.target.checked)}
+                onChange={e => {
+                  setQuotes(e.target.checked);
+                  generateWith(count, uppercase, hyphens, e.target.checked);
+                }}
                 className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
               />
               <span>Enclose in Quotes</span>
@@ -653,9 +717,16 @@ export function UuidGeneratorTool() {
 
 // ── 5. JWT Decoder ──────────────────────────────────────────────────────────
 export function JwtDecoderTool() {
-  const [token, setToken] = useState(
+  const [token, setToken] = useWorkspaceScopedState<string>(
+    'jwt_token',
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFsaWNlIFNtaXRoIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMiwiZXhwIjoxODMxNTQyMDIyfQ.4S15Xv9p6lY5XJ_5w6kH-8jQ0v7x5w9z3m1k2l3j4h5'
   );
+
+  useIncomingToolHandoff('jwt-decoder', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setToken(handoff.textPayload.trim());
+    }
+  });
 
   const { header, payload, error, isExpired, expDate } = useMemo(() => {
     if (!token.trim()) return { header: null, payload: null, error: null, isExpired: false, expDate: null };
@@ -742,9 +813,18 @@ export function JwtDecoderTool() {
 
 // ── 7. Hash Generator ───────────────────────────────────────────────────────
 export function HashGeneratorTool() {
-  const [input, setInput] = useState('N1 Privacy First Temporary Sharing Platform');
+  const [input, setInput] = useWorkspaceScopedState<string>(
+    'hash_input',
+    'N1 Privacy First Temporary Sharing Platform'
+  );
   const [hashes, setHashes] = useState<Record<string, string>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  useIncomingToolHandoff('hash-generator', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setInput(handoff.textPayload);
+    }
+  });
 
   useEffect(() => {
     async function calculateHashes() {
@@ -822,8 +902,19 @@ export function HashGeneratorTool() {
 // ── 8. Timestamp Converter ──────────────────────────────────────────────────
 export function TimestampConverterTool() {
   const [nowSec, setNowSec] = useState<number | null>(null);
-  const [epochInput, setEpochInput] = useState('');
-  const [dateInput, setDateInput] = useState('');
+  const [epochInput, setEpochInput] = useWorkspaceScopedState<string>('ts_epoch', '');
+  const [dateInput, setDateInput] = useWorkspaceScopedState<string>('ts_date', '');
+
+  useIncomingToolHandoff('timestamp-converter', handoff => {
+    if (handoff.textPayload !== undefined) {
+      const val = handoff.textPayload.trim();
+      if (/^\d{10,13}$/.test(val)) {
+        setEpochInput(val);
+      } else {
+        setDateInput(val.slice(0, 16));
+      }
+    }
+  });
 
   useEffect(() => {
     const now = Date.now();
@@ -946,10 +1037,17 @@ export function TimestampConverterTool() {
 
 // ── 9. SQL Formatter ────────────────────────────────────────────────────────
 export function SqlFormatterTool() {
-  const [input, setInput] = useState(
+  const [input, setInput] = useWorkspaceScopedState<string>(
+    'sql_input',
     'SELECT users.id, users.email, orders.total_amount, orders.created_at FROM users INNER JOIN orders ON users.id = orders.user_id WHERE orders.status = "completed" AND orders.total_amount > 100 ORDER BY orders.created_at DESC LIMIT 50;'
   );
   const [copied, setCopied] = useState(false);
+
+  useIncomingToolHandoff('sql-formatter', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setInput(handoff.textPayload);
+    }
+  });
 
   const formatted = useMemo(() => {
     if (!input.trim()) return '';
@@ -1016,8 +1114,8 @@ export function SqlFormatterTool() {
 
 // ── 11. HTTP Status Code Lookup ─────────────────────────────────────────────
 export function HttpStatusTool() {
-  const [query, setQuery] = useState('');
-  const [filterClass, setFilterClass] = useState<string>('all');
+  const [query, setQuery] = useWorkspaceScopedState<string>('http_query', '');
+  const [filterClass, setFilterClass] = useWorkspaceScopedState<string>('http_class', 'all');
 
   const httpCodes = [
     { code: 200, name: 'OK', desc: 'Standard response for successful HTTP requests.' },

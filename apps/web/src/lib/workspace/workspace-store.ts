@@ -5,6 +5,7 @@ import { getRegisteredTool, resolveToolSlug } from '../tools/registry';
 import { processingEngine } from '../processing/engine';
 import { sharedAssetStore } from '../processing/asset-store';
 import { recordRecentTool } from '../preferences/activity-store';
+import { handoffStore } from '../handoff/handoff-store';
 import type {
   CollectionLaunchSummary,
   ClosedWorkspaceTab,
@@ -96,6 +97,10 @@ export class N1WorkspaceStore {
   hasActiveJobs(instanceId: string): boolean {
     const status = processingEngine.getOwnerJobState(instanceId);
     return status.activeCount > 0 || status.queuedCount > 0;
+  }
+
+  getTabJobDetachability(instanceId: string): { hasActive: boolean; allDetachable: boolean } {
+    return processingEngine.canDetachOwnerJobs(instanceId);
   }
 
   getHeavyTabCount(): number {
@@ -310,11 +315,18 @@ export class N1WorkspaceStore {
     this.notify();
   }
 
-  closeTab(tabId: string, options?: { forceCancelActiveJobs?: boolean }): WorkspaceActionResult {
+  closeTab(
+    tabId: string,
+    options?: { forceCancelActiveJobs?: boolean; detachActiveJobs?: boolean }
+  ): WorkspaceActionResult {
     const target = this.state.tabs.find(t => t.tabId === tabId);
     if (!target) return { ok: true };
 
-    if (!options?.forceCancelActiveJobs && this.hasActiveJobs(target.instanceId)) {
+    if (
+      !options?.forceCancelActiveJobs &&
+      !options?.detachActiveJobs &&
+      this.hasActiveJobs(target.instanceId)
+    ) {
       return {
         ok: false,
         errorCode: 'ACTIVE_JOB_RUNNING',
@@ -322,7 +334,19 @@ export class N1WorkspaceStore {
       };
     }
 
-    this.cleanupInstanceResources(target.instanceId);
+    if (options?.detachActiveJobs) {
+      const detachStatus = processingEngine.canDetachOwnerJobs(target.instanceId);
+      if (detachStatus.hasActive && !detachStatus.allDetachable) {
+        return {
+          ok: false,
+          errorCode: 'ACTIVE_JOB_RUNNING',
+          message: `${target.title} has an operation that cannot detach safely while closed.`,
+        };
+      }
+      processingEngine.detachOwnerJobs(target.instanceId);
+    }
+
+    this.cleanupInstanceResources(target.instanceId, { preserveDetached: Boolean(options?.detachActiveJobs) });
 
     const remaining = this.state.tabs.filter(t => t.tabId !== tabId);
     const closedEntry: ClosedWorkspaceTab = {
@@ -576,8 +600,14 @@ export class N1WorkspaceStore {
     this.notify();
   }
 
-  private cleanupInstanceResources(instanceId: string): void {
-    processingEngine.cancelOwnerJobs(instanceId, 'Workspace instance closed');
+  private cleanupInstanceResources(
+    instanceId: string,
+    options?: { preserveDetached?: boolean }
+  ): void {
+    if (!options?.preserveDetached) {
+      processingEngine.cancelOwnerJobs(instanceId, 'Workspace instance closed');
+    }
+    handoffStore.cancelOwnerHandoffs(instanceId);
     void sharedAssetStore.clearSession(instanceId);
     this.instanceStates.delete(instanceId);
   }

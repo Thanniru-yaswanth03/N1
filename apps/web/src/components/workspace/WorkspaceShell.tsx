@@ -559,32 +559,52 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
       </div>
 
       {/* Confirmation Prompts */}
-      {confirmCloseTab && (
-        <div
-          role="alertdialog"
-          aria-label="Active job confirmation"
-          className="p-4 rounded-2xl border border-n1-warning-border bg-n1-warning-soft/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-        >
-          <div className="text-xs text-n1-text-primary">
-            <strong className="font-bold">{confirmCloseTab.title}</strong> still has active background processing jobs. Closing it cancels those jobs cleanly.
+      {confirmCloseTab && (() => {
+        const detachInfo = workspaceStore.getTabJobDetachability(confirmCloseTab.instanceId);
+        return (
+          <div
+            role="alertdialog"
+            aria-label="Active job confirmation"
+            className="p-4 rounded-2xl border border-n1-warning-border bg-n1-warning-soft/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="text-xs text-n1-text-primary">
+              <strong className="font-bold">{confirmCloseTab.title}</strong> still has active background processing jobs. Choose whether to continue in N1 Activity or cancel them cleanly.
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Button variant="secondary" size="sm" onClick={() => setConfirmCloseTab(null)}>
+                Keep Open
+              </Button>
+              {detachInfo.allDetachable && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    workspaceStore.closeTab(confirmCloseTab.tabId, { detachActiveJobs: true });
+                    setConfirmCloseTab(null);
+                    toast({
+                      variant: 'info',
+                      title: 'Continuing in N1 Activity',
+                      description: 'Tab closed cleanly; retrieve output inside N1 Activity.',
+                    });
+                  }}
+                >
+                  Continue in Background &amp; Close
+                </Button>
+              )}
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => {
+                  workspaceStore.closeTab(confirmCloseTab.tabId, { forceCancelActiveJobs: true });
+                  setConfirmCloseTab(null);
+                }}
+              >
+                Cancel Jobs &amp; Close
+              </Button>
+            </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Button variant="secondary" size="sm" onClick={() => setConfirmCloseTab(null)}>
-              Keep Open
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                workspaceStore.closeTab(confirmCloseTab.tabId, { forceCancelActiveJobs: true });
-                setConfirmCloseTab(null);
-              }}
-            >
-              Cancel Jobs &amp; Close
-            </Button>
-          </div>
-        </div>
-      )}
+        );
+      })()}
 
       {confirmClearAll && (
         <div
@@ -644,6 +664,9 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
               </Button>
               <Link href="/dashboard">
                 <Button variant="secondary">Open Personal Dashboard</Button>
+              </Link>
+              <Link href="/inspect">
+                <Button variant="secondary">Inspect Files (N1 Lens)</Button>
               </Link>
             </div>
           </div>

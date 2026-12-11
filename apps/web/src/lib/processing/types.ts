@@ -65,8 +65,12 @@ export interface ResourceEstimate {
 export interface ProcessingJobRecord<TConfig = Record<string, unknown>, TOutput = unknown> {
   id: string;
   operationId: string;
+  operationTitle?: string;
+  toolSlug?: string;
   operationVersion: string;
   ownerId: string;
+  detachedFromOwnerId?: string;
+  labelSafe?: string;
   config: TConfig;
   inputAssetIds: string[];
   outputAssetIds: string[];
@@ -78,7 +82,13 @@ export interface ProcessingJobRecord<TConfig = Record<string, unknown>, TOutput 
   startedAt?: number;
   completedAt?: number;
   progress: number;
+  completedUnits?: number;
+  totalUnits?: number;
+  estimatedRemainingMs?: number | null;
   stageLabel?: string;
+  supportsPause?: boolean;
+  supportsRetry?: boolean;
+  supportsDetach?: boolean;
   resourceEstimate: ResourceEstimate;
   error?: SanitizedProcessingError;
   output?: TOutput;

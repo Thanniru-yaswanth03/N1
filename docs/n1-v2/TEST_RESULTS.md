@@ -1,6 +1,6 @@
 # N1 2.0 Test, Build, UI & Performance Results
 
-> **Latest Verified Gate (`Phase 06` on `n1-v2`):** Post-final-edit checks (`pnpm typecheck`, root & web `lint`, **425 / 425** sequential tests across 30 files, `pnpm build` across **51 static/dynamic routes**, **93 / 93** Chromium Playwright E2E tests, cross-browser smoke on **Chromium, Firefox, and WebKit**, `48` multi-viewport/zoom overflow checks `maxOverflowPx: 0`, and Command Center / Workspace interactive timings) are documented canonically in **[PHASE_06_REPORT.md](./PHASE_06_REPORT.md)**. Phase 05 results live in [PHASE_05_REPORT.md](./PHASE_05_REPORT.md); earlier Phase 04–01 logs remain preserved below.
+> **Latest Verified Gate (`Phase 07` on `n1-v2`):** Post-final-edit checks (`pnpm typecheck`, root & web `lint`, **435 / 435** sequential tests across `31` files, `pnpm build` across **52 static/dynamic routes**, **4 / 4** dedicated `phase07-lens-clipboard-activity.spec.ts` E2E scenarios, **95 / 97** initial monolithic Playwright Chromium run with **14 / 14** immediate isolated verification pass on the `2` transient timing specs, cross-browser smoke on **Chromium, Firefox, and WebKit**, `22` viewport + `3` zoom overflow checks `maxOverflowPx: 0`, `42 ms` `1 MB` Worker SHA-256/512 hashing, and interactive drawer timings) are documented canonically in **[PHASE_07_REPORT.md](./PHASE_07_REPORT.md)**. Phase 06 results live in [PHASE_06_REPORT.md](./PHASE_06_REPORT.md); Phase 05 in [PHASE_05_REPORT.md](./PHASE_05_REPORT.md); earlier Phase 04–01 logs remain preserved below.
 
 ---
 

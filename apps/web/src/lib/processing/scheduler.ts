@@ -13,7 +13,12 @@ export interface ScheduledTaskEntry<TOut = unknown> {
   execute: (helpers: {
     attemptId: string;
     signal: AbortSignal;
-    onProgress: (progress: number, stage?: string) => void;
+    waitIfPaused: () => Promise<void>;
+    onProgress: (
+      progress: number,
+      stage?: string,
+      units?: { completedUnits?: number; totalUnits?: number }
+    ) => void;
   }) => Promise<TOut>;
   resolve: (val: TOut) => void;
   reject: (err: unknown) => void;
@@ -29,6 +34,8 @@ export class AdaptiveJobScheduler {
   private queue: ScheduledTaskEntry[] = [];
   private active = new Map<string, ScheduledTaskEntry>();
   private pausedOwners = new Set<string>();
+  private pausedJobWaiters = new Map<string, () => void>();
+  private pausedJobIds = new Set<string>();
   private globalConcurrency = 2;
   private lowMemoryMode = false;
   private progressTimestamps = new Map<string, number>();
@@ -76,7 +83,46 @@ export class AdaptiveJobScheduler {
     this.drain();
   }
 
+  pauseJob(jobId: string): boolean {
+    const job = this.jobStore.getJob(jobId);
+    if (!job || !job.supportsPause) return false;
+    if (job.state === 'queued') {
+      this.pausedJobIds.add(jobId);
+      return this.jobStore.transition(jobId, 'paused', { stageLabel: 'paused' });
+    }
+    if (job.state === 'running' && this.active.has(jobId)) {
+      this.pausedJobIds.add(jobId);
+      return this.jobStore.transition(jobId, 'paused', { stageLabel: 'paused' });
+    }
+    return false;
+  }
+
+  resumeJob(jobId: string): boolean {
+    const job = this.jobStore.getJob(jobId);
+    if (!job || job.state !== 'paused') return false;
+    this.pausedJobIds.delete(jobId);
+    if (this.active.has(jobId)) {
+      const ok = this.jobStore.transition(jobId, 'running', { stageLabel: 'resumed' });
+      const wake = this.pausedJobWaiters.get(jobId);
+      if (wake) {
+        this.pausedJobWaiters.delete(jobId);
+        wake();
+      }
+      return ok;
+    }
+    const ok = this.jobStore.transition(jobId, 'queued', { stageLabel: 'queued' });
+    this.drain();
+    return ok;
+  }
+
   cancelJob(jobId: string, reason = 'Cancelled by user'): boolean {
+    this.pausedJobIds.delete(jobId);
+    const wake = this.pausedJobWaiters.get(jobId);
+    if (wake) {
+      this.pausedJobWaiters.delete(jobId);
+      wake();
+    }
+
     const qIdx = this.queue.findIndex(e => e.job.id === jobId);
     if (qIdx !== -1) {
       const [removed] = this.queue.splice(qIdx, 1);
@@ -130,6 +176,9 @@ export class AdaptiveJobScheduler {
     while (this.active.size < this.globalConcurrency && this.queue.length > 0) {
       const nextIdx = this.queue.findIndex(entry => {
         if (this.pausedOwners.has(entry.job.ownerId)) return false;
+        if (this.pausedJobIds.has(entry.job.id)) return false;
+        const latestState = this.jobStore.getJob(entry.job.id)?.state;
+        if (latestState === 'paused') return false;
         const rc = entry.job.resourceEstimate.resourceClass;
         const classCap = getResourceClassLimit(rc, this.globalConcurrency, this.lowMemoryMode);
         return this.countActiveByClass(rc) < classCap;
@@ -154,15 +203,39 @@ export class AdaptiveJobScheduler {
     this.jobStore.transition(entry.job.id, 'running', { expectedAttemptId: attemptId });
     this.emitActiveChanged();
 
-    const throttledProgress = (progress: number, stage?: string) => {
+    const throttledProgress = (
+      progress: number,
+      stage?: string,
+      units?: { completedUnits?: number; totalUnits?: number }
+    ) => {
       const now = Date.now();
       const prev = this.progressTimestamps.get(entry.job.id) ?? 0;
       const currentJob = this.jobStore.getJob(entry.job.id);
-      if (progress < 99 && stage === currentJob?.stageLabel && now - prev < 80) {
+      if (
+        progress < 99 &&
+        stage === currentJob?.stageLabel &&
+        units?.completedUnits === currentJob?.completedUnits &&
+        now - prev < 80
+      ) {
         return;
       }
       this.progressTimestamps.set(entry.job.id, now);
-      this.jobStore.updateProgress(entry.job.id, progress, stage, attemptId);
+      this.jobStore.updateProgress(entry.job.id, progress, stage, attemptId, units);
+    };
+
+    const waitIfPaused = async () => {
+      if (!this.pausedJobIds.has(entry.job.id) || entry.controller.signal.aborted) return;
+      await new Promise<void>(resolve => {
+        const onAbort = () => {
+          this.pausedJobWaiters.delete(entry.job.id);
+          resolve();
+        };
+        entry.controller.signal.addEventListener('abort', onAbort, { once: true });
+        this.pausedJobWaiters.set(entry.job.id, () => {
+          entry.controller.signal.removeEventListener('abort', onAbort);
+          resolve();
+        });
+      });
     };
 
     Promise.resolve()
@@ -170,6 +243,7 @@ export class AdaptiveJobScheduler {
         entry.execute({
           attemptId,
           signal: entry.controller.signal,
+          waitIfPaused,
           onProgress: throttledProgress,
         })
       )
@@ -216,6 +290,8 @@ export class AdaptiveJobScheduler {
       })
       .finally(() => {
         this.active.delete(entry.job.id);
+        this.pausedJobIds.delete(entry.job.id);
+        this.pausedJobWaiters.delete(entry.job.id);
         this.progressTimestamps.delete(entry.job.id);
         this.emitActiveChanged();
         this.drain();

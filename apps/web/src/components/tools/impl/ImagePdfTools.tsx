@@ -1,13 +1,17 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from '../../ui/Button';
+import { useWorkspaceScopedState } from '../../../lib/workspace/instance-state';
+import { useIncomingToolHandoff } from '../../../lib/handoff/handoff-store';
+import { clipboardStore } from '../../../lib/clipboard/clipboard-store';
+
 // ── 2. Image Compressor ─────────────────────────────────────────────────────
 export function ImageCompressorTool() {
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useWorkspaceScopedState<File | null>('compress_file', null);
   const [preview, setPreview] = useState<string>('');
-  const [quality, setQuality] = useState<number>(0.75);
-  const [compressedBlob, setCompressedBlob] = useState<Blob | null>(null);
+  const [quality, setQuality] = useWorkspaceScopedState<number>('compress_quality', 0.75);
+  const [compressedBlob, setCompressedBlob] = useWorkspaceScopedState<Blob | null>('compress_blob', null);
   const [compressedUrl, setCompressedUrl] = useState<string>('');
   const previewRef = useRef<string>('');
   const compressedUrlRef = useRef<string>('');
@@ -15,23 +19,45 @@ export function ImageCompressorTool() {
   compressedUrlRef.current = compressedUrl;
 
   useEffect(() => {
+    if (!file) {
+      setPreview('');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
     return () => {
-      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-      if (compressedUrlRef.current) URL.revokeObjectURL(compressedUrlRef.current);
+      URL.revokeObjectURL(url);
     };
-  }, []);
+  }, [file]);
+
+  useEffect(() => {
+    if (!compressedBlob) {
+      setCompressedUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(compressedBlob);
+    setCompressedUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [compressedBlob]);
+
+  const acceptIncomingFile = useCallback(
+    (f: File) => {
+      setCompressedBlob(null);
+      setFile(f);
+    },
+    [setCompressedBlob, setFile]
+  );
+
+  useIncomingToolHandoff('image-compressor', handoff => {
+    const f = handoff.files[0];
+    if (f) acceptIncomingFile(f);
+  });
 
   const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
-    if (f) {
-      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-      if (compressedUrlRef.current) {
-        URL.revokeObjectURL(compressedUrlRef.current);
-        setCompressedUrl('');
-      }
-      setFile(f);
-      setPreview(URL.createObjectURL(f));
-    }
+    if (f) acceptIncomingFile(f);
   };
 
   useEffect(() => {
@@ -53,10 +79,7 @@ export function ImageCompressorTool() {
             canvas.width = 0;
             canvas.height = 0;
             if (cancelled || !blob) return;
-            if (compressedUrlRef.current) URL.revokeObjectURL(compressedUrlRef.current);
-            const nextUrl = URL.createObjectURL(blob);
             setCompressedBlob(blob);
-            setCompressedUrl(nextUrl);
           },
           'image/jpeg',
           quality
@@ -70,7 +93,7 @@ export function ImageCompressorTool() {
     return () => {
       cancelled = true;
     };
-  }, [file, preview, quality]);
+  }, [file, preview, quality, setCompressedBlob]);
 
   const downloadCompressed = () => {
     if (!compressedUrl || !file) return;
@@ -78,6 +101,17 @@ export function ImageCompressorTool() {
     a.href = compressedUrl;
     a.download = `compressed_${file.name.replace(/\.[^.]+$/, '')}.jpg`;
     a.click();
+  };
+
+  const sendToClipboard = () => {
+    if (!compressedBlob || !file) return;
+    void clipboardStore.addAssetItem({
+      blob: compressedBlob,
+      filename: `compressed_${file.name.replace(/\.[^.]+$/, '')}.jpg`,
+      mimeType: 'image/jpeg',
+      source: 'tool-output',
+      sourceLabel: 'Image Compressor',
+    });
   };
 
   const originalSize = file ? (file.size / 1024).toFixed(1) : '0';
@@ -116,13 +150,18 @@ export function ImageCompressorTool() {
         <div className="space-y-6">
           {/* Controls Bar */}
           <div className="p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
                 Compression Quality: {Math.round(quality * 100)}%
               </span>
-              <Button variant="primary" size="sm" onClick={downloadCompressed}>
-                Download Compressed Image
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="secondary" size="sm" onClick={sendToClipboard} disabled={!compressedBlob}>
+                  + Shelf
+                </Button>
+                <Button variant="primary" size="sm" onClick={downloadCompressed}>
+                  Download Compressed Image
+                </Button>
+              </div>
             </div>
 
             <input
@@ -170,36 +209,50 @@ export function ImageCompressorTool() {
 
 // ── 3. Image Resizer ────────────────────────────────────────────────────────
 export function ImageResizerTool() {
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useWorkspaceScopedState<File | null>('resize_file', null);
   const [preview, setPreview] = useState<string>('');
-  const [width, setWidth] = useState<number>(0);
-  const [height, setHeight] = useState<number>(0);
-  const [aspectRatio, setAspectRatio] = useState<number>(1);
-  const [lockAspect, setLockAspect] = useState<boolean>(true);
-  const previewRef = useRef<string>('');
-  previewRef.current = preview;
+  const [width, setWidth] = useWorkspaceScopedState<number>('resize_w', 0);
+  const [height, setHeight] = useWorkspaceScopedState<number>('resize_h', 0);
+  const [aspectRatio, setAspectRatio] = useWorkspaceScopedState<number>('resize_ar', 1);
+  const [lockAspect, setLockAspect] = useWorkspaceScopedState<boolean>('resize_lock', true);
 
   useEffect(() => {
+    if (!file) {
+      setPreview('');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
     return () => {
-      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+      URL.revokeObjectURL(url);
     };
-  }, []);
+  }, [file]);
 
-  const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (f) {
-      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+  const applyIncomingResizeFile = useCallback(
+    (f: File) => {
       setFile(f);
-      const url = URL.createObjectURL(f);
-      setPreview(url);
+      const tempUrl = URL.createObjectURL(f);
       const img = new Image();
       img.onload = () => {
         setWidth(img.naturalWidth);
         setHeight(img.naturalHeight);
         setAspectRatio(img.naturalWidth / Math.max(1, img.naturalHeight));
+        URL.revokeObjectURL(tempUrl);
       };
-      img.src = url;
-    }
+      img.onerror = () => URL.revokeObjectURL(tempUrl);
+      img.src = tempUrl;
+    },
+    [setAspectRatio, setFile, setHeight, setWidth]
+  );
+
+  useIncomingToolHandoff('image-resizer', handoff => {
+    const f = handoff.files[0];
+    if (f) applyIncomingResizeFile(f);
+  });
+
+  const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f) applyIncomingResizeFile(f);
   };
 
   const handleWidthChange = (w: number) => {
@@ -331,20 +384,24 @@ export function ImageResizerTool() {
 
 // ── 4. JPG to PNG Converter ─────────────────────────────────────────────────
 export function JpgToPngTool() {
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useWorkspaceScopedState<File | null>('jpgpng_file', null);
+  const [pngBlob, setPngBlob] = useWorkspaceScopedState<Blob | null>('jpgpng_blob', null);
   const [pngUrl, setPngUrl] = useState<string>('');
-  const pngUrlRef = useRef<string>('');
-  pngUrlRef.current = pngUrl;
 
   useEffect(() => {
+    if (!pngBlob) {
+      setPngUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(pngBlob);
+    setPngUrl(url);
     return () => {
-      if (pngUrlRef.current) URL.revokeObjectURL(pngUrlRef.current);
+      URL.revokeObjectURL(url);
     };
-  }, []);
+  }, [pngBlob]);
 
-  const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (f) {
+  const convertJpgToPng = useCallback(
+    (f: File) => {
       setFile(f);
       const url = URL.createObjectURL(f);
       const img = new Image();
@@ -360,8 +417,7 @@ export function JpgToPngTool() {
             canvas.height = 0;
             URL.revokeObjectURL(url);
             if (blob) {
-              if (pngUrlRef.current) URL.revokeObjectURL(pngUrlRef.current);
-              setPngUrl(URL.createObjectURL(blob));
+              setPngBlob(blob);
             }
           }, 'image/png');
         } else {
@@ -372,7 +428,18 @@ export function JpgToPngTool() {
       };
       img.onerror = () => URL.revokeObjectURL(url);
       img.src = url;
-    }
+    },
+    [setFile, setPngBlob]
+  );
+
+  useIncomingToolHandoff('jpg-to-png', handoff => {
+    const f = handoff.files[0];
+    if (f) convertJpgToPng(f);
+  });
+
+  const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f) convertJpgToPng(f);
   };
 
   const download = () => {
@@ -411,57 +478,73 @@ export function JpgToPngTool() {
 
 // ── 6. WebP Converter ───────────────────────────────────────────────────────
 export function WebpConverterTool() {
-  const [file, setFile] = useState<File | null>(null);
-  const [targetFormat, setTargetFormat] = useState<'image/webp' | 'image/png' | 'image/jpeg'>('image/webp');
-  const [quality, setQuality] = useState(0.85);
+  const [file, setFile] = useWorkspaceScopedState<File | null>('webp_file', null);
+  const [targetFormat, setTargetFormat] = useWorkspaceScopedState<'image/webp' | 'image/png' | 'image/jpeg'>(
+    'webp_target',
+    'image/webp'
+  );
+  const [quality, setQuality] = useWorkspaceScopedState<number>('webp_quality', 0.85);
+  const [outputBlob, setOutputBlob] = useWorkspaceScopedState<Blob | null>('webp_blob', null);
   const [outputUrl, setOutputUrl] = useState('');
-  const outputUrlRef = useRef<string>('');
-  outputUrlRef.current = outputUrl;
 
   useEffect(() => {
+    if (!outputBlob) {
+      setOutputUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(outputBlob);
+    setOutputUrl(url);
     return () => {
-      if (outputUrlRef.current) URL.revokeObjectURL(outputUrlRef.current);
+      URL.revokeObjectURL(url);
     };
-  }, []);
+  }, [outputBlob]);
 
-  const convert = (f: File, format: string, q: number) => {
-    const url = URL.createObjectURL(f);
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(img, 0, 0);
-        canvas.toBlob(
-          blob => {
-            canvas.width = 0;
-            canvas.height = 0;
-            URL.revokeObjectURL(url);
-            if (blob) {
-              if (outputUrlRef.current) URL.revokeObjectURL(outputUrlRef.current);
-              setOutputUrl(URL.createObjectURL(blob));
-            }
-          },
-          format,
-          q
-        );
-      } else {
-        canvas.width = 0;
-        canvas.height = 0;
-        URL.revokeObjectURL(url);
-      }
-    };
-    img.onerror = () => URL.revokeObjectURL(url);
-    img.src = url;
-  };
+  const convert = useCallback(
+    (f: File, format: string, q: number) => {
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0);
+          canvas.toBlob(
+            blob => {
+              canvas.width = 0;
+              canvas.height = 0;
+              URL.revokeObjectURL(url);
+              if (blob) {
+                setOutputBlob(blob);
+              }
+            },
+            format,
+            q
+          );
+        } else {
+          canvas.width = 0;
+          canvas.height = 0;
+          URL.revokeObjectURL(url);
+        }
+      };
+      img.onerror = () => URL.revokeObjectURL(url);
+      img.src = url;
+    },
+    [setOutputBlob]
+  );
+
+  useIncomingToolHandoff('webp-converter', handoff => {
+    const f = handoff.files[0];
+    if (f) {
+      setFile(f);
+    }
+  });
 
   const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (f) {
       setFile(f);
-      convert(f, targetFormat, quality);
     }
   };
 
@@ -469,7 +552,7 @@ export function WebpConverterTool() {
     if (file) {
       convert(file, targetFormat, quality);
     }
-  }, [file, targetFormat, quality]);
+  }, [file, targetFormat, quality, convert]);
 
   const download = () => {
     if (!outputUrl || !file) return;

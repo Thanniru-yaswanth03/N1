@@ -3,6 +3,8 @@
 import React, { useState, useMemo } from 'react';
 import { Button } from '../../ui/Button';
 import { useWorkspaceScopedState } from '../../../lib/workspace/instance-state';
+import { useIncomingToolHandoff } from '../../../lib/handoff/handoff-store';
+import { clipboardStore } from '../../../lib/clipboard/clipboard-store';
 
 // ── 1. Word Counter ─────────────────────────────────────────────────────────
 export function WordCounterTool() {
@@ -10,6 +12,12 @@ export function WordCounterTool() {
     'word_counter_text',
     'N1 is a privacy-first, zero-cost temporary file and text sharing platform. It delivers rapid, client-side encryption and processing with no tracking or data hoarding.'
   );
+
+  useIncomingToolHandoff('word-counter', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setText(handoff.textPayload);
+    }
+  });
 
   const stats = useMemo(() => {
     const trimmed = text.trim();
@@ -82,6 +90,21 @@ export function WordCounterTool() {
           <div className="flex items-center gap-3 text-[11px] text-[var(--color-text-muted)] font-mono">
             <span>No spaces: {stats.charsWithoutSpaces}</span>
             <span>Paragraphs: {stats.paragraphs}</span>
+            <button
+              type="button"
+              onClick={() =>
+                clipboardStore.addTextItem({
+                  text,
+                  type: 'text',
+                  title: `Word Count (${stats.wordCount} words)`,
+                  source: 'tool-output',
+                  sourceLabel: 'Word Counter',
+                })
+              }
+              className="text-n1-accent-text hover:underline cursor-pointer"
+            >
+              + Shelf
+            </button>
           </div>
         </div>
         <textarea
@@ -98,7 +121,16 @@ export function WordCounterTool() {
 
 // ── 2. Character Counter ────────────────────────────────────────────────────
 export function CharacterCounterTool() {
-  const [text, setText] = useState('Password123! With Special #Symbols and Spaces.');
+  const [text, setText] = useWorkspaceScopedState<string>(
+    'char_counter_text',
+    'Password123! With Special #Symbols and Spaces.'
+  );
+
+  useIncomingToolHandoff('character-counter', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setText(handoff.textPayload);
+    }
+  });
 
   const metrics = useMemo(() => {
     let letters = 0;
@@ -165,8 +197,17 @@ export function CharacterCounterTool() {
 
 // ── 3. Case Converter ───────────────────────────────────────────────────────
 export function CaseConverterTool() {
-  const [text, setText] = useState('the quick BROWN fox jumps OVER the Lazy Dog');
+  const [text, setText] = useWorkspaceScopedState<string>(
+    'case_converter_text',
+    'the quick BROWN fox jumps OVER the Lazy Dog'
+  );
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  useIncomingToolHandoff('case-converter', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setText(handoff.textPayload);
+    }
+  });
 
   const conversions = useMemo(() => {
     const raw = text.trim();
@@ -261,11 +302,20 @@ export function CaseConverterTool() {
 
 // ── 4. Duplicate Line Remover ───────────────────────────────────────────────
 export function DuplicateLinesTool() {
-  const [input, setInput] = useState('apple\nbanana\norange\napple\nbanana\ngrape\nwatermelon\norange');
-  const [caseSensitive, setCaseSensitive] = useState(false);
-  const [sortAlphabetical, setSortAlphabetical] = useState(false);
-  const [trimWhitespace, setTrimWhitespace] = useState(true);
+  const [input, setInput] = useWorkspaceScopedState<string>(
+    'dup_lines_input',
+    'apple\nbanana\norange\napple\nbanana\ngrape\nwatermelon\norange'
+  );
+  const [caseSensitive, setCaseSensitive] = useWorkspaceScopedState<boolean>('dup_lines_case', false);
+  const [sortAlphabetical, setSortAlphabetical] = useWorkspaceScopedState<boolean>('dup_lines_sort', false);
+  const [trimWhitespace, setTrimWhitespace] = useWorkspaceScopedState<boolean>('dup_lines_trim', true);
   const [copied, setCopied] = useState(false);
+
+  useIncomingToolHandoff('duplicate-lines', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setInput(handoff.textPayload);
+    }
+  });
 
   const { output, originalCount, uniqueCount } = useMemo(() => {
     let lines = input.split('\n');
@@ -380,14 +430,21 @@ export function DuplicateLinesTool() {
 
 // ── 5. Text Cleaner ─────────────────────────────────────────────────────────
 export function TextCleanerTool() {
-  const [text, setText] = useState(
+  const [text, setText] = useWorkspaceScopedState<string>(
+    'cleaner_text',
     '<p>Hello <b>World</b>!   Here is   an example with extra    spaces.\n\n\nAnd multiple blank lines with emojis 😊🔥!</p>'
   );
-  const [stripHtml, setStripHtml] = useState(true);
-  const [normalizeSpaces, setNormalizeSpaces] = useState(true);
-  const [removeBlankLines, setRemoveBlankLines] = useState(true);
-  const [removeEmojis, setRemoveEmojis] = useState(false);
-  const [straightQuotes, setStraightQuotes] = useState(true);
+  const [stripHtml, setStripHtml] = useWorkspaceScopedState<boolean>('cleaner_html', true);
+  const [normalizeSpaces, setNormalizeSpaces] = useWorkspaceScopedState<boolean>('cleaner_spaces', true);
+  const [removeBlankLines, setRemoveBlankLines] = useWorkspaceScopedState<boolean>('cleaner_blank', true);
+  const [removeEmojis, setRemoveEmojis] = useWorkspaceScopedState<boolean>('cleaner_emoji', false);
+  const [straightQuotes, setStraightQuotes] = useWorkspaceScopedState<boolean>('cleaner_quotes', true);
+
+  useIncomingToolHandoff('text-cleaner', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setText(handoff.textPayload);
+    }
+  });
 
   const cleaned = useMemo(() => {
     let res = text;
@@ -494,12 +551,20 @@ export function TextCleanerTool() {
 
 // ── 6. Text Diff Checker ────────────────────────────────────────────────────
 export function TextDiffTool() {
-  const [original, setOriginal] = useState(
+  const [original, setOriginal] = useWorkspaceScopedState<string>(
+    'diff_original',
     'The quick brown fox jumps over the lazy dog.\nN1 is a private platform.\nVersion 1.0.0.'
   );
-  const [modified, setModified] = useState(
+  const [modified, setModified] = useWorkspaceScopedState<string>(
+    'diff_modified',
     'The fast brown fox jumps over the sleepy dog.\nN1 is a zero-budget private platform.\nVersion 2.0.0.'
   );
+
+  useIncomingToolHandoff('text-diff', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setModified(handoff.textPayload);
+    }
+  });
 
   const diffLines = useMemo(() => {
     const origLines = original.split('\n');
@@ -596,9 +661,18 @@ export function TextDiffTool() {
 
 // ── 8. URL Slug Generator ───────────────────────────────────────────────────
 export function SlugGeneratorTool() {
-  const [title, setTitle] = useState('N1: Privacy-First Ephemeral Sharing & Modern Developer Toolbox 2026!');
-  const [separator, setSeparator] = useState<'-' | '_'>('-');
+  const [title, setTitle] = useWorkspaceScopedState<string>(
+    'slug_title',
+    'N1: Privacy-First Ephemeral Sharing & Modern Developer Toolbox 2026!'
+  );
+  const [separator, setSeparator] = useWorkspaceScopedState<'-' | '_'>('slug_sep', '-');
   const [copied, setCopied] = useState(false);
+
+  useIncomingToolHandoff('slug-generator', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setTitle(handoff.textPayload);
+    }
+  });
 
   const slug = useMemo(() => {
     return title

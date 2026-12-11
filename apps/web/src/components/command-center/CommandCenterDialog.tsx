@@ -16,6 +16,9 @@ import {
 } from '../../lib/preferences/activity-store';
 import { resetDashboardPreferences } from '../../lib/preferences/dashboard-store';
 import { workspaceStore, useWorkspaceState } from '../../lib/workspace/workspace-store';
+import { clipboardStore, openClipboardDrawer } from '../../lib/clipboard/clipboard-store';
+import { openActivityDrawer } from '../../lib/activity/activity-manager';
+import { TERMINAL_JOB_STATES } from '../../lib/processing/types';
 import { commandRegistry } from '../../lib/commands/registry';
 import { rankCommands } from '../../lib/commands/search';
 import type {
@@ -336,6 +339,41 @@ export function CommandCenterDialog({
           title: `Cleared ${cleared} inactive temporary file(s)`,
         });
         return cleared;
+      },
+      openClipboard: () => openClipboardDrawer(),
+      pasteToClipboard: async (): Promise<CommandResult> => {
+        const res = await clipboardStore.importFromSystemClipboard();
+        if (!res.ok) {
+          openClipboardDrawer();
+          toast({
+            variant: 'warning',
+            title: 'Manual paste required',
+            description: res.message,
+          });
+          return {
+            ok: false,
+            error: { code: 'EXECUTION_FAILED', message: res.message },
+          };
+        }
+        toast({ variant: 'success', title: `Imported ${res.addedCount} item(s) to N1 Clipboard` });
+        return { ok: true };
+      },
+      clearClipboard: () => {
+        const count = clipboardStore.clearAll();
+        toast({ variant: 'info', title: `Cleared ${count} N1 Clipboard item(s)` });
+        return count;
+      },
+      openActivity: (filter = 'all') => openActivityDrawer(filter),
+      cancelAllActiveJobs: () => {
+        const jobs = processingEngine.jobStore.getAllJobs().filter(j => !TERMINAL_JOB_STATES.has(j.state));
+        let cancelled = 0;
+        for (const j of jobs) {
+          if (processingEngine.cancelJob(j.id, 'Cancelled from Command Center')) {
+            cancelled += 1;
+          }
+        }
+        toast({ variant: 'warning', title: `Cancelled ${cancelled} processing job(s)` });
+        return cancelled;
       },
     }),
     [router, pathname, toast, setTheme, toggleTheme, setGraphicsMode]

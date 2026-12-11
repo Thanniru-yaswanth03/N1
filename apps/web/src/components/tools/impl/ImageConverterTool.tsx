@@ -63,6 +63,7 @@ import {
   useWorkspaceInstanceMeta,
   useWorkspaceScopedState,
 } from '../../../lib/workspace/instance-state';
+import { useIncomingToolHandoff } from '../../../lib/handoff/handoff-store';
 import { workspaceStore } from '../../../lib/workspace/workspace-store';
 import { SettingsSidebar } from './image-converter/SettingsSidebar';
 import { QueueList, QueueViewMode } from './image-converter/QueueList';
@@ -302,6 +303,17 @@ export function ImageConverterTool() {
     },
     [deduplicateByContent, toast]
   );
+
+  useIncomingToolHandoff('image-converter', handoff => {
+    const incoming = [...handoff.files, ...handoff.companionFiles];
+    if (incoming.length === 0) return;
+    void handleIngestRawFiles(
+      incoming.map(file => ({
+        file,
+        relativePath: file.name,
+      }))
+    );
+  });
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -591,13 +603,14 @@ export function ImageConverterTool() {
           ? itemsRef.current.find(i => i.id === liveItem.linkedAaeIds![0])
           : undefined;
 
-      const { promise } = processingEngine.submitJob<
+      const { job, promise } = processingEngine.submitJob<
         { maxWorkers?: number },
         ImageConvertAdapterInput,
         Awaited<ReturnType<typeof imageBatchConvertAdapter.run>>
       >({
         operationId: 'image.batch.convert',
         ownerId: sessionIdRef.current,
+        labelSafe: `Convert image -> ${effectiveSettings.outputFormat.toUpperCase()}`,
         priority: queuedJobs.length === 1 ? 'foreground' : 'batch',
         estimatedMemoryBytes: Math.max(8 * 1024 * 1024, liveItem.file.size * 6),
         config: { maxWorkers: activeConcurrency },
@@ -671,6 +684,21 @@ export function ImageConverterTool() {
             outputBlob = out.blob;
           } else if (!lowMemoryMode) {
             outputBlob = out.blob;
+          }
+
+          // Register lightweight shared asset reference so N1 Activity / Lens / Clipboard can inspect outputs without re-uploading
+          try {
+            const ref = await sharedAssetStore.acquireFromBlob({
+              blob: out.blob,
+              filename: uniqueFileName,
+              mimeType: out.outputMime,
+              ownerId: job.ownerId,
+              sessionId: sessionIdRef.current,
+              retention: 'temporary',
+            });
+            processingEngine.attachOutputAssets(job.id, [ref.id], job.attemptId);
+          } catch {
+            // Non-fatal output asset indexing failure
           }
 
           setItems(prev =>

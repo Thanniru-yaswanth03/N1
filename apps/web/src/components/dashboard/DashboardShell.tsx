@@ -15,6 +15,9 @@ import { processingEngine } from '../../lib/processing/engine';
 import type { ProcessingDiagnosticsSnapshot } from '../../lib/processing/types';
 import { getRegisteredTool, TOOL_REGISTRY } from '../../lib/tools/registry';
 import { workspaceStore, useWorkspaceState } from '../../lib/workspace/workspace-store';
+import { openClipboardDrawer, useClipboardItems } from '../../lib/clipboard/clipboard-store';
+import { openActivityDrawer } from '../../lib/activity/activity-manager';
+import { useLensItems } from '../../lib/inspection/lens-store';
 import {
   clearRecentTools,
   moveFavoriteTool,
@@ -73,6 +76,8 @@ export function DashboardShell() {
   const activity = useActivityPreferences();
   const collectionsState = useCollections();
   const ws = useWorkspaceState();
+  const { stats: clipStats } = useClipboardItems();
+  const { items: lensItems } = useLensItems();
 
   const [editMode, setEditMode] = useState(false);
   const [confirmResetDash, setConfirmResetDash] = useState(false);
@@ -169,6 +174,25 @@ export function DashboardShell() {
                 onClick={() => window.dispatchEvent(new CustomEvent('n1:open-command-palette'))}
               >
                 Command Center (⌘K)
+              </Button>
+              <Link href="/inspect">
+                <Button variant="secondary" size="sm">
+                  N1 Lens ({lensItems.length})
+                </Button>
+              </Link>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => openClipboardDrawer()}
+              >
+                N1 Clipboard ({clipStats.count})
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => openActivityDrawer()}
+              >
+                N1 Activity ({diagnostics.activeJobs})
               </Button>
               <Link href="/drop">
                 <Button variant="secondary" size="sm">Create Drop</Button>
@@ -636,11 +660,20 @@ export function DashboardShell() {
                 </div>
               ))}
             </div>
-            <div className="flex items-center justify-between text-xs text-n1-text-muted">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-n1-text-muted">
               <span>Live session processing telemetry only (zero uploads).</span>
-              <Link href="/design-system" className="text-n1-accent-text underline">
-                Diagnostics →
-              </Link>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => openActivityDrawer()}
+                  className="text-n1-accent-text underline font-semibold cursor-pointer"
+                >
+                  Open Task Manager →
+                </button>
+                <Link href="/design-system" className="text-n1-text-secondary underline">
+                  Diagnostics →
+                </Link>
+              </div>
             </div>
           </div>
         );

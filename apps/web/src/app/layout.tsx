@@ -9,6 +9,7 @@ import { ShellProvider } from '../components/shell/ShellProvider';
 import { ToastContainer } from '../components/ui/Toast';
 import { Navbar } from '../components/ui/Navbar';
 import { CommandPalette } from '../components/ui/CommandPalette';
+import { GlobalServicesShell } from '../components/activity/GlobalServicesShell';
 import {
   MainShell,
   ShellBottomChrome,
@@ -111,6 +112,9 @@ export default function RootLayout({
 
                   {/* Global Command Palette (Ctrl+K / Cmd+K) */}
                   <CommandPalette />
+
+                  {/* Global N1 Clipboard, Activity Drawers & Task Notifications */}
+                  <GlobalServicesShell />
 
                   {/* Global Footer */}
                   <SiteFooter />

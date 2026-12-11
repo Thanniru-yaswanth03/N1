@@ -25,9 +25,11 @@ const HEAVY_CLASSES = new Set<ProcessingResourceClass>([
 export interface SubmitJobRequest<TConfig = Record<string, unknown>, TInput = unknown> {
   operationId: string;
   ownerId: string;
+  labelSafe?: string;
   config: TConfig;
   input: TInput;
   inputAssetIds?: string[];
+  totalUnits?: number;
   priority?: ProcessingPriority;
   estimatedMemoryBytes?: number;
 }
@@ -44,6 +46,7 @@ export class N1ProcessingEngine {
     active: 0,
     initMs: null,
   });
+  private retryInputs = new Map<string, SubmitJobRequest<unknown, unknown>>();
   private workloadCooldownTimer: ReturnType<typeof setTimeout> | null = null;
   private diagnosticsListeners = new Set<(snap: ProcessingDiagnosticsSnapshot) => void>();
   private readonly scheduler: AdaptiveJobScheduler;
@@ -200,10 +203,17 @@ export class N1ProcessingEngine {
 
     const job = this.jobStore.createJob<TConfig, TOutput>({
       operationId: adapter.operation.id,
+      operationTitle: adapter.operation.title,
+      toolSlug: adapter.operation.toolSlug,
       operationVersion: adapter.operation.version,
       ownerId: req.ownerId,
+      labelSafe: req.labelSafe,
       config: req.config,
       inputAssetIds: req.inputAssetIds ?? [],
+      totalUnits: req.totalUnits,
+      supportsPause: Boolean(adapter.operation.supportsPause),
+      supportsRetry: adapter.operation.supportsRetry ?? true,
+      supportsDetach: Boolean(adapter.operation.supportsDetach),
       priority: req.priority ?? 'normal',
       resourceEstimate: {
         resourceClass: adapter.operation.resourceClass,
@@ -212,16 +222,21 @@ export class N1ProcessingEngine {
       },
     });
 
+    if (adapter.operation.supportsRetry !== false) {
+      this.retryInputs.set(job.id, req as SubmitJobRequest<unknown, unknown>);
+    }
+
     const controller = resourceLifecycle.registerAbortController();
 
     const promise = new Promise<TOutput>((resolve, reject) => {
       this.scheduler.enqueue<TOutput>({
         job: job as ProcessingJobRecord,
         controller,
-        execute: async ({ signal, onProgress }) => {
+        execute: async ({ signal, waitIfPaused, onProgress }) => {
           return (await adapter.run(req.input, req.config as Record<string, unknown>, {
             signal,
             lowMemoryMode: this.preferences.lowMemoryMode,
+            waitIfPaused,
             onProgress,
           })) as TOutput;
         },
@@ -241,6 +256,120 @@ export class N1ProcessingEngine {
 
   cancelJob(jobId: string, reason = 'Cancelled by user'): boolean {
     return this.scheduler.cancelJob(jobId, reason);
+  }
+
+  pauseJob(jobId: string): boolean {
+    return this.scheduler.pauseJob(jobId);
+  }
+
+  resumeJob(jobId: string): boolean {
+    return this.scheduler.resumeJob(jobId);
+  }
+
+  retryJob<TOutput = unknown>(jobId: string): { job: ProcessingJobRecord; promise: Promise<TOutput> } | null {
+    const existing = this.jobStore.getJob(jobId);
+    const savedReq = this.retryInputs.get(jobId);
+    if (!existing || existing.supportsRetry === false || !savedReq) {
+      return null;
+    }
+    const adapter = this.adapters.get(existing.operationId);
+    if (!adapter) return null;
+
+    const transitioned = this.jobStore.transition(jobId, 'queued');
+    if (!transitioned) return null;
+    const updatedJob = this.jobStore.getJob(jobId);
+    if (!updatedJob) return null;
+
+    const controller = resourceLifecycle.registerAbortController();
+    const promise = new Promise<TOutput>((resolve, reject) => {
+      this.scheduler.enqueue<TOutput>({
+        job: updatedJob,
+        controller,
+        execute: async ({ signal, waitIfPaused, onProgress }) => {
+          return (await adapter.run(savedReq.input, savedReq.config as Record<string, unknown>, {
+            signal,
+            lowMemoryMode: this.preferences.lowMemoryMode,
+            waitIfPaused,
+            onProgress,
+          })) as TOutput;
+        },
+        resolve: val => {
+          resourceLifecycle.abortAndReleaseController(controller);
+          resolve(val);
+        },
+        reject: err => {
+          resourceLifecycle.abortAndReleaseController(controller);
+          reject(err);
+        },
+      });
+    });
+
+    return { job: updatedJob, promise };
+  }
+
+  detachOwnerJobs(ownerId: string, targetOwnerId = 'detached:activity'): number {
+    let detached = 0;
+    const jobs = this.jobStore.getAllJobs().filter(j => j.ownerId === ownerId);
+    for (const j of jobs) {
+      const active =
+        j.state === 'queued' || j.state === 'preparing' || j.state === 'running' || j.state === 'paused';
+      if (!active || !j.supportsDetach) continue;
+      for (const assetId of [...j.inputAssetIds, ...j.outputAssetIds]) {
+        sharedAssetStore.retain(assetId);
+      }
+      if (this.jobStore.transferOwner(j.id, targetOwnerId)) {
+        detached += 1;
+      }
+    }
+    return detached;
+  }
+
+  attachOutputAssets(jobId: string, assetIds: string[], attemptId?: string): void {
+    for (const id of assetIds) {
+      sharedAssetStore.retain(id);
+    }
+    this.jobStore.attachOutputAssets(jobId, assetIds, attemptId);
+  }
+
+  dismissJob(jobId: string): boolean {
+    const removed = this.jobStore.removeJob(jobId);
+    if (!removed) return false;
+    this.retryInputs.delete(jobId);
+    if (removed.detachedFromOwnerId || removed.ownerId === 'detached:activity') {
+      for (const id of [...removed.inputAssetIds, ...removed.outputAssetIds]) {
+        void sharedAssetStore.release(id);
+      }
+    }
+    this.emitDiagnostics();
+    return true;
+  }
+
+  clearCompletedJobs(): number {
+    const removed = this.jobStore.clearTerminalHistory();
+    for (const job of removed) {
+      this.retryInputs.delete(job.id);
+      if (job.detachedFromOwnerId || job.ownerId === 'detached:activity') {
+        for (const id of [...job.inputAssetIds, ...job.outputAssetIds]) {
+          void sharedAssetStore.release(id);
+        }
+      }
+    }
+    this.emitDiagnostics();
+    return removed.length;
+  }
+
+  canDetachOwnerJobs(ownerId: string): { hasActive: boolean; allDetachable: boolean } {
+    const active = this.jobStore
+      .getAllJobs()
+      .filter(
+        j =>
+          j.ownerId === ownerId &&
+          (j.state === 'queued' || j.state === 'preparing' || j.state === 'running' || j.state === 'paused')
+      );
+    return {
+      hasActive: active.length > 0,
+      allDetachable: active.length > 0 && active.every(j => Boolean(j.supportsDetach)),
+    };
   }
 
   cancelOwnerJobs(ownerId: string, reason = 'Cancelled'): number {

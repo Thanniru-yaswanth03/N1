@@ -60,6 +60,11 @@ export interface CommandHandlers {
   toggleLowMemoryMode: () => boolean;
   clearRecentHistory: () => void;
   clearTemporaryAssets: () => Promise<number>;
+  openClipboard: () => void;
+  pasteToClipboard: () => Promise<CommandResult>;
+  clearClipboard: () => number;
+  openActivity: (filter?: 'all' | 'running' | 'failed') => void;
+  cancelAllActiveJobs: () => number;
 }
 
 export interface CommandDefinition {

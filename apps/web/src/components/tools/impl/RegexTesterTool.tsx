@@ -8,6 +8,7 @@ import {
   runRegexWithWorker,
 } from '../../../lib/regex-runner';
 import { useWorkspaceScopedState } from '../../../lib/workspace/instance-state';
+import { useIncomingToolHandoff } from '../../../lib/handoff/handoff-store';
 
 export function RegexTesterTool() {
   const [pattern, setPattern] = useWorkspaceScopedState('regex_pattern', '[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+');
@@ -22,6 +23,17 @@ export function RegexTesterTool() {
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false);
   const [elapsedMs, setElapsedMs] = useState<number>(0);
   const cancelRunRef = useRef<(() => void) | null>(null);
+
+  useIncomingToolHandoff('regex-tester', handoff => {
+    if (handoff.textPayload !== undefined) {
+      const payload = handoff.textPayload;
+      if (!payload.includes('\n') && payload.length <= 160) {
+        setPattern(payload);
+      } else {
+        setTestString(payload);
+      }
+    }
+  });
 
   const activeFlags = Object.entries(flags)
     .filter(([_, v]) => v)

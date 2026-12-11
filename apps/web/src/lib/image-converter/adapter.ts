@@ -56,6 +56,8 @@ export const imageBatchConvertAdapter: OperationAdapter<
     resourceClass: 'media-intensive',
     cancellable: true,
     supportsBatch: true,
+    supportsRetry: true,
+    supportsDetach: true,
   },
   async run(input, config, ctx) {
     const budgetCheck = assessImageWorkload({
@@ -110,6 +112,8 @@ export const archiveZipBuildAdapter: OperationAdapter<
     resourceClass: 'memory-intensive',
     cancellable: true,
     supportsBatch: true,
+    supportsRetry: true,
+    supportsDetach: true,
   },
   async run(input, _config, ctx) {
     ctx.onProgress(5, 'archiving');

@@ -9,6 +9,8 @@ import { useTheme } from '../theme-provider';
 import { useGraphicsQuality } from '../../hooks/useGraphicsQuality';
 import { useActivityPreferences } from '../../lib/preferences/activity-store';
 import { useWorkspaceState } from '../../lib/workspace/workspace-store';
+import { openClipboardDrawer, useClipboardItems } from '../../lib/clipboard/clipboard-store';
+import { openActivityDrawer, useProcessingJobs } from '../../lib/activity/activity-manager';
 import { cn } from '../../lib/utils';
 
 interface SidebarQuickTool {
@@ -81,6 +83,13 @@ const PRIMARY_ITEMS: Array<{
     match: p => p.startsWith('/dashboard'),
     iconPath: 'M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10-3a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z',
   },
+  {
+    href: '/inspect',
+    label: 'N1 Lens',
+    pillar: 'tools',
+    match: p => p.startsWith('/inspect'),
+    iconPath: 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7',
+  },
 ];
 
 /**
@@ -97,6 +106,8 @@ export function AppSidebar({
   const { presetSpec } = useGraphicsQuality();
   const activity = useActivityPreferences();
   const ws = useWorkspaceState();
+  const { stats: clipStats } = useClipboardItems();
+  const { summary: jobSummary } = useProcessingJobs();
   const [quickTools, setQuickTools] = useState<SidebarQuickTool[]>([]);
 
   useEffect(() => {
@@ -266,6 +277,50 @@ export function AppSidebar({
 
       {/* Footer Utilities */}
       <div className="p-2.5 border-t border-n1-border-subtle space-y-1 shrink-0">
+        <button
+          type="button"
+          onClick={() => openClipboardDrawer()}
+          title="Open N1 Clipboard Shelf"
+          className={cn(
+            'w-full flex items-center min-h-[38px] rounded-lg text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised transition-colors focus-ring cursor-pointer',
+            collapsed ? 'justify-center px-0' : 'justify-between px-3'
+          )}
+        >
+          <span className="flex items-center gap-2">
+            <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            {!collapsed && <span>Clipboard</span>}
+          </span>
+          {!collapsed && clipStats.count > 0 && (
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-n1-surface-recessed border border-n1-border-subtle text-n1-accent-text">
+              {clipStats.count}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => openActivityDrawer()}
+          title="Open N1 Activity Task Manager"
+          className={cn(
+            'w-full flex items-center min-h-[38px] rounded-lg text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised transition-colors focus-ring cursor-pointer',
+            collapsed ? 'justify-center px-0' : 'justify-between px-3'
+          )}
+        >
+          <span className="flex items-center gap-2">
+            <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            {!collapsed && <span>Activity</span>}
+          </span>
+          {!collapsed && (jobSummary.running > 0 || jobSummary.queued > 0) && (
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-n1-accent-soft border border-n1-accent-border text-n1-accent-text">
+              {jobSummary.running + jobSummary.queued}
+            </span>
+          )}
+        </button>
+
         <button
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('n1:open-command-palette'))}

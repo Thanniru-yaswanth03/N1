@@ -3,19 +3,27 @@
 import React, { useState, useEffect } from 'react';
 import QRCode from 'qrcode';
 import { Button } from '../../ui/Button';
+import { useWorkspaceScopedState } from '../../../lib/workspace/instance-state';
+import { useIncomingToolHandoff } from '../../../lib/handoff/handoff-store';
 
 export function QrGeneratorTool() {
-  const [text, setText] = useState('https://n1.io');
-  const [size, setSize] = useState<number>(320);
-  const [fgColor, setFgColor] = useState('#F0F0F8');
-  const [bgColor, setBgColor] = useState('#111118');
-  const [ecc, setEcc] = useState<'L' | 'M' | 'Q' | 'H'>('M');
-  const [frameStyle, setFrameStyle] = useState<'none' | 'badge' | 'card' | 'border'>('none');
-  const [frameText, setFrameText] = useState('SCAN ME');
+  const [text, setText] = useWorkspaceScopedState<string>('qr_text', 'https://n1.io');
+  const [size, setSize] = useWorkspaceScopedState<number>('qr_size', 320);
+  const [fgColor, setFgColor] = useWorkspaceScopedState<string>('qr_fg', '#F0F0F8');
+  const [bgColor, setBgColor] = useWorkspaceScopedState<string>('qr_bg', '#111118');
+  const [ecc, setEcc] = useWorkspaceScopedState<'L' | 'M' | 'Q' | 'H'>('qr_ecc', 'M');
+  const [frameStyle, setFrameStyle] = useWorkspaceScopedState<'none' | 'badge' | 'card' | 'border'>('qr_frame', 'none');
+  const [frameText, setFrameText] = useWorkspaceScopedState<string>('qr_frame_text', 'SCAN ME');
   const [qrUrl, setQrUrl] = useState('');
   const [svgString, setSvgString] = useState('');
   const [copiedType, setCopiedType] = useState<'svg' | 'url' | 'png' | null>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
+
+  useIncomingToolHandoff('qr-code-generator', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setText(handoff.textPayload.slice(0, 2048));
+    }
+  });
 
   const COLOR_PRESETS = [
     { name: 'Dark Theme', fg: '#F0F0F8', bg: '#111118' },

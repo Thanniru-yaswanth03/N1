@@ -10,6 +10,8 @@ import { RecentDropsDrawer } from '../drop/RecentDropsDrawer';
 import { BrandLogo, BrandPillar } from '../brand/BrandLogo';
 import { GraphicsSettingsControl } from '../spatial/GraphicsSettingsControl';
 import { useShell } from '../shell/ShellProvider';
+import { openClipboardDrawer, useClipboardItems } from '../../lib/clipboard/clipboard-store';
+import { openActivityDrawer, useProcessingJobs } from '../../lib/activity/activity-manager';
 
 export function Navbar() {
   const pathname = usePathname();
@@ -19,6 +21,8 @@ export function Navbar() {
   const [themeDropdownOpen, setThemeDropdownOpen] = useState(false);
   const [recentDropsOpen, setRecentDropsOpen] = useState(false);
   const [isDesktopLg, setIsDesktopLg] = useState(false);
+  const { stats: clipStats } = useClipboardItems();
+  const { summary: jobSummary } = useProcessingJobs();
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
@@ -69,15 +73,17 @@ export function Navbar() {
       ? 'Multi-Tool Workspace'
       : pathname?.startsWith('/dashboard')
         ? 'Personal Dashboard'
-        : activePillar === 'drop'
-          ? 'Drop Transfer'
-          : activePillar === 'board'
-            ? 'Study Board'
-            : activePillar === 'duel'
-              ? 'Quably Duel'
-              : activePillar === 'tools'
-                ? 'Tools Studio'
-                : 'N1 Workspace';
+        : pathname?.startsWith('/inspect')
+          ? 'N1 Lens File Inspector'
+          : activePillar === 'drop'
+            ? 'Drop Transfer'
+            : activePillar === 'board'
+              ? 'Study Board'
+              : activePillar === 'duel'
+                ? 'Quably Duel'
+                : activePillar === 'tools'
+                  ? 'Tools Studio'
+                  : 'N1 Workspace';
 
   const navLinks: Array<{
     href: string;
@@ -200,6 +206,42 @@ export function Navbar() {
             <kbd className="hidden lg:inline text-[10px] font-mono px-1 rounded bg-n1-surface-recessed border border-n1-border-subtle text-n1-text-muted">
               ⌘K
             </kbd>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openClipboardDrawer()}
+            aria-label="Open N1 Clipboard shelf"
+            title="N1 Clipboard Shelf"
+            className="hidden sm:inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] px-2.5 py-1.5 text-xs font-semibold text-n1-text-secondary hover:text-n1-text-primary rounded-lg hover:bg-n1-surface-raised border border-n1-border-subtle transition-colors duration-150 focus-ring cursor-pointer"
+          >
+            <svg className="w-3.5 h-3.5 text-n1-text-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            <span className="hidden xl:inline text-[11px]">Shelf</span>
+            {clipStats.count > 0 && (
+              <span className="text-[10px] font-mono px-1 rounded bg-n1-surface-recessed text-n1-accent-text">
+                {clipStats.count}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openActivityDrawer()}
+            aria-label="Open N1 Activity background task manager"
+            title="N1 Activity Task Manager"
+            className="hidden sm:inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] px-2.5 py-1.5 text-xs font-semibold text-n1-text-secondary hover:text-n1-text-primary rounded-lg hover:bg-n1-surface-raised border border-n1-border-subtle transition-colors duration-150 focus-ring cursor-pointer"
+          >
+            <svg className="w-3.5 h-3.5 text-n1-accent-text shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span className="hidden xl:inline text-[11px]">Tasks</span>
+            {(jobSummary.running > 0 || jobSummary.queued > 0) && (
+              <span className="text-[10px] font-mono px-1 rounded bg-n1-accent-soft text-n1-accent-text border border-n1-accent-border">
+                {jobSummary.running + jobSummary.queued}
+              </span>
+            )}
           </button>
 
           <button
@@ -349,6 +391,40 @@ export function Navbar() {
                 >
                   Dashboard
                 </Link>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <Link
+                  href="/inspect"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={cn(
+                    'px-2 py-2.5 min-h-[44px] flex items-center justify-center rounded-lg border text-xs font-semibold transition-colors focus-ring',
+                    pathname?.startsWith('/inspect')
+                      ? 'bg-n1-tools-soft text-n1-tools border-n1-tools-border'
+                      : 'bg-n1-surface border-n1-border text-n1-text-primary'
+                  )}
+                >
+                  N1 Lens
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    openClipboardDrawer();
+                  }}
+                  className="px-2 py-2.5 min-h-[44px] flex items-center justify-center rounded-lg border border-n1-border bg-n1-surface text-xs font-semibold text-n1-text-primary cursor-pointer"
+                >
+                  Shelf ({clipStats.count})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    openActivityDrawer();
+                  }}
+                  className="px-2 py-2.5 min-h-[44px] flex items-center justify-center rounded-lg border border-n1-border bg-n1-surface text-xs font-semibold text-n1-text-primary cursor-pointer"
+                >
+                  Tasks ({jobSummary.running + jobSummary.queued})
+                </button>
               </div>
               <div className="pt-2 border-t border-n1-border-subtle mt-1 space-y-2">
                 <details className="rounded-lg border border-n1-border bg-n1-surface/70 px-3 py-2">

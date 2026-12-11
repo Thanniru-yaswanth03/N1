@@ -7,7 +7,7 @@
 ## 1. Typed Command Contract (`types.ts` & `registry.ts`)
 
 - **`N1CommandRegistry` (`commandRegistry`):**
-  - Automatically derives all **32 tools** (`tool.<slug>`) directly from Phase 05's `TOOL_REGISTRY` (`apps/web/src/lib/tools/registry.ts`) with zero duplicate tool lists.
+  - Automatically derives all **32 tools** (`tool.<slug>`) directly from Phase 05's `TOOL_REGISTRY` (`apps/web/src/lib/tools/registry.ts`) with zero duplicate tool lists, plus **N1 Lens** (`lens.open`), **N1 Clipboard** (`clipboard.open`, `clipboard.paste-system`, `clipboard.clear`), and **N1 Activity** (`activity.open`, `activity.cancel-all`, `activity.clear-completed`, `activity.clean-assets`) commands added in Phase 07.
   - Exposes built-in **Pillar**, **Workspace**, **Dashboard**, **Appearance**, **Graphics Quality**, **Processing/Privacy Settings**, **Navigation**, and **Admin** commands.
   - Exposes `commandRegistry.register(command)` (returning an unregister disposer) so Phase 07+ features (Inspector, Smart Clipboard, Task Manager, N1 Flow) can plug commands directly into the Global Command Center.
 - **Security & Confirmation Rules:**

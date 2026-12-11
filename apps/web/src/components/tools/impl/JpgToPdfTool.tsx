@@ -1,72 +1,98 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '../../ui/Button';
 import {
   buildPdfFromImages,
   PdfOrientationOption,
   PdfPageSizeOption,
 } from '../../../lib/pdf-builder';
+import { useWorkspaceScopedState } from '../../../lib/workspace/instance-state';
+import { useIncomingToolHandoff } from '../../../lib/handoff/handoff-store';
+import { clipboardStore } from '../../../lib/clipboard/clipboard-store';
 
 interface PdfImageEntry {
   id: string;
   name: string;
-  url: string;
   file: File;
   width: number;
   height: number;
 }
 
 export function JpgToPdfTool() {
-  const [images, setImages] = useState<PdfImageEntry[]>([]);
-  const imagesRef = useRef<PdfImageEntry[]>([]);
-  imagesRef.current = images;
+  const [images, setImages] = useWorkspaceScopedState<PdfImageEntry[]>('jpgpdf_images', []);
+  const [urlMap, setUrlMap] = useState<Record<string, string>>({});
+  const urlMapRef = useRef<Record<string, string>>({});
 
-  const [pageSize, setPageSize] = useState<PdfPageSizeOption>('fit');
-  const [orientation, setOrientation] = useState<PdfOrientationOption>('auto');
+  const [pageSize, setPageSize] = useWorkspaceScopedState<PdfPageSizeOption>('jpgpdf_size', 'fit');
+  const [orientation, setOrientation] = useWorkspaceScopedState<PdfOrientationOption>(
+    'jpgpdf_orient',
+    'auto'
+  );
   const [isGenerating, setIsGenerating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [lastPdfBlob, setLastPdfBlob] = useWorkspaceScopedState<Blob | null>('jpgpdf_last_blob', null);
 
   useEffect(() => {
+    const nextMap: Record<string, string> = {};
+    for (const img of images) {
+      nextMap[img.id] = URL.createObjectURL(img.file);
+    }
+    urlMapRef.current = nextMap;
+    setUrlMap(nextMap);
     return () => {
-      imagesRef.current.forEach(item => URL.revokeObjectURL(item.url));
+      Object.values(nextMap).forEach(u => URL.revokeObjectURL(u));
     };
-  }, []);
+  }, [images]);
+
+  const ingestFileArray = useCallback(
+    (fileList: File[]) => {
+      if (fileList.length === 0) return;
+      setErrorMsg(null);
+      fileList.forEach(file => {
+        const looksLikeImg =
+          file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name);
+        if (!looksLikeImg) return;
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const w = img.naturalWidth;
+          const h = img.naturalHeight;
+          URL.revokeObjectURL(url);
+          setImages(prev => [
+            ...prev,
+            {
+              id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+              name: file.name,
+              file,
+              width: w,
+              height: h,
+            },
+          ]);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          setErrorMsg(`Could not decode "${file.name}". Please ensure it is a valid image.`);
+        };
+        img.src = url;
+      });
+    },
+    [setImages]
+  );
+
+  useIncomingToolHandoff('jpg-to-pdf', handoff => {
+    if (handoff.files.length > 0) {
+      ingestFileArray(handoff.files);
+    }
+  });
 
   const handleFiles = (files: FileList | null) => {
     if (!files) return;
-    setErrorMsg(null);
-    Array.from(files).forEach(file => {
-      if (!file.type.startsWith('image/')) return;
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        setImages(prev => [
-          ...prev,
-          {
-            id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-            name: file.name,
-            url,
-            file,
-            width: img.naturalWidth,
-            height: img.naturalHeight,
-          },
-        ]);
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        setErrorMsg(`Could not decode "${file.name}". Please ensure it is a valid image.`);
-      };
-      img.src = url;
-    });
+    ingestFileArray(Array.from(files));
   };
 
   const removeImage = (index: number) => {
-    setImages(prev => {
-      const target = prev[index];
-      if (target) URL.revokeObjectURL(target.url);
-      return prev.filter((_, i) => i !== index);
-    });
+    setImages(prev => prev.filter((_, i) => i !== index));
   };
 
   const moveImage = (index: number, delta: -1 | 1) => {
@@ -82,8 +108,8 @@ export function JpgToPdfTool() {
   };
 
   const clearAllImages = () => {
-    imagesRef.current.forEach(item => URL.revokeObjectURL(item.url));
     setImages([]);
+    setLastPdfBlob(null);
     setErrorMsg(null);
   };
 
@@ -107,32 +133,37 @@ export function JpgToPdfTool() {
       return { bytes: rawBytes, mimeType: 'image/png', name: item.name };
     }
 
-    const img = new Image();
-    img.src = item.url;
-    await new Promise<void>((resolve, reject) => {
-      img.onload = () => resolve();
-      img.onerror = () => reject(new Error(`Unable to render "${item.name}".`));
-    });
-    const canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth || item.width || 800;
-    canvas.height = img.naturalHeight || item.height || 600;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0);
+    const tempUrl = URL.createObjectURL(item.file);
+    try {
+      const img = new Image();
+      img.src = tempUrl;
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error(`Unable to render "${item.name}".`));
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth || item.width || 800;
+      canvas.height = img.naturalHeight || item.height || 600;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+      }
+      const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/jpeg', 0.92));
+      canvas.width = 0;
+      canvas.height = 0;
+      if (!blob) {
+        throw new Error(`Failed to encode "${item.name}" for PDF embedding.`);
+      }
+      return {
+        bytes: new Uint8Array(await blob.arrayBuffer()),
+        mimeType: 'image/jpeg',
+        name: item.name,
+      };
+    } finally {
+      URL.revokeObjectURL(tempUrl);
     }
-    const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/jpeg', 0.92));
-    canvas.width = 0;
-    canvas.height = 0;
-    if (!blob) {
-      throw new Error(`Failed to encode "${item.name}" for PDF embedding.`);
-    }
-    return {
-      bytes: new Uint8Array(await blob.arrayBuffer()),
-      mimeType: 'image/jpeg',
-      name: item.name,
-    };
   };
 
   const generatePdf = async () => {
@@ -155,6 +186,7 @@ export function JpgToPdfTool() {
       const pdfBuffer = new ArrayBuffer(pdfBytes.byteLength);
       new Uint8Array(pdfBuffer).set(pdfBytes);
       const finalPdfBlob = new Blob([pdfBuffer], { type: 'application/pdf' });
+      setLastPdfBlob(finalPdfBlob);
       const downloadUrl = URL.createObjectURL(finalPdfBlob);
       const a = document.createElement('a');
       a.href = downloadUrl;
@@ -240,7 +272,24 @@ export function JpgToPdfTool() {
               ))}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {lastPdfBlob && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    void clipboardStore.addAssetItem({
+                      blob: lastPdfBlob,
+                      filename: `n1_document_${images.length}p.pdf`,
+                      mimeType: 'application/pdf',
+                      source: 'tool-output',
+                      sourceLabel: 'JPG to PDF',
+                    })
+                  }
+                >
+                  + Shelf PDF
+                </Button>
+              )}
               <Button variant="secondary" size="sm" onClick={clearAllImages}>
                 Clear All
               </Button>
@@ -256,7 +305,13 @@ export function JpgToPdfTool() {
                 key={img.id}
                 className="relative rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden group"
               >
-                <img src={img.url} alt={img.name} className="w-full h-36 object-cover" />
+                {urlMap[img.id] ? (
+                  <img src={urlMap[img.id]} alt={img.name} className="w-full h-36 object-cover" />
+                ) : (
+                  <div className="w-full h-36 bg-n1-surface-recessed flex items-center justify-center text-xs font-mono text-n1-text-muted">
+                    Loading preview...
+                  </div>
+                )}
                 <div className="p-2.5 space-y-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-[11px] font-mono text-[var(--color-text-secondary)]">

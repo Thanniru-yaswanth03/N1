@@ -6,6 +6,8 @@ import {
   useWorkspaceInstanceMeta,
   useWorkspaceScopedState,
 } from '../../../lib/workspace/instance-state';
+import { useIncomingToolHandoff } from '../../../lib/handoff/handoff-store';
+import { clipboardStore } from '../../../lib/clipboard/clipboard-store';
 
 export function MarkdownFormatterTool() {
   const workspaceMeta = useWorkspaceInstanceMeta();
@@ -15,13 +17,34 @@ export function MarkdownFormatterTool() {
     '# N1 Privacy Platform\n\n> Zero cost, privacy-first temporary text and file sharing.\n\n## Core Features\n\n- **Client-Side Encryption**\n- *Ephemeral Drops*\n- Reusable ToolCard & ToolLayout components\n\n```json\n{\n  "status": "ready",\n  "tools": 32\n}\n```\n'
   );
 
+  useIncomingToolHandoff('markdown-formatter', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setMd(handoff.textPayload);
+    }
+  });
+
   const safeHtml = useMemo(() => renderSafeMarkdown(md), [md]);
 
   return (
     <div className={isNarrowPane ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 lg:grid-cols-2 gap-4'}>
       <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-        <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-[var(--color-text-secondary)]">
-          MARKDOWN SOURCE
+        <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] flex items-center justify-between text-xs font-semibold text-[var(--color-text-secondary)]">
+          <span>MARKDOWN SOURCE</span>
+          <button
+            type="button"
+            onClick={() =>
+              clipboardStore.addTextItem({
+                text: md,
+                type: 'text',
+                title: 'Markdown Document',
+                source: 'tool-output',
+                sourceLabel: 'Markdown Formatter',
+              })
+            }
+            className="text-[11px] font-mono text-n1-accent-text hover:underline cursor-pointer"
+          >
+            + Shelf
+          </button>
         </div>
         <textarea
           value={md}

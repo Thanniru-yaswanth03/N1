@@ -394,6 +394,116 @@ function buildBuiltinCommands(): CommandDefinition[] {
       },
     },
 
+    // N1 Lens, Smart Clipboard & Background Activity (Phase 07)
+    {
+      id: 'lens.open',
+      title: 'Open N1 Lens (File Inspector)',
+      description: 'Inspect file signatures, image EXIF, PDF info, archives, .AAE sidecars, and SHA-256 checksums locally',
+      category: 'pillar',
+      aliases: ['inspect file', 'file inspector', 'check hash', 'sha256', 'magic bytes', 'lens'],
+      keywords: ['inspect', 'lens', 'exif', 'checksum', 'signature', 'aae'],
+      href: '/inspect',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/inspect');
+        return { ok: true, navigatedTo: '/inspect' };
+      },
+    },
+    {
+      id: 'clipboard.open',
+      title: 'Open N1 Clipboard Shelf',
+      description: 'View session-scoped pasted text, JSON, images, and shared asset references',
+      category: 'workspace',
+      aliases: ['clipboard shelf', 'paste shelf', 'copied items'],
+      keywords: ['clipboard', 'shelf', 'handoff', 'paste'],
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.openClipboard();
+        return { ok: true, message: 'Opened N1 Clipboard' };
+      },
+    },
+    {
+      id: 'clipboard.paste',
+      title: 'Paste System Clipboard into N1 Shelf',
+      description: 'Explicitly import current clipboard text or PNG image into N1 Clipboard',
+      category: 'workspace',
+      aliases: ['paste into n1 clipboard', 'import clipboard'],
+      keywords: ['clipboard', 'paste', 'import'],
+      isNetworkDependent: false,
+      async execute(_ctx, handlers) {
+        return await handlers.pasteToClipboard();
+      },
+    },
+    {
+      id: 'clipboard.clear',
+      title: 'Clipboard: Clear All Session Items',
+      description: 'Remove all items from N1 Clipboard and release retained asset references',
+      category: 'settings',
+      aliases: ['wipe clipboard', 'empty clipboard shelf'],
+      keywords: ['clipboard', 'clear', 'privacy'],
+      requiresConfirmation: true,
+      confirmationPrompt: 'Clear all N1 Clipboard session items (including pinned items)?',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        const count = handlers.clearClipboard();
+        return { ok: true, message: `Cleared ${count} clipboard item(s)` };
+      },
+    },
+    {
+      id: 'activity.open',
+      title: 'Open N1 Activity (Background Task Manager)',
+      description: 'Monitor running, queued, completed, and failed local worker jobs',
+      category: 'workspace',
+      aliases: ['task manager', 'background jobs', 'activity console', 'running tasks'],
+      keywords: ['activity', 'tasks', 'jobs', 'worker', 'progress'],
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.openActivity('all');
+        return { ok: true, message: 'Opened N1 Activity' };
+      },
+    },
+    {
+      id: 'activity.running',
+      title: 'Activity: Show Running Tasks',
+      description: 'Filter Background Task Manager to active and paused operations',
+      category: 'workspace',
+      aliases: ['running jobs', 'active tasks'],
+      keywords: ['running', 'active', 'tasks'],
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.openActivity('running');
+        return { ok: true, message: 'Showing running tasks' };
+      },
+    },
+    {
+      id: 'activity.failed',
+      title: 'Activity: Show Failed Tasks',
+      description: 'Inspect failed or interrupted jobs and trigger eligible retries',
+      category: 'workspace',
+      aliases: ['failed jobs', 'errors', 'retry jobs'],
+      keywords: ['failed', 'error', 'retry'],
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.openActivity('failed');
+        return { ok: true, message: 'Showing failed tasks' };
+      },
+    },
+    {
+      id: 'activity.cancel-all',
+      title: 'Activity: Cancel All Active Jobs',
+      description: 'Abort all queued and running processing jobs safely',
+      category: 'settings',
+      aliases: ['stop all jobs', 'abort tasks'],
+      keywords: ['cancel', 'abort', 'stop', 'tasks'],
+      requiresConfirmation: true,
+      confirmationPrompt: 'Cancel all active and queued background processing jobs?',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        const cancelled = handlers.cancelAllActiveJobs();
+        return { ok: true, message: `Requested cancellation for ${cancelled} active/queued job(s)` };
+      },
+    },
+
     // Informational / Design System / Docs
     {
       id: 'nav.design-system',

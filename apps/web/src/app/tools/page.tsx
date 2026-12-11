@@ -158,6 +158,12 @@ function ToolsCatalogContent() {
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
+            href="/inspect"
+            className="min-h-[38px] px-3 rounded-xl border border-n1-tools-border bg-n1-tools-soft text-xs font-semibold text-n1-tools inline-flex items-center focus-ring"
+          >
+            N1 Lens (Inspect)
+          </Link>
+          <Link
             href="/workspace"
             className="min-h-[38px] px-3 rounded-xl border border-n1-border bg-n1-surface-raised hover:border-n1-accent-border text-xs font-semibold text-n1-text-primary inline-flex items-center focus-ring"
           >

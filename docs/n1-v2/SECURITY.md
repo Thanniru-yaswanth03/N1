@@ -1,6 +1,6 @@
 # N1 Security Posture & Vulnerability Register
 
-> Updated through **Phase 06 (`n1-v2`)**. Documents verified defense-in-depth controls, Phase 01 security remediations (`SEC-01`–`SEC-09`), Phase 05–06 client isolation & authorization boundaries ([PHASE_05_REPORT.md](./PHASE_05_REPORT.md), [PHASE_06_REPORT.md](./PHASE_06_REPORT.md)), and remaining scheduled hardening (`SEC-08`/`09` partial / `SEC-10`).
+> Updated through **Phase 07 (`n1-v2`)**. Documents verified defense-in-depth controls, Phase 01 security remediations (`SEC-01`–`SEC-09`), Phase 05–07 client isolation & authorization boundaries ([PHASE_05_REPORT.md](./PHASE_05_REPORT.md), [PHASE_06_REPORT.md](./PHASE_06_REPORT.md), [PHASE_07_REPORT.md](./PHASE_07_REPORT.md)), and remaining scheduled hardening (`SEC-08`/`09` partial / `SEC-10`).
 
 ---
 
@@ -15,7 +15,7 @@
   - Strict 13-extension whitelist, 31 dangerous double-extension blocklist, `< 4`-byte `.txt` signature + `0x7f`/UTF-8 validation, path traversal normalization, early `200MB` cumulative upload abort guard, atomic multi-file burn cleanup.
   - Downloads served with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`.
   - `MarkdownFormatterTool` strictly sanitized via `marked` + `DOMPurify` (stripping inline JS schemes, `<script>`, event handlers).
-  - **Phase 06 Command Center, Workspace & Preference Privacy Guards:** Search queries are evaluated cleanly locally without `eval()`; `/workspace` URL parameters validate against `TOOL_REGISTRY`; `activity-store.ts` strictly whitelists registered tool slugs (rejecting filenames, JWTs, drop codes, and user inputs); corrupt dashboard/collection JSON payloads recover safely without crashing; and `admin.console` commands check session auth and enforce destructive confirmations.
+  - **Phase 06–07 Command Center, Inspector, Smart Clipboard & Workspace Privacy Guards:** Search queries execute strictly locally without `eval()`; `/workspace` URL parameters & `N1HandoffStore` targets validate against `TOOL_REGISTRY`; `activity-store.ts` whitelists tool slugs only; `N1ClipboardStore` (`25` items / `120 MB` RAM) flags & masks JWT/PEM/API keys/GPS tokens by default, never polls `navigator.clipboard` automatically, and never writes staged content or file handles to `localStorage`; `N1 Lens` inspects `<= 64 KB` magic-byte headers & ZIP/TAR directories without extraction, blocks XML DTD/XXE declarations & SVGs outside sandboxed `<img>`/`textContent` tags, escapes CSV formulas (`CWE-1236`), and redacts sensitive JSON/CSV export fields unless explicitly opted in.
 
 ---
 

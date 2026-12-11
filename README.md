@@ -15,9 +15,9 @@
 ![Express](https://img.shields.io/badge/Express-4.22.3-000000?style=flat-square&logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_9.10-47A248?style=flat-square&logo=mongodb&logoColor=white)
 ![WebSockets](https://img.shields.io/badge/WebSockets-ws_8.22-010101?style=flat-square&logo=socketdotio&logoColor=white)
-![Unit_Tests](https://img.shields.io/badge/Unit_&_Integration-425_Passed_(Sequential)-success?style=flat-square)
-![E2E_Tests](https://img.shields.io/badge/Playwright_E2E-93%2F93_Passed-success?style=flat-square)
-![Branch](https://img.shields.io/badge/N1_2.0_Branch-Phase_06_Complete-7C3AED?style=flat-square)
+![Unit_Tests](https://img.shields.io/badge/Unit_&_Integration-435_Passed_(Sequential)-success?style=flat-square)
+![E2E_Tests](https://img.shields.io/badge/Playwright_E2E-4%2F4_Phase07_·_95%2F97_Suite_%2B_14%2F14_Rerun-success?style=flat-square)
+![Branch](https://img.shields.io/badge/N1_2.0_Branch-Phase_07_Complete-7C3AED?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blueviolet?style=flat-square)
 
 <br/>
@@ -26,7 +26,7 @@
 
 A privacy-first web ecosystem combining self-destructing file & text drops, real-time collaborative whiteboards, competitive 1v1 technical duels, and **32 client-side developer & media utilities** (including a 100% local HEIC/AAE Universal Batch Image Converter).
 
-> **Development Status:** Production (`main` @ `d559746`) serves N1 v1.1. **N1 2.0** development is active on branch `n1-v2` (**Phase 06 Complete** — global lazy-loaded `Ctrl+K`/`Cmd+K` Command Center backed by typed `N1CommandRegistry`, `/workspace` multi-tool tabs & horizontal/vertical split panes with session-scoped instance state, `/dashboard` customizable 7-widget personal workbench & tool collections, and unified activity/favorites sync across all routes; full verification & benchmark tables live in [docs/n1-v2/PHASE_06_REPORT.md](docs/n1-v2/PHASE_06_REPORT.md); Phases 07–19 remain planned in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
+> **Development Status:** Production (`main` @ `d559746`) serves N1 v1.1. **N1 2.0** development is active on branch `n1-v2` (**Phase 07 Complete** — **N1 Lens** Universal File Inspector `/inspect` with magic-byte detection, EXIF/PDF/ZIP/TAR/AAE inspection & `1 MB` chunked SHA-256/SHA-512 Worker hashing, **N1 Clipboard** session-only Smart Shelf with JWT/PEM/API/GPS masking, **N1 Activity** background Task Manager with pause/retry/detachable tab jobs, typed zero-copy **N1 Handoff Store**, and full `32 / 32` tool `useWorkspaceScopedState` persistence; full verification & benchmark metrics live in [docs/n1-v2/PHASE_07_REPORT.md](docs/n1-v2/PHASE_07_REPORT.md); Phases 08–19 remain planned in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
 
 [Explore Live Web App](https://n1-pi-eight.vercel.app) • [API Endpoint](https://n1-api.onrender.com/health) • [Deployment Guide](#-zero-cost-production-deployment) • [Documentation](#-documentation-index)
 
@@ -479,11 +479,12 @@ Deploy the entire platform with **₹0 / $0 monthly cost** using **Vercel** + **
 - [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md) — 20 development phases (`Phase 00`–`19`) and 22 finalized N1 2.0 features.
 - [docs/n1-v2/ARCHITECTURE.md](docs/n1-v2/ARCHITECTURE.md) — Verified full-stack topology, routes, `32` tools, `27` shared UI primitives, and WebSocket protocols.
 - [docs/n1-v2/DESIGN_SYSTEM.md](docs/n1-v2/DESIGN_SYSTEM.md), [docs/n1-v2/BRAND_ASSETS.md](docs/n1-v2/BRAND_ASSETS.md), [docs/n1-v2/GRAPHICS_ENGINE.md](docs/n1-v2/GRAPHICS_ENGINE.md), [docs/n1-v2/MOTION_SYSTEM.md](docs/n1-v2/MOTION_SYSTEM.md), [docs/n1-v2/APP_SHELL.md](docs/n1-v2/APP_SHELL.md), & [docs/n1-v2/RESPONSIVE_ARCHITECTURE.md](docs/n1-v2/RESPONSIVE_ARCHITECTURE.md) — Calibrated themes, SIL OFL 1.1 typography (`87.9 KB`), Adaptive 3D Spatial Core, 6-Mode Shell, & `320px–3840px` Responsive Architecture.
-- [docs/n1-v2/IMPLEMENTATION_STATUS.md](docs/n1-v2/IMPLEMENTATION_STATUS.md) — Module status census, Phase 01–06 completions, and remaining backlog.
-- [docs/n1-v2/PROCESSING_ENGINE.md](docs/n1-v2/PROCESSING_ENGINE.md), [docs/n1-v2/WORKER_ARCHITECTURE.md](docs/n1-v2/WORKER_ARCHITECTURE.md), [docs/n1-v2/TOOL_REGISTRY.md](docs/n1-v2/TOOL_REGISTRY.md), & [docs/n1-v2/PERFORMANCE_BENCHMARKS.md](docs/n1-v2/PERFORMANCE_BENCHMARKS.md) — Shared client processing engine, Web Worker pool lifecycle, `32`-tool / `34`-operation registry, and benchmark methodology.
+- [docs/n1-v2/IMPLEMENTATION_STATUS.md](docs/n1-v2/IMPLEMENTATION_STATUS.md) — Module status census, Phase 01–07 completions, and remaining backlog.
+- [docs/n1-v2/PROCESSING_ENGINE.md](docs/n1-v2/PROCESSING_ENGINE.md), [docs/n1-v2/WORKER_ARCHITECTURE.md](docs/n1-v2/WORKER_ARCHITECTURE.md), [docs/n1-v2/TOOL_REGISTRY.md](docs/n1-v2/TOOL_REGISTRY.md), & [docs/n1-v2/PERFORMANCE_BENCHMARKS.md](docs/n1-v2/PERFORMANCE_BENCHMARKS.md) — Shared client processing engine, Web Worker pool lifecycle, `32`-tool / `36`-operation registry, and benchmark methodology.
 - [docs/n1-v2/COMMAND_REGISTRY.md](docs/n1-v2/COMMAND_REGISTRY.md), [docs/n1-v2/WORKSPACE_ARCHITECTURE.md](docs/n1-v2/WORKSPACE_ARCHITECTURE.md), & [docs/n1-v2/DASHBOARD_CUSTOMIZATION.md](docs/n1-v2/DASHBOARD_CUSTOMIZATION.md) — Global Command Center typed registry, Multi-Tool Workspace tab/split architecture, and Customizable Dashboard & Collections persistence.
-- [docs/n1-v2/PHASE_01_REPORT.md](docs/n1-v2/PHASE_01_REPORT.md), [docs/n1-v2/PHASE_02_REPORT.md](docs/n1-v2/PHASE_02_REPORT.md), [docs/n1-v2/PHASE_03_REPORT.md](docs/n1-v2/PHASE_03_REPORT.md), [docs/n1-v2/PHASE_04_REPORT.md](docs/n1-v2/PHASE_04_REPORT.md), [docs/n1-v2/PHASE_05_REPORT.md](docs/n1-v2/PHASE_05_REPORT.md), & [docs/n1-v2/PHASE_06_REPORT.md](docs/n1-v2/PHASE_06_REPORT.md) — Phase verification and delivery reports.
-- [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md) — Test & verification index pointing to latest Phase 06 results plus historical Phase 01–05 logs.
+- [docs/n1-v2/FILE_INSPECTOR.md](docs/n1-v2/FILE_INSPECTOR.md), [docs/n1-v2/SMART_CLIPBOARD.md](docs/n1-v2/SMART_CLIPBOARD.md), [docs/n1-v2/TASK_MANAGER.md](docs/n1-v2/TASK_MANAGER.md), & [docs/n1-v2/ASSET_HANDOFFS.md](docs/n1-v2/ASSET_HANDOFFS.md) — N1 Lens inspector (`/inspect`), Smart Clipboard shelf, N1 Activity task manager, and typed `SharedAssetStore` handoffs across all `32` tools.
+- [docs/n1-v2/PHASE_01_REPORT.md](docs/n1-v2/PHASE_01_REPORT.md), [docs/n1-v2/PHASE_02_REPORT.md](docs/n1-v2/PHASE_02_REPORT.md), [docs/n1-v2/PHASE_03_REPORT.md](docs/n1-v2/PHASE_03_REPORT.md), [docs/n1-v2/PHASE_04_REPORT.md](docs/n1-v2/PHASE_04_REPORT.md), [docs/n1-v2/PHASE_05_REPORT.md](docs/n1-v2/PHASE_05_REPORT.md), [docs/n1-v2/PHASE_06_REPORT.md](docs/n1-v2/PHASE_06_REPORT.md), & [docs/n1-v2/PHASE_07_REPORT.md](docs/n1-v2/PHASE_07_REPORT.md) — Phase verification and delivery reports.
+- [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md) — Test & verification index pointing to latest Phase 07 results plus historical Phase 01–06 logs.
 - [docs/n1-v2/SECURITY.md](docs/n1-v2/SECURITY.md), [docs/n1-v2/KNOWN_LIMITATIONS.md](docs/n1-v2/KNOWN_LIMITATIONS.md), [docs/n1-v2/DECISIONS.md](docs/n1-v2/DECISIONS.md), and [CHANGELOG.md](CHANGELOG.md).
 
 ### Original Specifications

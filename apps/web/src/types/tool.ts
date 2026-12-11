@@ -87,8 +87,22 @@ export interface OperationDefinition<TConfig = Record<string, unknown>, TInput =
   resourceClass: ResourceClass;
   cancellable: boolean;
   supportsBatch: boolean;
+  supportsPause?: boolean;
+  supportsRetry?: boolean;
+  supportsDetach?: boolean;
   validateConfig?: (config: TConfig) => { valid: boolean; error?: string };
   executeInline?: (input: TInput, config: TConfig) => Promise<TOutput> | TOutput;
+}
+
+export interface OperationExecutionContext {
+  signal: AbortSignal;
+  lowMemoryMode: boolean;
+  waitIfPaused?: () => Promise<void>;
+  onProgress: (
+    progress: number,
+    stage?: string,
+    units?: { completedUnits?: number; totalUnits?: number }
+  ) => void;
 }
 
 export interface OperationAdapter<TConfig = Record<string, unknown>, TInput = unknown, TOutput = unknown> {
@@ -96,11 +110,7 @@ export interface OperationAdapter<TConfig = Record<string, unknown>, TInput = un
   run: (
     input: TInput,
     config: TConfig,
-    ctx: {
-      signal: AbortSignal;
-      lowMemoryMode: boolean;
-      onProgress: (progress: number, stage?: string) => void;
-    }
+    ctx: OperationExecutionContext
   ) => Promise<TOutput>;
 }
 

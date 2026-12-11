@@ -5,9 +5,9 @@ import { useWorkspaceScopedState } from '../../../lib/workspace/instance-state';
 
 // ── 1. GST Calculator ───────────────────────────────────────────────────────
 export function GstCalculatorTool() {
-  const [amount, setAmount] = useState<number>(10000);
-  const [rate, setRate] = useState<number>(18);
-  const [isInclusive, setIsInclusive] = useState<boolean>(false);
+  const [amount, setAmount] = useWorkspaceScopedState<number>('gst_amount', 10000);
+  const [rate, setRate] = useWorkspaceScopedState<number>('gst_rate', 18);
+  const [isInclusive, setIsInclusive] = useWorkspaceScopedState<boolean>('gst_inclusive', false);
 
   const rates = [3, 5, 12, 18, 28];
 
@@ -151,9 +151,9 @@ export function GstCalculatorTool() {
 
 // ── 2. Loan EMI Calculator ──────────────────────────────────────────────────
 export function EmiCalculatorTool() {
-  const [loanAmount, setLoanAmount] = useState<number>(1000000);
-  const [interestRate, setInterestRate] = useState<number>(8.5);
-  const [tenureYears, setTenureYears] = useState<number>(5);
+  const [loanAmount, setLoanAmount] = useWorkspaceScopedState<number>('emi_loan', 1000000);
+  const [interestRate, setInterestRate] = useWorkspaceScopedState<number>('emi_rate', 8.5);
+  const [tenureYears, setTenureYears] = useWorkspaceScopedState<number>('emi_tenure', 5);
 
   const { monthlyEmi, totalInterest, totalPayment } = useMemo(() => {
     const P = Number(loanAmount) || 0;
@@ -365,9 +365,9 @@ export function PercentageCalculatorTool() {
 
 // ── 4. Discount & Savings Calculator ────────────────────────────────────────
 export function DiscountCalculatorTool() {
-  const [originalPrice, setOriginalPrice] = useState<number>(2499);
-  const [discountPercent, setDiscountPercent] = useState<number>(30);
-  const [extraCoupon, setExtraCoupon] = useState<number>(10);
+  const [originalPrice, setOriginalPrice] = useWorkspaceScopedState<number>('disc_price', 2499);
+  const [discountPercent, setDiscountPercent] = useWorkspaceScopedState<number>('disc_pct', 30);
+  const [extraCoupon, setExtraCoupon] = useWorkspaceScopedState<number>('disc_extra', 10);
 
   const { finalPrice, totalSaved, effectivePercent } = useMemo(() => {
     const p = Number(originalPrice) || 0;
@@ -465,7 +465,7 @@ export function DiscountCalculatorTool() {
 
 // ── 5. Age & Milestone Calculator ───────────────────────────────────────────
 export function AgeCalculatorTool() {
-  const [birthDate, setBirthDate] = useState('2000-01-15');
+  const [birthDate, setBirthDate] = useWorkspaceScopedState<string>('age_birthDate', '2000-01-15');
   const [referenceNow, setReferenceNow] = useState<Date | null>(null);
 
   useEffect(() => {
