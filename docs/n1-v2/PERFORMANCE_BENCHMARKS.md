@@ -1,0 +1,21 @@
+# N1 2.0 Performance & Bundle Benchmarks (Methodology & Index)
+
+> All exact measured route bundle, Web Vitals, batch conversion, cancellation, and cross-browser benchmark tables are recorded canonically in [PHASE_05_REPORT.md](./PHASE_05_REPORT.md) to avoid metric duplication or divergence across documents.
+
+---
+
+## 1. Measurement Methodology
+
+1. **Build Bundle Analysis:** Recorded from `pnpm build` (`Next.js 15.5.26` production compiler route output) after clean `.next` compilation, tracking shared First Load JS (`103 kB`) and individual route chunks.
+2. **Cold vs Warm Network Navigation:** Measured in headless Playwright Chromium (`1440×900`) against local built production `@n1/web` (`start:web` on port `3000`) using Chrome DevTools Protocol (`Network.responseReceived` / `Network.loadingFinished`) and `PerformanceObserver` (`largest-contentful-paint` and non-input `layout-shift`):
+   - **Cold runs** use an isolated fresh browser context per route (`waitUntil: 'networkidle'`).
+   - **Warm runs** prime a shared context once and measure subsequent navigation with disk-cached JS (`jsTransferKb: 0`).
+3. **Client Batch Processing & Memory Telemetry:** Measured interactively on `/tools/image-converter` with distinct generated PNG payloads (`PNG -> WebP`), tracking conversion wall time, ZIP generation time, `URL.createObjectURL` / `URL.revokeObjectURL` lifecycle counts, `performance.memory.usedJSHeapSize` *(Chromium main-thread V8 heap only — does not reflect separate Worker or native libheif WASM pages)*, mid-batch UI cancellation latency, and route-unmount cleanup with `0` console/page errors.
+
+---
+
+## 2. Benchmark Summary Pointers
+
+- **Per-Tool Bundle Split Impact:** See Sections `3.A` and `3.B` of [PHASE_05_REPORT.md](./PHASE_05_REPORT.md) (`/tools/[slug]` reduced from `401 kB` -> `123 kB`, cold JS transfer reduced `-38.9%` to `-45.6%` across `/tools` and utility routes, CLS `<= 0.0544`).
+- **Batch Processing & Cancellation Metrics:** See Section `3.C` of [PHASE_05_REPORT.md](./PHASE_05_REPORT.md) (`10` / `100` / `500` synthetic batches, ZIP packaging, LRU URL cleanup, and `316 ms` mid-batch cancellation).
+- **Remaining Realistic 12 MP Camera Batch Benchmarking Gap:** Documented candidly in Section `4` of [PHASE_05_REPORT.md](./PHASE_05_REPORT.md) and [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md).

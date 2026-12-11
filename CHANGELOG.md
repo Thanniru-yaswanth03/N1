@@ -2,6 +2,19 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase05] — 2026-12-11 (Branch: `n1-v2`)
+### Added
+- **Typed Tool & Operation Registry (`apps/web/src/types/tool.ts`, `apps/web/src/lib/tools/registry.ts`):** Defined typed capabilities, browser requirements, resource classes, and offline guarantees across all `32` client utilities and `34` registered operations (including `qr-generator` -> `qr-code-generator` alias resolution and `createInlineOperationAdapter`).
+- **Shared Client Processing Infrastructure (`apps/web/src/lib/processing/`):** Implemented `N1ProcessingEngine`, `ProcessingJobStore` (with `attemptId` stale-completion guards), `AdaptiveJobScheduler`, `SharedWorkerPool`, `SharedAssetStore` (refcounted OPFS + IndexedDB + RAM fallback with orphan cleanup), `resourceLifecycle`, `capability-detector.ts`, `resource-budget.ts`, sanitized error normalization, and `workload-coordinator.ts` graphics yielding ([PROCESSING_ENGINE.md](docs/n1-v2/PROCESSING_ENGINE.md), [WORKER_ARCHITECTURE.md](docs/n1-v2/WORKER_ARCHITECTURE.md)).
+- **Live Processing Diagnostics Panel (`ProcessingDiagnosticsPanel.tsx`, `/design-system`):** Mounted inside the Spatial & 3D Quality tab with live Worker/Job/Asset/URL counters, capability badges, `Auto Resource Management`, `Low-Memory Mode`, Concurrency slider (`Switch.tsx` updated with `aria-label` forwarding), and one-click inactive temporary asset cleanup.
+- **Phase 05 Verification & Documentation:** Added `phase05-processing-engine.test.ts` (`6` unit tests) and `phase05-performance.spec.ts` (`4` E2E tests), created `PHASE_05_REPORT.md`, `PROCESSING_ENGINE.md`, `WORKER_ARCHITECTURE.md`, `PERFORMANCE_BENCHMARKS.md`, and `TOOL_REGISTRY.md`, and saved `4` verified screenshots in `docs/screenshots/n1-v2-phase05/`.
+
+### Changed
+- **Authoritative Roadmap Reconciliation (`docs/n1-v2/ROADMAP.md`, `apps/web/src/app/tools/page.tsx`):** Aligned governance docs and upcoming Studio labels with the finalized 20-phase / 22-feature schedule.
+- **Per-Tool Bundle Splitting (`ToolRunner.tsx` & standalone tools):** Extracted `CronParserTool`, `RegexTesterTool`, `MarkdownFormatterTool`, `JpgToPdfTool`, `QrGeneratorTool`, and `ImageMetadataTool` into standalone lazy modules (`next/dynamic` + `ToolChunkErrorBoundary` retry + `ssr: false` on file-input media tools + `min-h-[380px] sm:min-h-[420px]` skeletons), cutting `/tools/[slug]` First Load JS from `401 kB` -> `123 kB`.
+- **Universal Image Converter Migration (`ImageConverterTool.tsx`, `worker-pool.ts`, `memory-manager.ts`, `adapter.ts`, `Modals.tsx`, `QueueList.tsx`, `download-manager.ts`):** Migrated batch & ZIP orchestration onto `processingEngine`, bounded `QueueList` thumbnail workers (`<= 2`, `1` in Low-Memory Mode), shared `BeforeAfterModal` pool + abort controller cleanup, and added `AbortSignal` support to `buildStreamingZipArchives`.
+- **Verification:** Post-final-edit checks and measured cold/warm + batch benchmarks are recorded canonically in [docs/n1-v2/PHASE_05_REPORT.md](docs/n1-v2/PHASE_05_REPORT.md).
+
 ## [2.0.0-phase04] — 2026-12-10 (Branch: `n1-v2`)
 ### Added
 - **Adaptive 6-Mode Application Shell (`apps/web/src/components/shell/`, `SiteShell.tsx`, `Navbar.tsx`, `layout.tsx`):** Added `ShellProvider` & `shell-mode.ts` (`portal`, `workspace`, `tool-workspace`, `board-fullscreen`, `duel-focused`, `admin`), collapsible desktop `AppSidebar` (`236px`/`68px`, persisted via `n1-sidebar-collapsed`, compact-by-default on `1024px–1279px` laptops, Quick Tools favorites/recents, Search `⌘K`, Theme, UI/3D & Admin links), safe-area/keyboard/landscape-aware `MobileBottomNav`, `WorkspaceContainer`, `AdaptiveSplitPane`, and `CollapsiblePanel`.

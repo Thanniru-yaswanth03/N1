@@ -19,7 +19,6 @@ import {
   mergeItemSettings,
 } from '../../../lib/image-converter/conversion-queue';
 import {
-  buildStreamingZipArchives,
   DiskCollisionPolicy,
   downloadSingleConvertedItem,
   getConvertedBlobForItem,
@@ -49,7 +48,16 @@ import {
   QueueItem,
 } from '../../../lib/image-converter/types';
 import { isConvertibleImageFormat } from '../../../lib/image-converter/validation';
-import { ImageWorkerPool } from '../../../lib/image-converter/worker-pool';
+import { disposeSharedImageWorkerPool } from '../../../lib/image-converter/worker-pool';
+import {
+  imageBatchConvertAdapter,
+  archiveZipBuildAdapter,
+  registerImageConverterAdapters,
+  type ImageConvertAdapterInput,
+  type ZipBuildAdapterInput,
+} from '../../../lib/image-converter/adapter';
+import { processingEngine } from '../../../lib/processing/engine';
+import { sharedAssetStore } from '../../../lib/processing/asset-store';
 import { setHeavyWorkload } from '../../../lib/graphics/workload-coordinator';
 import { SettingsSidebar } from './image-converter/SettingsSidebar';
 import { QueueList, QueueViewMode } from './image-converter/QueueList';
@@ -134,17 +142,19 @@ export function ImageConverterTool() {
   const [summaryReport, setSummaryReport] = useState<ConversionSummaryReport | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
 
-  // Refs for inputs, worker pool & cancellation
+  // Refs for inputs & cancellation
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
-  const workerPoolRef = useRef<ImageWorkerPool | null>(null);
   const pauseRef = useRef(false);
   const cancelRef = useRef(false);
 
-  // Probe actual browser capabilities + OPFS on mount & clean up workers/OPFS on unmount
+  // Register adapters, probe actual browser capabilities + OPFS & sweep orphaned sessions on mount
   useEffect(() => {
     let mounted = true;
     const sessionId = sessionIdRef.current;
+    registerImageConverterAdapters();
+    void processingEngine.warmupCapabilities();
+    void sharedAssetStore.sweepOrphanedOpfsSessions(new Set([sessionId]));
 
     async function init() {
       const [caps, opfsOk] = await Promise.all([
@@ -156,6 +166,10 @@ export function ImageConverterTool() {
       setOpfsActive(opfsOk);
       setConcurrency(caps.recommendedConcurrency);
       setLowMemoryMode(caps.recommendedLowMemoryMode);
+      processingEngine.setPreferences({
+        lowMemoryMode: caps.recommendedLowMemoryMode,
+        concurrencyLimit: caps.recommendedConcurrency,
+      });
       // Adjust default ZIP chunk split safely on mobile/low-RAM devices
       if (caps.recommendedLowMemoryMode) {
         setZipSplitMb(150);
@@ -171,12 +185,20 @@ export function ImageConverterTool() {
     return () => {
       mounted = false;
       cancelRef.current = true;
-      workerPoolRef.current?.dispose();
-      workerPoolRef.current = null;
+      processingEngine.cancelOwnerJobs(sessionId, 'Image Converter unmounted');
+      disposeSharedImageWorkerPool();
       revokeAllTrackedObjectUrls();
-      cleanupOpfsSession(sessionId);
+      void sharedAssetStore.clearSession(sessionId);
+      void cleanupOpfsSession(sessionId);
     };
   }, []);
+
+  useEffect(() => {
+    processingEngine.setPreferences({
+      lowMemoryMode,
+      concurrencyLimit: concurrency,
+    });
+  }, [lowMemoryMode, concurrency]);
 
   // Periodic UI timer while batch runs for live ETA/elapsed clock
   useEffect(() => {
@@ -506,22 +528,19 @@ export function ImageConverterTool() {
     cancelRef.current = false;
     setIsPaused(false);
     setIsRunning(true);
+    registerImageConverterAdapters();
     const runStartMs = Date.now();
     setStartedAt(runStartMs);
 
     const activeConcurrency = lowMemoryMode ? 1 : Math.max(1, concurrency);
-    if (!workerPoolRef.current) {
-      workerPoolRef.current = new ImageWorkerPool(activeConcurrency);
-    } else {
-      workerPoolRef.current.setMaxWorkers(activeConcurrency);
-    }
-
-    const pool = workerPoolRef.current;
+    processingEngine.setPreferences({
+      lowMemoryMode,
+      concurrencyLimit: activeConcurrency,
+    });
     const totalConvertibleDigits = String(
       settings.sequentialStart + queuedJobs.length
     ).length;
 
-    let cursor = 0;
     const usedZipNames = new Set<string>();
 
     // Assign stable deterministic sequential indices upfront
@@ -530,62 +549,58 @@ export function ImageConverterTool() {
       seqIndexById.set(job.id, settings.sequentialStart + idx);
     });
 
-    const runNextWorkerLoop = async () => {
-      while (!cancelRef.current) {
-        while (pauseRef.current && !cancelRef.current) {
-          await new Promise(r => setTimeout(r, 150));
-        }
-        if (cancelRef.current) break;
+    const jobTasks = queuedJobs.map((jobStub, idx) => {
+      const liveItem = itemsRef.current.find(i => i.id === jobStub.id) || jobStub;
+      if (liveItem.status === 'skipped') {
+        return Promise.resolve();
+      }
 
-        const nextIdx = cursor++;
-        if (nextIdx >= queuedJobs.length) break;
+      const effectiveSettings = mergeItemSettings(settings, liveItem);
+      const linkedAae =
+        liveItem.linkedAaeIds && liveItem.linkedAaeIds.length > 0
+          ? itemsRef.current.find(i => i.id === liveItem.linkedAaeIds![0])
+          : undefined;
 
-        const jobStub = queuedJobs[nextIdx]!;
-        const liveItem = itemsRef.current.find(i => i.id === jobStub.id) || jobStub;
-        if (liveItem.status === 'skipped') continue;
+      const { promise } = processingEngine.submitJob<
+        { maxWorkers?: number },
+        ImageConvertAdapterInput,
+        Awaited<ReturnType<typeof imageBatchConvertAdapter.run>>
+      >({
+        operationId: 'image.batch.convert',
+        ownerId: sessionIdRef.current,
+        priority: queuedJobs.length === 1 ? 'foreground' : 'batch',
+        estimatedMemoryBytes: Math.max(8 * 1024 * 1024, liveItem.file.size * 6),
+        config: { maxWorkers: activeConcurrency },
+        input: {
+          jobId: liveItem.id,
+          file: liveItem.file,
+          sourceFormat: liveItem.detection.detectedFormat,
+          settings: effectiveSettings,
+          nativeHeicSupported: Boolean(capabilities?.nativeDecoders.heic),
+          aaeData: linkedAae?.aaeData,
+          knownDimensions: liveItem.dimensions,
+          onStageProgress: (stage, progress, sourceDims) => {
+            setItems(prev =>
+              prev.map(it =>
+                it.id === liveItem.id
+                  ? {
+                      ...it,
+                      status: stage,
+                      progress,
+                      dimensions: sourceDims || it.dimensions,
+                    }
+                  : it
+              )
+            );
+          },
+        },
+      });
 
-        const effectiveSettings = mergeItemSettings(settings, liveItem);
+      return promise
+        .then(async out => {
+          if (cancelRef.current) return;
 
-        // Find primary linked AAE sidecar if any
-        const linkedAae =
-          liveItem.linkedAaeIds && liveItem.linkedAaeIds.length > 0
-            ? itemsRef.current.find(i => i.id === liveItem.linkedAaeIds![0])
-            : undefined;
-
-        setItems(prev =>
-          prev.map(it =>
-            it.id === liveItem.id ? { ...it, status: 'decoding', progress: 20 } : it
-          )
-        );
-
-        try {
-          const out = await pool.runJob({
-            jobId: liveItem.id,
-            file: liveItem.file,
-            sourceFormat: liveItem.detection.detectedFormat,
-            settings: effectiveSettings,
-            lowMemoryMode,
-            nativeHeicSupported: Boolean(capabilities?.nativeDecoders.heic),
-            aaeData: linkedAae?.aaeData,
-            onProgress: (stage, progress, sourceDims) => {
-              setItems(prev =>
-                prev.map(it =>
-                  it.id === liveItem.id
-                    ? {
-                        ...it,
-                        status: stage,
-                        progress,
-                        dimensions: sourceDims || it.dimensions,
-                      }
-                    : it
-                )
-              );
-            },
-          });
-
-          if (cancelRef.current) break;
-
-          const seqNum = seqIndexById.get(liveItem.id) || nextIdx + 1;
+          const seqNum = seqIndexById.get(liveItem.id) || idx + 1;
           const { filename, relativeOutputPath } = buildOutputFilename({
             item: liveItem,
             settings: effectiveSettings,
@@ -603,7 +618,6 @@ export function ImageConverterTool() {
           let outputBlob: Blob | undefined;
           let writtenDirect = false;
 
-          // If Direct Folder Write is attached, stream straight to disk and discard memory immediately!
           if (directDiskDirHandle) {
             const diskRes = await writeBlobToDirectoryHandle({
               rootDir: directDiskDirHandle,
@@ -615,7 +629,6 @@ export function ImageConverterTool() {
             writtenDirect = !diskRes.skipped;
           }
 
-          // Store in OPFS disk cache if available, otherwise keep Blob reference cleanly
           if (opfsActive) {
             const key = `${liveItem.id}.${effectiveSettings.outputFormat}`;
             const saved = await writeBlobToOpfs(sessionIdRef.current, key, out.blob);
@@ -626,11 +639,8 @@ export function ImageConverterTool() {
             }
           } else if (!writtenDirect) {
             outputBlob = out.blob;
-          } else {
-            // Even when streamed to disk, keep OPFS or light fallback for small batches only if not lowMemoryMode
-            if (!lowMemoryMode) {
-              outputBlob = out.blob;
-            }
+          } else if (!lowMemoryMode) {
+            outputBlob = out.blob;
           }
 
           setItems(prev =>
@@ -658,7 +668,9 @@ export function ImageConverterTool() {
                 : it
             )
           );
-        } catch (err) {
+        })
+        .catch(err => {
+          if (cancelRef.current) return;
           const errorMessage =
             err instanceof Error ? err.message : 'Unexpected conversion error.';
           setItems(prev =>
@@ -673,12 +685,10 @@ export function ImageConverterTool() {
                 : it
             )
           );
-        }
-      }
-    };
+        });
+    });
 
-    const workers = Array.from({ length: activeConcurrency }, () => runNextWorkerLoop());
-    await Promise.all(workers);
+    await Promise.all(jobTasks);
 
     const totalMs = Math.max(1, Date.now() - runStartMs);
     setLastBatchDurationMs(totalMs);
@@ -729,16 +739,19 @@ export function ImageConverterTool() {
   const handleTogglePause = () => {
     pauseRef.current = !pauseRef.current;
     setIsPaused(pauseRef.current);
+    if (pauseRef.current) {
+      processingEngine.pauseOwner(sessionIdRef.current);
+    } else {
+      processingEngine.resumeOwner(sessionIdRef.current);
+    }
   };
 
   const handleCancelBatch = () => {
     cancelRef.current = true;
     pauseRef.current = false;
     setIsPaused(false);
-    if (workerPoolRef.current) {
-      workerPoolRef.current.dispose();
-      workerPoolRef.current = null;
-    }
+    processingEngine.cancelOwnerJobs(sessionIdRef.current, 'Cancelled by user');
+    disposeSharedImageWorkerPool();
     setIsRunning(false);
     setItems(prev =>
       prev.map(it =>
@@ -788,15 +801,26 @@ export function ImageConverterTool() {
         storageBackend: directDiskDirHandle ? 'direct-disk' : opfsActive ? 'opfs' : 'memory',
       });
 
-      const archives = await buildStreamingZipArchives({
-        items: targets,
-        sessionId: sessionIdRef.current,
-        preserveFolderStructure,
-        splitThresholdBytes: zipSplitMb * 1024 * 1024,
-        summaryReport: report,
-        onProgress: (current, total, partIndex) =>
-          setZipProgress({ current, total, partIndex }),
+      const { promise: zipPromise } = processingEngine.submitJob<
+        Record<string, never>,
+        ZipBuildAdapterInput,
+        Awaited<ReturnType<typeof archiveZipBuildAdapter.run>>
+      >({
+        operationId: 'archive.zip.build',
+        ownerId: sessionIdRef.current,
+        priority: 'foreground',
+        config: {},
+        input: {
+          items: targets,
+          sessionId: sessionIdRef.current,
+          preserveFolderStructure,
+          splitThresholdBytes: zipSplitMb * 1024 * 1024,
+          summaryReport: report,
+          onArchiveProgress: (current, total, partIndex) =>
+            setZipProgress({ current, total, partIndex }),
+        },
       });
+      const archives = await zipPromise;
 
       for (let i = 0; i < archives.length; i++) {
         const arc = archives[i]!;

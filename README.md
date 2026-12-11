@@ -15,9 +15,9 @@
 ![Express](https://img.shields.io/badge/Express-4.22.3-000000?style=flat-square&logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_9.10-47A248?style=flat-square&logo=mongodb&logoColor=white)
 ![WebSockets](https://img.shields.io/badge/WebSockets-ws_8.22-010101?style=flat-square&logo=socketdotio&logoColor=white)
-![Unit_Tests](https://img.shields.io/badge/Unit_&_Integration-416_Passed_(Sequential)-success?style=flat-square)
-![E2E_Tests](https://img.shields.io/badge/Playwright_E2E-85%2F85_Passed-success?style=flat-square)
-![Branch](https://img.shields.io/badge/N1_2.0_Branch-Phase_04_Complete-7C3AED?style=flat-square)
+![Unit_Tests](https://img.shields.io/badge/Unit_&_Integration-422_Passed_(Sequential)-success?style=flat-square)
+![E2E_Tests](https://img.shields.io/badge/Playwright_E2E-89%2F89_Passed-success?style=flat-square)
+![Branch](https://img.shields.io/badge/N1_2.0_Branch-Phase_05_Complete-7C3AED?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blueviolet?style=flat-square)
 
 <br/>
@@ -26,7 +26,7 @@
 
 A privacy-first web ecosystem combining self-destructing file & text drops, real-time collaborative whiteboards, competitive 1v1 technical duels, and **32 client-side developer & media utilities** (including a 100% local HEIC/AAE Universal Batch Image Converter).
 
-> **Development Status:** Production (`main` @ `d559746`) serves N1 v1.1. **N1 2.0** development is active on branch `n1-v2` (**Phase 04 Complete** — 6-mode `ShellProvider`, collapsible `AppSidebar` + `1024px` compact auto-rail, keyboard/landscape-aware `MobileBottomNav`, bidirectional Portal + `N1SpatialCore` sync, Tools Grid/List & sticky clearance, and full Admin Obsidian Dark / Mineral Paper Light theme parity verified across **Chromium, Firefox & WebKit** over `320px–3840px`; Phases 05–19 remain planned in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
+> **Development Status:** Production (`main` @ `d559746`) serves N1 v1.1. **N1 2.0** development is active on branch `n1-v2` (**Phase 05 Complete** — per-tool `ToolRunner` code splitting reducing `/tools/[slug]` First Load JS from `401 kB` → `123 kB`, typed `32`-tool / `34`-operation registry, shared browser processing engine & worker pool in `apps/web/src/lib/processing/`, migrated Image Converter pipeline, and `/design-system` diagnostics UI; full verification & benchmark tables live in [docs/n1-v2/PHASE_05_REPORT.md](docs/n1-v2/PHASE_05_REPORT.md); Phases 06–19 remain planned in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
 
 [Explore Live Web App](https://n1-pi-eight.vercel.app) • [API Endpoint](https://n1-api.onrender.com/health) • [Deployment Guide](#-zero-cost-production-deployment) • [Documentation](#-documentation-index)
 
@@ -399,7 +399,7 @@ PROJECT_N1/
 
 ---
 
-## 🧪 Running Automated Tests & Phase 04 Verification Status
+## 🧪 Running Automated Tests & Phase 05 Verification Status
 
 ```bash
 # Run TypeScript compilation checks across all workspace packages (0 errors)
@@ -409,17 +409,17 @@ pnpm typecheck
 pnpm lint
 pnpm --filter @n1/web lint
 
-# Run unit & integration suites sequentially (416 total tests: 43 validation, 260 api, 113 web)
+# Run unit & integration suites sequentially (root script uses --workspace-concurrency=1)
 pnpm test
 
 # Build production bundles for all packages and Next.js (49 static/dynamic routes)
 pnpm build
 
-# Run full Playwright E2E suite against built local servers (85 / 85 passed)
+# Run full Playwright E2E suite against built local servers
 npx playwright test
 ```
 
-> **Verified Phase 04 Gate (`n1-v2`):** `pnpm typecheck`, root `pnpm lint`, and `pnpm --filter @n1/web lint` report `0` errors; `pnpm test` passes **416 / 416** tests sequentially across 28 files; `pnpm build` compiles **49 / 49** Next.js routes keeping shared First Load JS unchanged at `103 kB` (`/tools/[slug]` `401 kB`); all **85 / 85** Chromium Playwright E2E tests (`3.4m`), cross-browser sweeps on **Chromium, Firefox (`155.0`), and WebKit (`26.6`)**, and **21-viewport + Zoom (`125%–200%`)** checks pass with `0` horizontal overflow (`LCP 212 ms`, `CLS 0.0002` on `/`). Detailed evidence in [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md) and [docs/n1-v2/PHASE_04_REPORT.md](docs/n1-v2/PHASE_04_REPORT.md).
+> **Verified Phase 05 Gate (`n1-v2`):** All post-final-edit checks (`pnpm typecheck`, root & `@n1/web` ESLint, **422 / 422** sequential unit/integration tests across 29 files, **49 / 49** built Next.js routes cutting `/tools/[slug]` to `123 kB`, **89 / 89** Chromium Playwright E2E tests, cross-browser smoke checks across Chromium/Firefox/WebKit, Cold/Warm route Web Vitals, and synthetic batch benchmarks) are recorded canonically in **[docs/n1-v2/PHASE_05_REPORT.md](docs/n1-v2/PHASE_05_REPORT.md)** and [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md).
 
 ## ⚙️ Environment Variables & Browser Compatibility
 
@@ -465,9 +465,10 @@ Deploy the entire platform with **₹0 / $0 monthly cost** using **Vercel** + **
 - [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md) — 20 development phases (`Phase 00`–`19`) and 22 finalized N1 2.0 features.
 - [docs/n1-v2/ARCHITECTURE.md](docs/n1-v2/ARCHITECTURE.md) — Verified full-stack topology, routes, `32` tools, `27` shared UI primitives, and WebSocket protocols.
 - [docs/n1-v2/DESIGN_SYSTEM.md](docs/n1-v2/DESIGN_SYSTEM.md), [docs/n1-v2/BRAND_ASSETS.md](docs/n1-v2/BRAND_ASSETS.md), [docs/n1-v2/GRAPHICS_ENGINE.md](docs/n1-v2/GRAPHICS_ENGINE.md), [docs/n1-v2/MOTION_SYSTEM.md](docs/n1-v2/MOTION_SYSTEM.md), [docs/n1-v2/APP_SHELL.md](docs/n1-v2/APP_SHELL.md), & [docs/n1-v2/RESPONSIVE_ARCHITECTURE.md](docs/n1-v2/RESPONSIVE_ARCHITECTURE.md) — Calibrated themes, SIL OFL 1.1 typography (`87.9 KB`), Adaptive 3D Spatial Core, 6-Mode Shell, & `320px–3840px` Responsive Architecture.
-- [docs/n1-v2/IMPLEMENTATION_STATUS.md](docs/n1-v2/IMPLEMENTATION_STATUS.md) — Module status census, Phase 01–04 completions, and remaining backlog.
-- [docs/n1-v2/PHASE_01_REPORT.md](docs/n1-v2/PHASE_01_REPORT.md), [docs/n1-v2/PHASE_02_REPORT.md](docs/n1-v2/PHASE_02_REPORT.md), [docs/n1-v2/PHASE_03_REPORT.md](docs/n1-v2/PHASE_03_REPORT.md), & [docs/n1-v2/PHASE_04_REPORT.md](docs/n1-v2/PHASE_04_REPORT.md) — Phase verification and delivery reports.
-- [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md) — Verified Phase 04 build, `416` unit/integration tests, `85` E2E specs, cross-browser (`Chromium`, `Firefox`, `WebKit`), Web Vitals (`LCP 212 ms`, `CLS 0.0002`), and `320px`–`3840px` results.
+- [docs/n1-v2/IMPLEMENTATION_STATUS.md](docs/n1-v2/IMPLEMENTATION_STATUS.md) — Module status census, Phase 01–05 completions, and remaining backlog.
+- [docs/n1-v2/PROCESSING_ENGINE.md](docs/n1-v2/PROCESSING_ENGINE.md), [docs/n1-v2/WORKER_ARCHITECTURE.md](docs/n1-v2/WORKER_ARCHITECTURE.md), [docs/n1-v2/TOOL_REGISTRY.md](docs/n1-v2/TOOL_REGISTRY.md), & [docs/n1-v2/PERFORMANCE_BENCHMARKS.md](docs/n1-v2/PERFORMANCE_BENCHMARKS.md) — Shared client processing engine, Web Worker pool lifecycle, `32`-tool / `34`-operation registry, and benchmark methodology.
+- [docs/n1-v2/PHASE_01_REPORT.md](docs/n1-v2/PHASE_01_REPORT.md), [docs/n1-v2/PHASE_02_REPORT.md](docs/n1-v2/PHASE_02_REPORT.md), [docs/n1-v2/PHASE_03_REPORT.md](docs/n1-v2/PHASE_03_REPORT.md), [docs/n1-v2/PHASE_04_REPORT.md](docs/n1-v2/PHASE_04_REPORT.md), & [docs/n1-v2/PHASE_05_REPORT.md](docs/n1-v2/PHASE_05_REPORT.md) — Phase verification and delivery reports.
+- [docs/n1-v2/TEST_RESULTS.md](docs/n1-v2/TEST_RESULTS.md) — Test & verification index pointing to latest Phase 05 results plus historical Phase 01–04 logs.
 - [docs/n1-v2/SECURITY.md](docs/n1-v2/SECURITY.md), [docs/n1-v2/KNOWN_LIMITATIONS.md](docs/n1-v2/KNOWN_LIMITATIONS.md), [docs/n1-v2/DECISIONS.md](docs/n1-v2/DECISIONS.md), and [CHANGELOG.md](CHANGELOG.md).
 
 ### Original Specifications

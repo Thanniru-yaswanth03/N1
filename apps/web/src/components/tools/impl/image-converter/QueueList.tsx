@@ -134,19 +134,29 @@ export function QueueList({
     };
   }, [items, columns, scrollTop, viewMode, hasExpanded]);
 
-  // Lazy-decode thumbnails strictly for currently visible items with strict LRU eviction
+  // Lazy-decode thumbnails strictly for currently visible items with bounded concurrency (<= 2) & LRU eviction
   useEffect(() => {
     let cancelled = false;
     const maxThumbs = lowMemoryMode ? 24 : 56;
+    const candidates = visibleItems.filter(item => {
+      const fmt = item.detection.detectedFormat;
+      if (fmt === 'aae' || fmt === 'unknown') return false;
+      if ((fmt === 'heic' || fmt === 'heif') && !nativeHeicSupported) return false;
+      if (fmt === 'tiff') return false;
+      if (thumbMapRef.current[item.id] || loadingThumbsRef.current.has(item.id)) return false;
+      return true;
+    });
 
-    async function loadVisibleThumbnails() {
-      for (const item of visibleItems) {
-        if (cancelled) break;
-        const fmt = item.detection.detectedFormat;
-        if (fmt === 'aae' || fmt === 'unknown') continue;
-        // Avoid spawning expensive WASM HEIC thumbnail decodes automatically on Chrome/Firefox during large scrolling
-        if ((fmt === 'heic' || fmt === 'heif') && !nativeHeicSupported) continue;
-        if (fmt === 'tiff') continue;
+    if (candidates.length === 0) return;
+
+    let cursor = 0;
+    const workerCount = lowMemoryMode ? 1 : Math.min(2, candidates.length);
+
+    async function runThumbnailWorker() {
+      while (!cancelled) {
+        const idx = cursor++;
+        if (idx >= candidates.length) break;
+        const item = candidates[idx]!;
         if (thumbMapRef.current[item.id] || loadingThumbsRef.current.has(item.id)) continue;
 
         loadingThumbsRef.current.add(item.id);
@@ -175,7 +185,7 @@ export function QueueList({
       }
     }
 
-    loadVisibleThumbnails();
+    void Promise.all(Array.from({ length: workerCount }, () => runThumbnailWorker()));
     return () => {
       cancelled = true;
     };

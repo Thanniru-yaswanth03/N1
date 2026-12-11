@@ -1,6 +1,6 @@
-# N1 System Architecture (File-Verified — Updated Through Phase 04)
+# N1 System Architecture (File-Verified — Updated Through Phase 05)
 
-> Verified directly against source files on branch `n1-v2` (post-Phase 04 Adaptive Shell & Responsive Workspace Overhaul).
+> Verified directly against source files on branch `n1-v2` (post-Phase 05 Shared Processing Engine, Worker Architecture & Per-Tool Code Splitting). See [PROCESSING_ENGINE.md](./PROCESSING_ENGINE.md), [WORKER_ARCHITECTURE.md](./WORKER_ARCHITECTURE.md), [TOOL_REGISTRY.md](./TOOL_REGISTRY.md), and [PHASE_05_REPORT.md](./PHASE_05_REPORT.md).
 
 ---
 
@@ -56,7 +56,7 @@ graph TD
 | `/duel` | Static (`○`) | `118 kB` | Quably Duel category/difficulty setup, live matchmaking queue, private code join |
 | `/duel/[code]` | Dynamic (`ƒ`) | `153 kB` | 1v1 real-time battle (`DuelLobby`, `DuelArena` authoritative Motion reveals, `DuelResults`) over `/ws/duel` |
 | `/tools` | Static (`○`) | `120 kB` | Searchable directory of **32** client-side utilities (`TOOLS`), favorites & recents in `localStorage` |
-| `/tools/[slug]` | SSG (`●` × 32) | `400 kB` | Lazy-routed tool runners (`0` Three.js bytes downloaded; `ImageConverterTool` integrated with `workload-coordinator`) |
+| `/tools/[slug]` | SSG (`●` × 32) | `123 kB` | Per-tool code-split dynamic runners (`ToolRunner.tsx` + `ToolChunkErrorBoundary` retry + `registry.ts`; `ImageConverterTool` runs via `processingEngine` + `workload-coordinator`) |
 | `/admin/login` & `/admin` | Static (`○`) | `139 / 145 kB` | `sessionStorage` bearer token login, drop moderation, abuse queue, IP-hash blocklist, telemetry, audit logs |
 | `/design-system`, `/help`, `/privacy`, `/terms` | Static (`○`) | `136–165 kB` | Interactive design-system & spatial quality gallery (`/design-system` `165 kB`), docs/FAQ, privacy, terms (`136 kB`) |
 | `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml` | Static (`○`) | `103 kB` | PWA & crawler metadata (excludes ephemeral `/d/*`, `/board/*`, `/duel/*`, `/admin/*`) |
@@ -102,6 +102,7 @@ Note: Documentation previously claimed `31` tools (including a stale `"31 Client
 
 - **Adaptive Application Shell & Responsive Layer (`apps/web/src/components/shell/`, `SiteShell.tsx`, `Navbar.tsx`):** Context-aware 6-mode `ShellProvider` (`portal`, `workspace`, `tool-workspace`, `board-fullscreen`, `duel-focused`, `admin`), collapsible `AppSidebar` (`n1-sidebar-collapsed` persistence + compact `1024px` laptop rail), safe-area-aware `MobileBottomNav` (keyboard/landscape auto-hide), `WorkspaceContainer`/`AdaptiveSplitPane`/`CollapsiblePanel` primitives, bidirectional `PortalQuickStudioDock`, Tools Grid/List persistence, and semantic Light/Dark `/admin` parity (`APP_SHELL.md`, `RESPONSIVE_ARCHITECTURE.md`).
 - **Spatial, Graphics Quality & Motion Layer (`apps/web/src/components/{spatial,motion}/`, `apps/web/src/lib/graphics/`):** 5-tier adaptive controller (`GraphicsProvider`, `useGraphicsQuality`, `useRenderActivity`) with hysteresis & Worker yielding (`workload-coordinator.ts` wired to `ImageConverterTool`), lazy-loaded `N1SpatialCore` / `SpatialCoreCanvas` with `SceneErrorBoundary`, `webglcontextlost` recovery & `SceneResourceRegistry` disposal, `ThemeAwareLighting`, portable GLSL shader ring (`shaders.ts`), `MotionProvider` (`LazyMotion` async `domAnimation` + `MotionConfig reducedMotion="user"`), `PageTransition`, and `GraphicsSettingsControl`.
+- **Shared Processing & Worker Orchestration (`apps/web/src/lib/processing/`, `apps/web/src/lib/tools/registry.ts`, `ProcessingDiagnosticsPanel.tsx`):** Centralized `N1ProcessingEngine`, `ProcessingJobStore` (`attemptId` guards), `AdaptiveJobScheduler` (Low-Memory Mode `concurrency = 1`), `SharedWorkerPool`, `SharedAssetStore` (refcounted OPFS + IndexedDB + RAM fallback), `resourceLifecycle`, capability detector, `workload-coordinator`, typed `32`-tool / `34`-operation registry, and `/design-system` Tab 5 diagnostics panel ([PROCESSING_ENGINE.md](./PROCESSING_ENGINE.md), [WORKER_ARCHITECTURE.md](./WORKER_ARCHITECTURE.md)).
 - **Deployment Blueprints:**
   - `vercel.json`: runs `pnpm build:web` -> `apps/web/.next`. Production `main` serves `https://n1-pi-eight.vercel.app`; development branch `n1-v2` builds isolated preview deployments without altering production.
   - `render.yaml`: free-tier Node service running `pnpm install && pnpm build:api` -> `pnpm start:api` (`PORT=10000`, `STORAGE_DRIVER=local`). Note: Render uses ephemeral container disk—restarts wipe `./storage/drops` until `S3StorageService` is implemented.

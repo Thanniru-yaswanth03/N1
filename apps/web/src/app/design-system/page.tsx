@@ -53,7 +53,23 @@ import { useGraphicsQuality } from '../../hooks/useGraphicsQuality';
 import { setHeavyWorkload } from '../../lib/graphics/workload-coordinator';
 import { N1SpatialCore } from '../../components/spatial/N1SpatialCore';
 import { GraphicsSettingsControl } from '../../components/spatial/GraphicsSettingsControl';
+import dynamic from 'next/dynamic';
 import { SceneFallback } from '../../components/spatial/SceneFallback';
+
+const LazyProcessingDiagnosticsPanel = dynamic(
+  () =>
+    import('../../components/processing/ProcessingDiagnosticsPanel').then(
+      m => m.ProcessingDiagnosticsPanel
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="p-6 rounded-xl border border-n1-border bg-n1-surface text-xs font-mono text-n1-text-muted">
+        Loading Processing Engine Diagnostics...
+      </div>
+    ),
+  }
+);
 import {
   AnimatedPillIndicator,
   InteractiveSurface,
@@ -519,6 +535,8 @@ export default function DesignSystemPage() {
               </div>
             </div>
           </WorkspacePanel>
+
+          <LazyProcessingDiagnosticsPanel />
         </TabsContent>
 
         {/* ── TAB 3: Semantic Tokens & Local Typography ── */}
@@ -748,6 +766,8 @@ export default function DesignSystemPage() {
               </div>
             </div>
           </WorkspacePanel>
+
+          <LazyProcessingDiagnosticsPanel />
         </TabsContent>
       </Tabs>
 

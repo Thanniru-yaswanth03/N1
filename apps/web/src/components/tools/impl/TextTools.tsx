@@ -2,7 +2,6 @@
 
 import React, { useState, useMemo } from 'react';
 import { Button } from '../../ui/Button';
-import { renderSafeMarkdown } from '../../../lib/markdown-safe';
 
 // ── 1. Word Counter ─────────────────────────────────────────────────────────
 export function WordCounterTool() {
@@ -587,40 +586,6 @@ export function TextDiffTool() {
               )}
             </div>
           ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── 7. Markdown Formatter & Preview ─────────────────────────────────────────
-export function MarkdownFormatterTool() {
-  const [md, setMd] = useState(
-    '# N1 Privacy Platform\n\n> Zero cost, privacy-first temporary text and file sharing.\n\n## Core Features\n\n- **Client-Side Encryption**\n- *Ephemeral Drops*\n- Reusable ToolCard & ToolLayout components\n\n```json\n{\n  "status": "ready",\n  "tools": 31\n}\n```\n'
-  );
-
-  const safeHtml = useMemo(() => renderSafeMarkdown(md), [md]);
-
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-        <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-[var(--color-text-secondary)]">
-          MARKDOWN SOURCE
-        </div>
-        <textarea
-          value={md}
-          onChange={e => setMd(e.target.value)}
-          aria-label="Markdown source input"
-          className="w-full h-96 p-4 bg-transparent text-xs font-mono text-[var(--color-text-primary)] resize-none focus:outline-none"
-        />
-      </div>
-
-      <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-        <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-n1-accent-text">
-          SANITIZED HTML PREVIEW
-        </div>
-        <div className="w-full h-96 p-6 overflow-auto text-sm text-n1-text-primary space-y-3 prose dark:prose-invert max-w-none [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-n1-accent-text [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-medium [&_blockquote]:border-l-4 [&_blockquote]:border-n1-accent [&_blockquote]:pl-3 [&_blockquote]:italic [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:bg-n1-surface-raised [&_pre]:font-mono [&_pre]:text-xs [&_pre]:overflow-auto [&_ul]:list-disc [&_ul]:ml-5 [&_ol]:list-decimal [&_ol]:ml-5 [&_a]:text-n1-board [&_a]:underline">
-          <div dangerouslySetInnerHTML={{ __html: safeHtml }} />
         </div>
       </div>
     </div>

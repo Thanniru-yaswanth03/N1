@@ -6,7 +6,11 @@ import { Button } from '../../../ui/Button';
 import { Badge } from '../../../ui/Badge';
 import { formatBytes } from '../../../../lib/utils';
 import { buildAaeMetadataExportJson } from '../../../../lib/image-converter/aae-matcher';
-import { ImageWorkerPool } from '../../../../lib/image-converter/worker-pool';
+import { getSharedImageWorkerPool } from '../../../../lib/image-converter/worker-pool';
+import {
+  createTrackedObjectUrl,
+  revokeTrackedObjectUrl,
+} from '../../../../lib/image-converter/memory-manager';
 import {
   exportConversionReportFile,
   getConvertedBlobForItem,
@@ -40,7 +44,8 @@ export function BeforeAfterModal({
     if (!item) return;
     let cancelled = false;
     const urlsToRevoke: string[] = [];
-    const previewWorkerPool = new ImageWorkerPool(1);
+    const previewAbort = new AbortController();
+    const previewWorkerPool = getSharedImageWorkerPool();
 
     async function loadPreviews() {
       if (!item) return;
@@ -50,15 +55,13 @@ export function BeforeAfterModal({
       setAfterUrl(null);
 
       try {
-        // Load converted output URL if complete
         const outBlob = await getConvertedBlobForItem(item, sessionId);
         if (!cancelled && outBlob) {
-          const outUrl = URL.createObjectURL(outBlob);
+          const outUrl = createTrackedObjectUrl(outBlob);
           urlsToRevoke.push(outUrl);
           setAfterUrl(outUrl);
         }
 
-        // Load original image URL (offloading non-native HEIC/TIFF decode to disposable Web Worker)
         const fmt = item.detection.detectedFormat;
         if (
           fmt === 'jpg' ||
@@ -70,7 +73,7 @@ export function BeforeAfterModal({
           fmt === 'avif' ||
           ((fmt === 'heic' || fmt === 'heif') && nativeHeicSupported)
         ) {
-          const srcUrl = URL.createObjectURL(item.file);
+          const srcUrl = createTrackedObjectUrl(item.file);
           urlsToRevoke.push(srcUrl);
           if (!cancelled) setBeforeUrl(srcUrl);
         } else {
@@ -80,6 +83,7 @@ export function BeforeAfterModal({
             sourceFormat: fmt,
             lowMemoryMode: true,
             nativeHeicSupported,
+            signal: previewAbort.signal,
             settings: {
               outputFormat: 'png',
               quality: 90,
@@ -104,19 +108,18 @@ export function BeforeAfterModal({
             },
           });
           if (previewResult.blob && !cancelled) {
-            const srcUrl = URL.createObjectURL(previewResult.blob);
+            const srcUrl = createTrackedObjectUrl(previewResult.blob);
             urlsToRevoke.push(srcUrl);
             setBeforeUrl(srcUrl);
           }
         }
       } catch (err) {
-        if (!cancelled) {
+        if (!cancelled && !previewAbort.signal.aborted) {
           setPreviewError(
             err instanceof Error ? err.message : 'Unable to render comparison preview.'
           );
         }
       } finally {
-        previewWorkerPool.dispose();
         if (!cancelled) setLoading(false);
       }
     }
@@ -125,9 +128,9 @@ export function BeforeAfterModal({
 
     return () => {
       cancelled = true;
-      previewWorkerPool.dispose();
+      previewAbort.abort();
       for (const u of urlsToRevoke) {
-        URL.revokeObjectURL(u);
+        revokeTrackedObjectUrl(u);
       }
     };
   }, [item, sessionId, nativeHeicSupported]);

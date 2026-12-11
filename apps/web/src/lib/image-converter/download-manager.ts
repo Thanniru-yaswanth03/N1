@@ -53,6 +53,7 @@ export async function buildStreamingZipArchives(params: {
   preserveFolderStructure: boolean;
   splitThresholdBytes?: number;
   summaryReport?: ConversionSummaryReport;
+  signal?: AbortSignal;
   onProgress?: (current: number, total: number, partIndex: number) => void;
 }): Promise<Array<{ filename: string; blob: Blob; fileCount: number }>> {
   const {
@@ -61,6 +62,7 @@ export async function buildStreamingZipArchives(params: {
     preserveFolderStructure,
     splitThresholdBytes = SECURITY_LIMITS.ZIP_PART_MAX_BYTES,
     summaryReport,
+    signal,
     onProgress,
   } = params;
 
@@ -115,6 +117,10 @@ export async function buildStreamingZipArchives(params: {
     });
 
     for (let i = 0; i < group.length; i++) {
+      if (signal?.aborted) {
+        zip.terminate();
+        throw new Error('ZIP export cancelled cleanly.');
+      }
       const item = group[i]!;
       const blob = await getConvertedBlobForItem(item, sessionId);
       if (!blob) continue;

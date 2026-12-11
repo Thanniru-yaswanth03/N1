@@ -13,24 +13,24 @@ const VIEW_MODE_STORAGE_KEY = 'n1_tools_view_mode';
 
 const PLANNED_STUDIOS = [
   {
-    phase: 'Phase 11',
-    name: 'Media & Video Studio',
-    summary: 'Browser-local ffmpeg.wasm trimming, audio extraction, and GIF encoding.',
+    phase: 'Phase 08',
+    name: 'Image Studio',
+    summary: 'Expanded browser-local batch resizing, cropping, framing, and format pipelines.',
   },
   {
-    phase: 'Phase 12',
-    name: 'Document & PDF Lab',
-    summary: 'Client-side PDF merging, splitting, OCR extraction, and annotation.',
+    phase: 'Phase 09',
+    name: 'PDF Studio',
+    summary: 'Client-side multi-page PDF merge, split, reordering, and inspection.',
+  },
+  {
+    phase: 'Phase 10',
+    name: 'Developer Studio',
+    summary: 'Local schema validators, diffing, cryptographic checks, and structural transforms.',
   },
   {
     phase: 'Phase 13',
-    name: 'Developer API Workbench',
-    summary: 'Local schema validation, cryptographic inspection, and webhook sandboxes.',
-  },
-  {
-    phase: 'Phase 14',
-    name: 'Pipeline Automations',
-    summary: 'Composable multi-step Drop → Convert → Board batch workflows.',
+    name: 'Audio & Video Studio',
+    summary: 'Isolated browser-local trimming, waveform inspection, and media extraction.',
   },
 ];
 
@@ -403,7 +403,7 @@ function ToolsCatalogContent() {
               Upcoming N1 Studios
             </h2>
             <p className="text-xs text-n1-text-secondary">
-              Scheduled for Phases 11–14 of the N1 2.0 roadmap (not yet active).
+              Scheduled for Phases 08–13 of the N1 2.0 roadmap (not yet active).
             </p>
           </div>
           <span className="self-start sm:self-auto px-2.5 py-1 rounded-md bg-n1-surface border border-n1-border text-[11px] font-mono text-n1-text-muted">

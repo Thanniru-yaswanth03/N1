@@ -1,11 +1,11 @@
 # N1 2.0 Implementation Status & Defect Tracker
 
-> **Current Phase:** Phase 04 — Adaptive Application Shell, Portal Sync & Complete Responsive Experience (`COMPLETE` on `n1-v2`).  
-> **Production Baseline (`main` @ `d559746`):** Live N1 v1.1 untouched (`Drop`, `Board`, `Duel`, `Admin`, `32 Tools`). Next scheduled work: **Phase 05** (Ephemeral Drop Backend Integrity & Storage Hardening).
+> **Current Phase:** Phase 05 — Performance, Memory & Shared Processing Infrastructure (`COMPLETE` on `n1-v2`; see [PHASE_05_REPORT.md](./PHASE_05_REPORT.md)).
+> **Production Baseline (`main` @ `d559746`):** Live N1 v1.1 untouched (`Drop`, `Board`, `Duel`, `Admin`, `32 Tools`). Next scheduled work: **Phase 06** (Multi-tool workspace, customizable dashboard, and global command palette).
 
 ---
 
-## 1. Module Implementation Census (Post-Phase 04)
+## 1. Module Implementation Census (Post-Phase 05)
 
 | Pillar / Module | Current State (`n1-v2`) | Phase 01–04 Completed Work & Next Phases |
 |---|---|---|
@@ -16,5 +16,6 @@
 | **Ephemeral Drop (`/drop`, `/d/[code]`)** | **Enhanced & Hardened (Phases 01–04)** | Clear Server-Mediated Ephemeral staging copy, `DropTransferVisual`, Dark/Light contrast, `RecentDropsDrawer`, early `200MB` cap, atomic burn cleanup, `text-base sm:text-sm` mobile input guards. |
 | **Study Board (`/board`, `/board/[code]`)** | **Migrated & Hardened (Phases 01–04)** | Fullscreen `BoardHeader` + `BoardToolbar`, Light/Dark canvas grid adaptation, zero WebGL contention inside canvas rooms, `text-base sm:text-sm` lobby inputs. |
 | **Quably Duel (`/duel`, `/duel/[code]`)** | **Enhanced & Hardened (Phases 01–04)** | Focused `duel-focused` shell hiding distracting chrome, wrapping `break-words` technical prompts/options, authoritative Motion score reveals, `SEC-01` token separation, single-settlement guard. |
-| **Developer Toolbox (`32` tools + Image Converter)** | **Integrated & Hardened (Phases 01–04)** | Compact workbench header + live `Showing X of 32` + persisted `Grid / List` layout toggle, `All Tools` back nav + Favorite star toggle in `ToolLayout`, `pb-24 lg:pb-6` mobile sticky clearance in `ImageConverterTool`, Worker yielding (`401 kB`). |
+| **Shared Processing Engine (`lib/processing/`)** | **Complete (Phase 05)** | Deterministic `JobStore`, `AdaptiveJobScheduler`, `SharedWorkerPool`, `SharedAssetStore` (OPFS + IndexedDB + RAM fallback), `resourceLifecycle`, capability detector, memory budgets, `workload-coordinator` link, and live `/design-system` `ProcessingDiagnosticsPanel` ([PROCESSING_ENGINE.md](./PROCESSING_ENGINE.md), [WORKER_ARCHITECTURE.md](./WORKER_ARCHITECTURE.md)). |
+| **Developer Toolbox (`32` tools + Registry)** | **Optimized & Migrated (Phase 05)** | Standalone extracted heavy tools (`CronParser`, `RegexTester`, `MarkdownFormatter`, `JpgToPdf`, `QrGenerator`, `ImageMetadata`), statically analyzable per-tool `next/dynamic` splitting (`ToolRunner.tsx` + `ToolChunkErrorBoundary` retry), typed `32`-tool / `34`-operation registry (`TOOL_REGISTRY.md`), and migrated Image Converter (`ImageConverterTool`, bounded `QueueList` thumbnails, shared `BeforeAfterModal` pool, abortable ZIP export; see [PHASE_05_REPORT.md](./PHASE_05_REPORT.md)). |
 | **Admin Console (`/admin`, `/admin/login`)** | **Migrated & Hardened (Phases 01–04)** | Full Obsidian Dark & Mineral Paper Light parity (`n1-*` semantic tokens), header `← Portal` + Theme switcher, accessible `role="tablist"`/`role="tab"`, zero unauthenticated `401` login probes, `requireAdminAuth` on `/metrics`. |
