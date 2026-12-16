@@ -58,7 +58,9 @@ async function wsRoundTrip(wsPath, outgoingMsg, expectType, timeoutMs = 10000) {
     }, timeoutMs);
 
     ws.addEventListener('open', () => {
-      ws.send(JSON.stringify(outgoingMsg));
+      if (outgoingMsg !== null && outgoingMsg !== undefined) {
+        ws.send(JSON.stringify(outgoingMsg));
+      }
     });
 
     ws.addEventListener('message', event => {
@@ -95,8 +97,8 @@ async function main() {
     assert.equal(res.status, 200, `Expected 200, got ${res.status}`);
     const body = await res.json();
     assert.equal(body.success, true);
-    assert.equal(body.data?.database, 'connected', `DB state: ${body.data?.database}`);
-    return `uptime=${body.data?.uptimeSeconds}s db=${body.data?.database}`;
+    assert.equal(body.data?.database?.connected, true, `DB state: ${JSON.stringify(body.data?.database)}`);
+    return `uptime=${body.data?.uptimeSeconds}s db=${body.data?.database?.name}`;
   });
 
   const preflightCases = [
@@ -250,7 +252,7 @@ async function main() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Origin: WEB_ORIGIN },
       body: JSON.stringify({
-        category: 'general',
+        category: 'javascript',
         difficulty: 'easy',
         questionCount: 5,
         hostName: 'HostProbe',
@@ -265,8 +267,8 @@ async function main() {
     assert.equal(getRes.status, 200, `Duel GET status ${getRes.status}`);
 
     const wsLobby = await wsRoundTrip(
-      '/ws/duel',
-      { type: 'AUTH', roomCode: created.code, token: created.hostToken },
+      `/ws/duel?roomCode=${encodeURIComponent(created.code)}&token=${encodeURIComponent(created.hostToken)}`,
+      null,
       'LOBBY_STATE'
     );
     assert.equal(wsLobby.room?.code, created.code);
@@ -310,7 +312,7 @@ async function main() {
     const wsPair = await wsRoundTrip(
       '/ws/pair',
       { type: 'AUTH', code: created.code, pairToken: redeemed.guestToken },
-      'SESSION_STATE'
+      'AUTHENTICATED'
     );
     assert.equal(wsPair.session?.code, created.code);
 
