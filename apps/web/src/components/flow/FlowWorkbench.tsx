@@ -34,6 +34,10 @@ import {
   useIncomingToolHandoff,
 } from '../../lib/handoff/handoff-store';
 import {
+  dispatchFilesToDropStaging,
+  dispatchToPairQueue,
+} from '../../lib/handoff/cross-pillar';
+import {
   FLOW_NODE_CATALOG,
   getFlowOperationDescriptor,
 } from '../../lib/flow/node-catalog';
@@ -115,6 +119,7 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
   const [nodeMeasures, setNodeMeasures] = useState<Record<string, { width: number; height: number }>>(
     {}
   );
+  const [pendingDropArtifact, setPendingDropArtifact] = useState<FlowArtifact | null>(null);
   const rfInstanceRef = useRef<ReactFlowInstance<Node<FlowVisualNodeData>, Edge> | null>(null);
   const fitCanvasSoon = useCallback(() => {
     setTimeout(() => {
@@ -1009,11 +1014,90 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
                       >
                         Clipboard
                       </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setPendingDropArtifact(art)}
+                      >
+                        Drop
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={async () => {
+                          const blob = await artifactToBlob(art);
+                          const file = new File([blob], art.name, {
+                            type: art.mimeType || 'application/octet-stream',
+                          });
+                          const res = await dispatchToPairQueue({
+                            sourceOwner: ownerId,
+                            files: [file],
+                            title: art.name,
+                            router,
+                          });
+                          if (!res.ok) {
+                            toast({ variant: 'warning', title: res.message || 'Pair handoff failed' });
+                          }
+                        }}
+                      >
+                        Pair
+                      </Button>
                     </div>
                   </li>
                 ))}
               </ul>
             </section>
+          )}
+
+          {pendingDropArtifact && (
+            <div
+              role="dialog"
+              aria-label="Confirm Flow Output to Drop"
+              className="rounded-xl border border-n1-drop-border bg-n1-surface-raised p-3 space-y-2 text-xs"
+            >
+              <div className="font-semibold text-n1-text">
+                Stage &quot;{pendingDropArtifact.name}&quot; to N1 Drop?
+              </div>
+              <p className="text-[11px] text-n1-text-muted">
+                Local output stays on your device until you explicitly submit the Drop upload form on /drop.
+              </p>
+              <div className="flex gap-2 justify-end">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setPendingDropArtifact(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="primary"
+                  onClick={async () => {
+                    const art = pendingDropArtifact;
+                    setPendingDropArtifact(null);
+                    const blob = await artifactToBlob(art);
+                    const file = new File([blob], art.name, {
+                      type: art.mimeType || 'application/octet-stream',
+                    });
+                    const res = await dispatchFilesToDropStaging({
+                      sourceOwner: ownerId,
+                      files: [file],
+                      title: `Flow: ${art.name}`,
+                      router,
+                    });
+                    if (!res.ok) {
+                      toast({ variant: 'error', title: 'Drop staging blocked', description: res.message });
+                    }
+                  }}
+                >
+                  Confirm &amp; Stage
+                </Button>
+              </div>
+            </div>
           )}
         </aside>
       </div>

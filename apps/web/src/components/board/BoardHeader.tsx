@@ -42,6 +42,9 @@ export interface BoardHeaderProps {
   onExportPng: () => void;
   onExportSvg: () => void;
   onExportJson: () => void;
+  onSendPngToImageStudio?: () => void;
+  onSendPngToPdfStudio?: () => void;
+  onSharePngViaDrop?: () => void;
   onClear: () => void;
   onSelectTemplate: (t: BoardTemplate) => void;
 }
@@ -81,6 +84,9 @@ export function BoardHeader({
   onExportPng,
   onExportSvg,
   onExportJson,
+  onSendPngToImageStudio,
+  onSendPngToPdfStudio,
+  onSharePngViaDrop,
   onClear,
   onSelectTemplate,
 }: BoardHeaderProps) {
@@ -712,6 +718,42 @@ export function BoardHeader({
                   <span>Export as JSON</span>
                   <span className="text-[10px] font-mono text-n1-board">.json</span>
                 </button>
+                {onSendPngToImageStudio && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSendPngToImageStudio();
+                      setExportMenuOpen(false);
+                    }}
+                    className="w-full px-3 py-2 text-left text-xs rounded-lg text-n1-text-secondary hover:bg-n1-surface-raised hover:text-n1-text-primary flex items-center justify-between border-t border-n1-border-subtle pt-2 mt-1"
+                  >
+                    <span>Send PNG → Image Studio</span>
+                  </button>
+                )}
+                {onSendPngToPdfStudio && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSendPngToPdfStudio();
+                      setExportMenuOpen(false);
+                    }}
+                    className="w-full px-3 py-2 text-left text-xs rounded-lg text-n1-text-secondary hover:bg-n1-surface-raised hover:text-n1-text-primary flex items-center justify-between"
+                  >
+                    <span>Send PNG → PDF Studio</span>
+                  </button>
+                )}
+                {onSharePngViaDrop && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSharePngViaDrop();
+                      setExportMenuOpen(false);
+                    }}
+                    className="w-full px-3 py-2 text-left text-xs rounded-lg text-n1-drop hover:bg-n1-surface-raised flex items-center justify-between"
+                  >
+                    <span>Share PNG via Drop</span>
+                  </button>
+                )}
               </div>
             )}
           </div>

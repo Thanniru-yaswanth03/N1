@@ -28,6 +28,7 @@ export const createBoardRoomSchema = z.object({
     .max(168, 'Maximum expiration is 168 hours (7 days)')
     .optional()
     .default(24),
+  allowParticipantEditing: z.boolean().optional().default(true),
 });
 
 export const updateBoardElementsSchema = z.object({
@@ -62,6 +63,14 @@ export const boardElementSchema = z
     points: z.array(z.object({ x: z.number().finite(), y: z.number().finite() }).passthrough()).optional(),
     shapeType: boardShapeTypeSchema.optional(),
     lineType: boardLineTypeSchema.optional(),
+    imageDataUrl: z
+      .string()
+      .max(700000)
+      .regex(
+        /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/,
+        'Board images only accept bounded base64 PNG, JPEG, or WebP data URLs'
+      )
+      .optional(),
     zIndex: z.number().finite().optional(),
     authorId: z.string().max(100).optional(),
     authorName: z.string().max(100).optional(),

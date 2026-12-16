@@ -2,8 +2,11 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { DuelMatchResults, DuelPlayer } from '@n1/shared';
 import { Button } from '../ui/Button';
+import { duelReviewToBoardStickyElement } from '../../lib/board-image';
+import { dispatchToBoardRoom } from '../../lib/handoff/cross-pillar';
 
 interface DuelResultsProps {
   results: DuelMatchResults;
@@ -20,8 +23,11 @@ export function DuelResults({
   onRequestRematch,
   onAcceptRematch,
 }: DuelResultsProps) {
+  const router = useRouter();
   const [rematchRequested, setRematchRequested] = useState(false);
   const [expandedQuestion, setExpandedQuestion] = useState<string | null>(null);
+  const [boardRoomInput, setBoardRoomInput] = useState('');
+  const [boardHandoffFeedback, setBoardHandoffFeedback] = useState<string | null>(null);
 
   const isUserHost = results.host.id === currentUser.id;
   const userStats = isUserHost ? results.host : results.opponent;
@@ -278,6 +284,45 @@ export function DuelResults({
                     <div className="bg-n1-accent-soft border border-n1-accent-border rounded-lg p-4 text-xs text-n1-text-primary leading-relaxed">
                       <strong className="text-n1-accent-text block mb-1">Explanation:</strong>
                       {item.explanation}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-n1-border bg-n1-surface-recessed px-3 py-2 text-xs">
+                      <span className="text-n1-text-muted">
+                        Completed review note (live answers are never exported)
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={boardRoomInput}
+                          onChange={e => setBoardRoomInput(e.target.value.toUpperCase().slice(0, 6))}
+                          placeholder="BOARD6"
+                          aria-label={`Target board room for Q${idx + 1}`}
+                          className="w-24 rounded-md border border-n1-border bg-n1-surface px-2 py-1 font-mono text-xs uppercase text-n1-text-primary"
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={async () => {
+                            const sticky = duelReviewToBoardStickyElement(item, idx, { x: 140, y: 140 }, 10);
+                            const res = await dispatchToBoardRoom({
+                              sourceOwner: 'duel-results',
+                              roomCode: boardRoomInput,
+                              textPayload: sticky.content || item.question,
+                              title: `Duel Review Q${idx + 1}`,
+                              router,
+                            });
+                            if (!res.ok) {
+                              setBoardHandoffFeedback(res.message || 'Invalid Study Board code.');
+                            }
+                          }}
+                        >
+                          Send Q to Study Board
+                        </Button>
+                      </div>
+                      {boardHandoffFeedback && (
+                        <p className="w-full text-[11px] text-n1-error-text">{boardHandoffFeedback}</p>
+                      )}
                     </div>
                   </div>
                 )}

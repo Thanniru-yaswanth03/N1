@@ -66,7 +66,7 @@ export class BoardRoomService {
       template: input.template || 'blank',
       elements: initialElements,
       creatorToken,
-      allowParticipantEditing: true,
+      allowParticipantEditing: input.allowParticipantEditing ?? true,
       createdAt: now,
       expiresAt,
       isExpired: false,

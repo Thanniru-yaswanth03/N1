@@ -2,6 +2,11 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase16] — 2026-12-16 (Branch: `n1-v2`)
+
+### Added & Verified
+- **Cross-Pillar Integrations & QR Device Pairing (`/pair` + Drop/Board/Duel/Studio Handoffs):** Built short-lived (`60–300s`) single-use QR pairing sessions (`/api/v1/pair/sessions*` + `/ws/pair`) using unambiguous `6`-char codes, SHA-256-hashed 16-byte QR nonces, rate/attempt lockouts (`409` replay / `410` expiry / `401`/`403` auth), dual-device confirmation gates before WebRTC signaling, lazy `qrcode` + `QrCameraScanner` (`track.stop()` cleanup + manual code fallback), direct `RTCDataChannel` (`32 KB` chunked + `256 KB` backpressure + Web Crypto SHA-256 integrity + cancel/revoke), and explicit **Server-Mediated N1 Drop** fallback (`1.43 kB` route / `107 kB` First Load JS; `105 kB` shared across `60/60` routes). Added `DROP_CREATE_TARGET`, `BOARD_TARGET`, and `PAIR_TARGET` handoffs connecting Studios/Flow/Clipboard -> `/drop` (no auto-upload), `/d/[code]` -> Studios/Lens/Pair with single-burn RAM caching, Board PNG exports -> Image/PDF Studios & Drop, studio PNG/JPEG/WebP -> Board (`image` elements honoring fixed `createBoardRoomSchema`/`allowParticipantEditing` host controls), and completed Duel review notes -> Board. Verified `2/2` API security tests (`phase16-pair-security.test.ts`), `4/4` web tests (`phase16-cross-pillar.test.ts`), `typecheck`, lints, `60/60` build, `2/2` two-context Playwright tests (`phase16-cross-pillar-pair.spec.ts`), and desktop/mobile screenshots (`docs/n1-v2/PHASE_16_REPORT.md`).
+
 ## [2.0.0-phase15] — 2026-12-16 (Branch: `n1-v2`)
 
 ### Added & Verified

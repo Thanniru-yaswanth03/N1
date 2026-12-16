@@ -21,6 +21,9 @@ export const FILE_STUDIO_TARGET = '__n1_file_studio__';
 export const OCR_STUDIO_TARGET = '__n1_ocr_studio__';
 export const MEDIA_STUDIO_TARGET = '__n1_media_studio__';
 export const FLOW_TARGET = '__n1_flow__';
+export const DROP_CREATE_TARGET = '__n1_drop_create__';
+export const BOARD_TARGET = '__n1_board__';
+export const PAIR_TARGET = '__n1_pair__';
 export const HANDOFF_READY_EVENT = 'n1:handoff-ready';
 const HANDOFF_TTL_MS = 10 * 60 * 1000;
 
@@ -33,12 +36,20 @@ function isSpecialTarget(slug: string): boolean {
     slug === FILE_STUDIO_TARGET ||
     slug === OCR_STUDIO_TARGET ||
     slug === MEDIA_STUDIO_TARGET ||
-    slug === FLOW_TARGET
+    slug === FLOW_TARGET ||
+    slug === DROP_CREATE_TARGET ||
+    slug === BOARD_TARGET ||
+    slug === PAIR_TARGET
   );
 }
 
 function isToolCompatibleWithHandoff(slug: string, kind: HandoffKind): boolean {
-  if (slug === DEV_STUDIO_TARGET) {
+  if (
+    slug === DEV_STUDIO_TARGET ||
+    slug === DROP_CREATE_TARGET ||
+    slug === BOARD_TARGET ||
+    slug === PAIR_TARGET
+  ) {
     return kind === 'text' || kind === 'file' || kind === 'files';
   }
   if (isSpecialTarget(slug)) {
@@ -122,6 +133,7 @@ class N1HandoffStore {
     assetRefs?: AssetReference[];
     companionAssetRefs?: AssetReference[];
     files?: File[];
+    meta?: Record<string, string>;
     mode?: 'workspace-new-tab' | 'workspace-current-tab' | 'standalone';
   }): Promise<HandoffDispatchResult> {
     this.pruneExpired();
@@ -194,6 +206,7 @@ class N1HandoffStore {
       textPayload: params.textPayload,
       assetRefs,
       companionAssetRefs: params.companionAssetRefs ? [...params.companionAssetRefs] : undefined,
+      meta: params.meta ? { ...params.meta } : undefined,
       createdAt: now,
       expiresAt: now + HANDOFF_TTL_MS,
     };
@@ -311,6 +324,7 @@ class N1HandoffStore {
       files,
       companionFiles,
       assetRefs: match.assetRefs,
+      meta: match.meta,
     };
   }
 

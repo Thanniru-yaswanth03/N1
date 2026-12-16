@@ -15,15 +15,15 @@ function triggerDownload(blob: Blob, filename: string): void {
 }
 
 /**
- * Exports current board elements to a PNG image file.
+ * Renders study board elements to a PNG Blob (reused for direct download & cross-pillar handoffs).
  */
-export async function exportBoardAsPng(
+export async function renderBoardToPngBlob(
   elements: BoardElement[],
   title: string = 'Study_Board',
   themeBackground: boolean = true
-): Promise<boolean> {
+): Promise<Blob | null> {
   if (elements.length === 0) {
-    return false;
+    return null;
   }
 
   // Calculate bounding box of all elements
@@ -48,6 +48,26 @@ export async function exportBoardAsPng(
     }
   });
 
+  // Preload image elements safely before rendering canvas
+  const loadedImages = new Map<string, HTMLImageElement>();
+  for (const el of elements) {
+    if (
+      el.type === 'image' &&
+      el.imageDataUrl &&
+      /^data:image\/(png|jpeg|webp);base64,/.test(el.imageDataUrl)
+    ) {
+      await new Promise<void>(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          loadedImages.set(el.id, img);
+          resolve();
+        };
+        img.onerror = () => resolve();
+        img.src = el.imageDataUrl!;
+      });
+    }
+  }
+
   const padding = 60;
   const width = Math.max(800, maxX - minX + padding * 2);
   const height = Math.max(600, maxY - minY + padding * 2);
@@ -57,7 +77,7 @@ export async function exportBoardAsPng(
   canvas.width = width * dpr;
   canvas.height = height * dpr;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return false;
+  if (!ctx) return null;
 
   ctx.scale(dpr, dpr);
 
@@ -242,6 +262,16 @@ export async function exportBoardAsPng(
         }
         break;
       }
+
+      case 'image': {
+        const img = loadedImages.get(el.id);
+        if (img) {
+          ctx.drawImage(img, 0, 0, el.width, el.height);
+        }
+        ctx.strokeStyle = el.color || '#38bdf8';
+        ctx.strokeRect(0, 0, el.width, el.height);
+        break;
+      }
     }
 
     ctx.restore();
@@ -252,12 +282,23 @@ export async function exportBoardAsPng(
   ctx.font = '11px sans-serif';
   ctx.fillText(`N1 Study Board • ${title}`, 20, height - 20);
 
-  canvas.toBlob(blob => {
-    if (blob) {
-      const sanitized = title.replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
-      triggerDownload(blob, `n1_board_${sanitized}_${Date.now()}.png`);
-    }
-  }, 'image/png');
+  return new Promise<Blob | null>(resolve => {
+    canvas.toBlob(blob => resolve(blob), 'image/png');
+  });
+}
+
+/**
+ * Exports current board elements to a PNG image file.
+ */
+export async function exportBoardAsPng(
+  elements: BoardElement[],
+  title: string = 'Study_Board',
+  themeBackground: boolean = true
+): Promise<boolean> {
+  const blob = await renderBoardToPngBlob(elements, title, themeBackground);
+  if (!blob) return false;
+  const sanitized = title.replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
+  triggerDownload(blob, `n1_board_${sanitized}_${Date.now()}.png`);
   return true;
 }
 

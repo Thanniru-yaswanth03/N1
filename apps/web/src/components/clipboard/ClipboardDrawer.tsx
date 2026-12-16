@@ -18,6 +18,12 @@ import {
   OCR_STUDIO_TARGET,
   PDF_STUDIO_TARGET,
 } from '../../lib/handoff/handoff-store';
+import {
+  dispatchFilesToDropStaging,
+  dispatchTextToDropStaging,
+  dispatchToBoardRoom,
+  dispatchToPairQueue,
+} from '../../lib/handoff/cross-pillar';
 import { sharedAssetStore } from '../../lib/processing/asset-store';
 import { workspaceStore } from '../../lib/workspace/workspace-store';
 import { cn, formatBytes } from '../../lib/utils';
@@ -77,6 +83,8 @@ export function ClipboardDrawer({ onClose }: { onClose: () => void }) {
     tabTitle: string;
   } | null>(null);
   const [targetToolMap, setTargetToolMap] = useState<Record<string, string>>({});
+  const [boardTargetItemId, setBoardTargetItemId] = useState<string | null>(null);
+  const [boardRoomDraft, setBoardRoomDraft] = useState('');
 
   useEffect(() => {
     const prevFocus = document.activeElement as HTMLElement | null;
@@ -778,7 +786,127 @@ export function ClipboardDrawer({ onClose }: { onClose: () => void }) {
                         Dev Studio
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (item.assetRef) {
+                          const blob = await sharedAssetStore.readBlob(item.assetRef.id);
+                          if (!blob) return;
+                          const f = new File([blob], item.assetRef.filename, {
+                            type: item.assetRef.mimeType,
+                          });
+                          const res = await dispatchFilesToDropStaging({
+                            sourceOwner: item.ownerId,
+                            files: [f],
+                            title: item.title,
+                            router,
+                          });
+                          if (res.ok) onClose();
+                          else toast({ variant: 'warning', title: res.message || 'Drop notice' });
+                        } else if (item.textContent) {
+                          const res = await dispatchTextToDropStaging({
+                            sourceOwner: item.ownerId,
+                            textPayload: item.textContent,
+                            title: item.title,
+                            router,
+                          });
+                          if (res.ok) onClose();
+                          else toast({ variant: 'warning', title: res.message || 'Drop notice' });
+                        }
+                      }}
+                      className="px-2 py-1 rounded border border-n1-drop-border bg-n1-drop-soft text-n1-drop cursor-pointer"
+                    >
+                      → Drop
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (item.assetRef) {
+                          const blob = await sharedAssetStore.readBlob(item.assetRef.id);
+                          if (!blob) return;
+                          const f = new File([blob], item.assetRef.filename, {
+                            type: item.assetRef.mimeType,
+                          });
+                          const res = await dispatchToPairQueue({
+                            sourceOwner: item.ownerId,
+                            files: [f],
+                            title: item.title,
+                            router,
+                          });
+                          if (res.ok) onClose();
+                          else toast({ variant: 'warning', title: res.message || 'Pair notice' });
+                        } else if (item.textContent) {
+                          const res = await dispatchToPairQueue({
+                            sourceOwner: item.ownerId,
+                            textPayload: item.textContent,
+                            title: item.title,
+                            router,
+                          });
+                          if (res.ok) onClose();
+                          else toast({ variant: 'warning', title: res.message || 'Pair notice' });
+                        }
+                      }}
+                      className="px-2 py-1 rounded border border-n1-border bg-n1-surface-raised text-n1-text-primary cursor-pointer"
+                    >
+                      → Pair
+                    </button>
+                    {(item.type === 'image' || !item.assetRef) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBoardTargetItemId(prev => (prev === item.id ? null : item.id))
+                        }
+                        className="px-2 py-1 rounded border border-n1-board-border bg-n1-board-soft text-n1-board cursor-pointer"
+                      >
+                        → Board
+                      </button>
+                    )}
                   </div>
+
+                  {boardTargetItemId === item.id && (
+                    <div className="flex items-center gap-1.5 pt-1">
+                      <input
+                        type="text"
+                        value={boardRoomDraft}
+                        onChange={e => setBoardRoomDraft(e.target.value.toUpperCase().slice(0, 6))}
+                        placeholder="6-char Board code"
+                        aria-label={`Study Board room code for ${item.title}`}
+                        className="flex-1 min-w-0 px-2 py-1 rounded border border-n1-border bg-n1-surface text-xs font-mono uppercase text-n1-text-primary"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={async () => {
+                          let fileList: File[] | undefined;
+                          if (item.assetRef) {
+                            const blob = await sharedAssetStore.readBlob(item.assetRef.id);
+                            if (blob) {
+                              fileList = [
+                                new File([blob], item.assetRef.filename, { type: item.assetRef.mimeType }),
+                              ];
+                            }
+                          }
+                          const res = await dispatchToBoardRoom({
+                            sourceOwner: item.ownerId,
+                            roomCode: boardRoomDraft,
+                            files: fileList,
+                            textPayload: item.assetRef ? undefined : item.textContent,
+                            title: item.title,
+                            router,
+                          });
+                          if (res.ok) {
+                            setBoardTargetItemId(null);
+                            onClose();
+                          } else {
+                            toast({ variant: 'warning', title: res.message || 'Invalid room code' });
+                          }
+                        }}
+                      >
+                        Send
+                      </Button>
+                    </div>
+                  )}
 
                   {/* Send to Compatible Tool */}
                   <div className="flex items-center gap-1.5 pt-1">

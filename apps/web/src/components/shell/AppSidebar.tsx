@@ -139,6 +139,13 @@ const PRIMARY_ITEMS: Array<{
     match: p => p.startsWith('/inspect'),
     iconPath: 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7',
   },
+  {
+    href: '/pair',
+    label: 'Pair Device',
+    pillar: 'core',
+    match: p => p.startsWith('/pair'),
+    iconPath: 'M3 4h6v6H3V4zm12 0h6v6h-6V4zM3 14h6v6H3v-6zm12 3h2m4 0h-2m-2-3v6',
+  },
 ];
 
 /**

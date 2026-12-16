@@ -222,6 +222,11 @@ export function DashboardShell() {
                   N1 Lens ({lensItems.length})
                 </Button>
               </Link>
+              <Link href="/pair">
+                <Button variant="secondary" size="sm">
+                  Pair Device
+                </Button>
+              </Link>
               <Button
                 variant="secondary"
                 size="sm"

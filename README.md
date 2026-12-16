@@ -17,7 +17,7 @@
 ![WebSockets](https://img.shields.io/badge/WebSockets-ws_8.22-010101?style=flat-square&logo=socketdotio&logoColor=white)
 ![Unit_Tests](https://img.shields.io/badge/Unit_&_Integration-463_Passed_(Sequential)-success?style=flat-square)
 ![E2E_Tests](https://img.shields.io/badge/Playwright_E2E-107%2F107_Passed-success?style=flat-square)
-![Branch](https://img.shields.io/badge/N1_2.0_Branch-Phase_15_Complete-7C3AED?style=flat-square)
+![Branch](https://img.shields.io/badge/N1_2.0_Branch-Phase_16_Complete-7C3AED?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blueviolet?style=flat-square)
 
 <br/>
@@ -26,7 +26,7 @@
 
 A privacy-first web ecosystem combining self-destructing file & text drops, real-time collaborative whiteboards, competitive 1v1 technical duels, **N1 Image Studio (`/studio/image`)**, **N1 PDF Studio (`/studio/pdf`)**, **N1 Developer Studio (`/studio/developer`)**, **N1 File Studio (`/studio/file`)**, **N1 Local OCR Studio (`/studio/ocr`)**, **N1 Audio & Video Studio (`/studio/media`)**, **N1 Flow (`/flow`)**, **N1 Lens (`/inspect`)**, and **32 client-side developer & media utilities**.
 
-> **Development Status:** Production (`main` @ `d559746`) serves N1 v1.1. **N1 2.0** development is active on branch `n1-v2` (**Phase 15 Complete** — reusable **Workflow Library**, **7** validated built-in Flow templates, **Operation Presets** across Image/PDF/File/OCR/Media, schema-migrated & credential-sanitized JSON import/export, Quick Run confirmation, and Command Center / Dashboard / Studio integration atop `/flow`; see [docs/n1-v2/PHASE_15_REPORT.md](docs/n1-v2/PHASE_15_REPORT.md); Phases 16–19 remain planned in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
+> **Development Status:** Production (`main` @ `d559746`) serves N1 v1.1. **N1 2.0** development is active on branch `n1-v2` (**Phase 16 Complete** — cross-pillar **Studio/Flow ↔ Drop ↔ Study Board ↔ Duel** typed asset handoffs with permission & burn-once guards plus **QR Device Pairing** `/pair` with single-use credentials, mutual consent, WebRTC P2P SHA-256 transfers & explicit server-mediated Drop fallback; see [docs/n1-v2/PHASE_16_REPORT.md](docs/n1-v2/PHASE_16_REPORT.md); Phases 17–19 remain planned in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
 
 [Explore Live Web App](https://n1-pi-eight.vercel.app) • [API Endpoint](https://n1-api.onrender.com/health) • [Deployment Guide](#-zero-cost-production-deployment) • [Documentation](#-documentation-index)
 

@@ -135,3 +135,4 @@ export interface HealthCheckData {
 export * from './board.js';
 export * from './duel.js';
 export * from './admin.js';
+export * from './pair.js';

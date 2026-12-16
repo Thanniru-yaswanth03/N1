@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import {
   Card,
   Button,
@@ -20,6 +20,16 @@ import { formatBytes } from '../../../lib/utils';
 import { submitAbuseReport } from '../../../lib/admin-client';
 import { ExpiryUrgencyCard } from '../../../components/drop/ExpiryUrgencyCard';
 import { apiClient } from '../../../lib/api-client';
+import {
+  FILE_STUDIO_TARGET,
+  IMAGE_STUDIO_TARGET,
+  LENS_INSPECTOR_TARGET,
+  MEDIA_STUDIO_TARGET,
+  OCR_STUDIO_TARGET,
+  PAIR_TARGET,
+  PDF_STUDIO_TARGET,
+  handoffStore,
+} from '../../../lib/handoff/handoff-store';
 
 interface PublicFileMeta {
   id: string;
@@ -58,11 +68,15 @@ interface PreviewState {
 
 export default function ViewDropPage() {
   const params = useParams();
+  const router = useRouter();
   const rawCode = (params?.['code'] as string) || '';
   const code = rawCode.toUpperCase().trim();
 
   const [isLoading, setIsLoading] = useState(true);
   const [drop, setDrop] = useState<DropData | null>(null);
+  const sessionBlobCacheRef = useRef<Map<string, Blob>>(new Map());
+  const [burnCacheNotice, setBurnCacheNotice] = useState<string | null>(null);
+  const [studioHandoffError, setStudioHandoffError] = useState<string | null>(null);
 
   // Authentication & Passphrase
   const [unlockPassword, setUnlockPassword] = useState('');
@@ -485,6 +499,77 @@ export default function ViewDropPage() {
       });
     } else {
       directZip();
+    }
+  };
+
+  const handleSendDropFileToStudio = (
+    file: PublicFileMeta,
+    targetSlug: string,
+    routePath: string
+  ) => {
+    setStudioHandoffError(null);
+    const dispatchCachedBlob = async (blob: Blob) => {
+      const f = new File([blob], file.name, {
+        type: file.mimeType || blob.type || 'application/octet-stream',
+      });
+      const res = await handoffStore.dispatchToTool({
+        sourceOwner: `drop:${code}`,
+        targetSlug,
+        kind: 'file',
+        title: file.name,
+        files: [f],
+        mode: 'standalone',
+      });
+      if (!res.ok) {
+        setStudioHandoffError(res.message || 'Target module rejected file type.');
+        return;
+      }
+      router.push(routePath);
+    };
+
+    const cached = sessionBlobCacheRef.current.get(file.id);
+    if (cached) {
+      void dispatchCachedBlob(cached);
+      return;
+    }
+
+    const fetchAndDispatch = async () => {
+      try {
+        const res = await fetch(getDownloadUrl(file, true));
+        if (res.status === 410 || res.status === 404) {
+          setStudioHandoffError('This Drop expired or was already consumed by a burn-after-reading request.');
+          return;
+        }
+        if (!res.ok) {
+          setStudioHandoffError(`Authorized fetch failed (HTTP ${res.status}).`);
+          return;
+        }
+        const blob = await res.blob();
+        sessionBlobCacheRef.current.set(file.id, blob);
+        if (drop?.burnAfterReading) {
+          setBurnCacheNotice(
+            `Cached "${file.name}" in local session RAM after single authorized read — reuse in Studios without re-consuming this burn Drop.`
+          );
+        }
+        await dispatchCachedBlob(blob);
+      } catch {
+        setStudioHandoffError('Network error retrieving file for local Studio handoff.');
+      }
+    };
+
+    if (drop?.burnAfterReading) {
+      setBurnPrompt({
+        isOpen: true,
+        title: `Open "${file.name}" in Local Studio?`,
+        description:
+          'Fetching this file for local processing will consume and destroy this burn-after-reading Drop on the server once. N1 caches it locally for your session so subsequent local studio switches never re-consume it.',
+        action: () => {
+          setBurnPrompt(prev => ({ ...prev, isOpen: false }));
+          void fetchAndDispatch();
+        },
+      });
+    } else {
+      void fetchAndDispatch();
     }
   };
 
@@ -1091,8 +1176,86 @@ export default function ViewDropPage() {
                       </div>
                     </div>
 
-                    {/* Action Buttons: Preview & Download */}
-                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                    {/* Action Buttons: Preview, Studio Handoffs & Download */}
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0 self-end sm:self-auto">
+                      {getFileType(file.extension) === 'image' && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            handleSendDropFileToStudio(file, IMAGE_STUDIO_TARGET, '/studio/image')
+                          }
+                          className="text-xs"
+                        >
+                          Image Studio
+                        </Button>
+                      )}
+                      {getFileType(file.extension) === 'pdf' && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            handleSendDropFileToStudio(file, PDF_STUDIO_TARGET, '/studio/pdf')
+                          }
+                          className="text-xs"
+                        >
+                          PDF Studio
+                        </Button>
+                      )}
+                      {(getFileType(file.extension) === 'image' ||
+                        getFileType(file.extension) === 'pdf') && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            handleSendDropFileToStudio(file, OCR_STUDIO_TARGET, '/studio/ocr')
+                          }
+                          className="text-xs"
+                        >
+                          OCR
+                        </Button>
+                      )}
+                      {(file.mimeType.startsWith('audio/') ||
+                        file.mimeType.startsWith('video/')) && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            handleSendDropFileToStudio(file, MEDIA_STUDIO_TARGET, '/studio/media')
+                          }
+                          className="text-xs"
+                        >
+                          Media Studio
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          handleSendDropFileToStudio(file, LENS_INSPECTOR_TARGET, '/inspect')
+                        }
+                        className="text-xs"
+                      >
+                        Lens
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          handleSendDropFileToStudio(file, FILE_STUDIO_TARGET, '/studio/file')
+                        }
+                        className="text-xs"
+                      >
+                        File Studio
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleSendDropFileToStudio(file, PAIR_TARGET, '/pair')}
+                        className="text-xs"
+                      >
+                        Pair Device
+                      </Button>
                       {supportsPreview && (
                         <Button
                           variant="secondary"
@@ -1154,6 +1317,19 @@ export default function ViewDropPage() {
           </div>
         )}
       </Card>
+
+      {(burnCacheNotice || studioHandoffError) && (
+        <div
+          role="status"
+          className={`rounded-xl border px-3.5 py-2 text-xs ${
+            studioHandoffError
+              ? 'border-n1-error-border bg-n1-error-soft text-n1-error-text'
+              : 'border-n1-accent-border bg-n1-accent-soft text-n1-accent-text'
+          }`}
+        >
+          {studioHandoffError || burnCacheNotice}
+        </div>
+      )}
 
       {/* Subtle Privacy & Report Footer */}
       <div className="flex items-center justify-between text-xs text-n1-text-muted px-2 py-1">

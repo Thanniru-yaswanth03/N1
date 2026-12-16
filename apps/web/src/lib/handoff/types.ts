@@ -12,6 +12,7 @@ export interface HandoffPayload {
   textPayload?: string;
   assetRefs: AssetReference[];
   companionAssetRefs?: AssetReference[];
+  meta?: Record<string, string>;
   createdAt: number;
   expiresAt: number;
 }
@@ -37,4 +38,5 @@ export interface ResolvedToolHandoff {
   files: File[];
   companionFiles: File[];
   assetRefs: AssetReference[];
+  meta?: Record<string, string>;
 }

@@ -16,6 +16,7 @@ import {
 import { openClipboardDrawer, clipboardStore } from '../../lib/clipboard/clipboard-store';
 import { openActivityDrawer } from '../../lib/activity/activity-manager';
 import { StudioPresetsPopover } from '../flow/StudioPresetsPopover';
+import { dispatchFilesToDropStaging, dispatchToPairQueue } from '../../lib/handoff/cross-pillar';
 import {
   N1PdfStudioController,
   usePdfStudio,
@@ -260,6 +261,42 @@ export function PdfStudioWorkbench({ instanceId }: { instanceId?: string }) {
               }}
             >
               Verify in N1 Lens →
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={async () => {
+                const b = controller.getLastExportBlob();
+                if (!b) return;
+                const file = new File([b], snapshot.lastExportResult!.filename, { type: 'application/pdf' });
+                const res = await dispatchFilesToDropStaging({
+                  sourceOwner: 'pdf-studio',
+                  files: [file],
+                  title: file.name,
+                  router,
+                });
+                if (!res.ok) toast({ variant: 'warning', title: res.message || 'Drop notice' });
+              }}
+            >
+              Share via Drop
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={async () => {
+                const b = controller.getLastExportBlob();
+                if (!b) return;
+                const file = new File([b], snapshot.lastExportResult!.filename, { type: 'application/pdf' });
+                const res = await dispatchToPairQueue({
+                  sourceOwner: 'pdf-studio',
+                  files: [file],
+                  title: file.name,
+                  router,
+                });
+                if (!res.ok) toast({ variant: 'warning', title: res.message || 'Pair notice' });
+              }}
+            >
+              Pair Device
             </Button>
           </div>
         </div>

@@ -16,6 +16,8 @@ export interface RemoteLiveStroke {
   isHighlighter?: boolean;
 }
 
+const boardImageCache = new Map<string, HTMLImageElement>();
+
 export interface BoardCanvasProps {
   elements: BoardElement[];
   setElements: React.Dispatch<React.SetStateAction<BoardElement[]>>;
@@ -1314,6 +1316,28 @@ export function BoardCanvas({
               ctx.fillText('Type text here...', 0, fontSize);
             }
           }
+          break;
+        }
+
+        case 'image': {
+          const url = el.imageDataUrl;
+          if (url && /^data:image\/(png|jpeg|webp);base64,/.test(url)) {
+            let cached = boardImageCache.get(url);
+            if (!cached) {
+              cached = new Image();
+              cached.src = url;
+              boardImageCache.set(url, cached);
+            }
+            if (cached.complete && cached.naturalWidth > 0) {
+              ctx.drawImage(cached, 0, 0, el.width, el.height);
+            } else {
+              ctx.fillStyle = isLightBoard ? 'rgba(14, 116, 144, 0.08)' : 'rgba(56, 189, 248, 0.12)';
+              ctx.fillRect(0, 0, el.width, el.height);
+            }
+          }
+          ctx.strokeStyle = el.color || '#38bdf8';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(0, 0, el.width, el.height);
           break;
         }
       }

@@ -22,6 +22,11 @@ import {
   LENS_INSPECTOR_TARGET,
   useIncomingToolHandoff,
 } from '../../lib/handoff/handoff-store';
+import {
+  dispatchFilesToDropStaging,
+  dispatchToBoardRoom,
+  dispatchToPairQueue,
+} from '../../lib/handoff/cross-pillar';
 import { StudioAssetStrip } from './StudioAssetStrip';
 import { StudioInspectors } from './StudioInspectors';
 import { StudioStageCanvas } from './StudioStageCanvas';
@@ -56,6 +61,8 @@ export function ImageStudioWorkbench({
   const folderInputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [boardHandoffOpen, setBoardHandoffOpen] = useState(false);
+  const [boardCodeDraft, setBoardCodeDraft] = useState('');
   const [sampledColor, setSampledColor] = useState<{
     hex: string;
     rgb: string;
@@ -421,6 +428,58 @@ export function ImageStudioWorkbench({
             </Button>
           )}
 
+          {activeAsset && (
+            <>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={async () => {
+                  const blob = activeAsset.output?.outputBlob ?? controller.getRawFile(activeAsset.id);
+                  if (!blob) return;
+                  const f = new File([blob], activeAsset.output?.outputName ?? activeAsset.name, {
+                    type: activeAsset.output?.outputMime ?? blob.type ?? 'image/png',
+                  });
+                  const res = await dispatchFilesToDropStaging({
+                    sourceOwner: 'image-studio',
+                    files: [f],
+                    title: f.name,
+                    router,
+                  });
+                  if (!res.ok) toast({ variant: 'warning', title: res.message || 'Drop notice' });
+                }}
+              >
+                → Drop
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={async () => {
+                  const blob = activeAsset.output?.outputBlob ?? controller.getRawFile(activeAsset.id);
+                  if (!blob) return;
+                  const f = new File([blob], activeAsset.output?.outputName ?? activeAsset.name, {
+                    type: activeAsset.output?.outputMime ?? blob.type ?? 'image/png',
+                  });
+                  const res = await dispatchToPairQueue({
+                    sourceOwner: 'image-studio',
+                    files: [f],
+                    title: f.name,
+                    router,
+                  });
+                  if (!res.ok) toast({ variant: 'warning', title: res.message || 'Pair notice' });
+                }}
+              >
+                → Pair
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setBoardHandoffOpen(v => !v)}
+              >
+                → Board
+              </Button>
+            </>
+          )}
+
           <StudioPresetsPopover category="image" />
           <Button size="sm" variant="ghost" onClick={() => openClipboardDrawer()}>
             Clipboard
@@ -437,6 +496,48 @@ export function ImageStudioWorkbench({
       </header>
 
       {/* Focused Desktop Mode Tabs */}
+      {boardHandoffOpen && activeAsset && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-n1-board-border bg-n1-surface px-3.5 py-2 text-xs">
+          <span className="text-n1-text-secondary">
+            Insert &quot;{activeAsset.output?.outputName ?? activeAsset.name}&quot; onto an authorized Study Board room:
+          </span>
+          <div className="flex items-center gap-1.5">
+            <input
+              type="text"
+              value={boardCodeDraft}
+              onChange={e => setBoardCodeDraft(e.target.value.toUpperCase().slice(0, 6))}
+              placeholder="ROOM6"
+              aria-label="Target Study Board room code"
+              className="w-24 rounded-lg border border-n1-border bg-n1-bg px-2 py-1 font-mono uppercase text-xs text-n1-text-primary"
+            />
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={async () => {
+                const blob = activeAsset.output?.outputBlob ?? controller.getRawFile(activeAsset.id);
+                if (!blob) return;
+                const f = new File([blob], activeAsset.output?.outputName ?? activeAsset.name, {
+                  type: activeAsset.output?.outputMime ?? blob.type ?? 'image/png',
+                });
+                const res = await dispatchToBoardRoom({
+                  sourceOwner: 'image-studio',
+                  roomCode: boardCodeDraft,
+                  files: [f],
+                  title: f.name,
+                  router,
+                });
+                if (!res.ok) {
+                  toast({ variant: 'warning', title: res.message || 'Invalid Board room code' });
+                } else {
+                  setBoardHandoffOpen(false);
+                }
+              }}
+            >
+              Send to Board
+            </Button>
+          </div>
+        </div>
+      )}
       <nav
         aria-label="Image Studio editing modes"
         className="hidden lg:flex items-center gap-1.5 p-1.5 rounded-xl border border-n1-border bg-n1-surface overflow-x-auto"

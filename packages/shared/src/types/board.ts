@@ -15,7 +15,8 @@ export type BoardElementType =
   | 'text'
   | 'sticky'
   | 'line'
-  | 'arrow';
+  | 'arrow'
+  | 'image';
 
 export type BoardShapeType =
   | 'rectangle'
@@ -57,6 +58,7 @@ export interface BoardElement {
   points?: BoardPoint[];
   shapeType?: BoardShapeType;
   lineType?: BoardLineType;
+  imageDataUrl?: string;
   zIndex: number;
   authorId?: string;
   authorName?: string;

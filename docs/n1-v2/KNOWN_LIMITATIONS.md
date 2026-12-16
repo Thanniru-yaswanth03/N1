@@ -1,4 +1,4 @@
-# N1 Known Limitations (Updated Through Phase 15)
+# N1 Known Limitations (Updated Through Phase 16)
 
 1. **Physical Device Hardware Coverage:** Headless browser verification now covers **Chromium**, **Firefox (`155.0`)**, and **WebKit (`26.6`)** across `320px–3840px` (`21` viewports + `125%–200%` zoom). Physical iPhone Safari / Android Chrome hardware testing (including genuine hardware GPU thermal throttling, pinch-zoom gestures, and physical virtual-keyboard viewport animations) remains unrun locally (`MobileBottomNav` keyboard detection uses `focusin`/`focusout` proxy in desktop/headless browsers).
 2. **Render Free Tier Ephemeral Disk:** `render.yaml` sets `STORAGE_DRIVER=local` on Render's free web service. Container restarts or deploys clear `./storage/drops`; `S3StorageService` (`Cloudflare R2` / `Backblaze B2`) is declared in `env.ts` / `.env.example` and remains scheduled for Phase 17.
@@ -54,3 +54,8 @@
    - **Studio Preset Integration Scope:** Presets apply directly inside N1 Flow nodes (`FlowNodeInspector`, `WorkflowLibraryPanel`) and surface quick preview/management popovers (`StudioPresetsPopover`) in Image, PDF, File, OCR, and Media studios; unified in-studio state sync and cross-pillar Drop/Board handoffs belong to Phases 16–18.
    - **Mobile Editor Scope:** Narrow `< 1024px` screens render an accessible stacked step-based editor for reviewing, configuring, and running DAG steps cleanly without pan/zoom clutter (arbitrary edge dragging remains desktop-first until mobile edge wiring polish).
    - **Deferred Verification:** OCR/Media end-to-end chains in Playwright and full 107+ cross-phase regression replay remain scheduled under **Phase 19**.
+17. **Phase 16 QR Device Pairing & WebRTC NAT Boundaries (`PHASE_16_REPORT.md`):**
+   - **No Paid TURN / External Relay:** `RTCPeerConnection` uses host ICE candidates (`iceServers: []`) without paid TURN relays; peers across strict/symmetric NATs or restrictive firewalls fall back explicitly to the transparent **Server-Mediated N1 Drop** flow (bounded by Drop's `50 MB/file`, `200 MB/10-file` limits).
+   - **Camera Scanning Availability:** Live QR scanning uses `navigator.mediaDevices.getUserMedia` + native browser `BarcodeDetector` (`formats: ['qr_code']`); browsers lacking `BarcodeDetector` (e.g., Firefox/older WebKit) automatically direct users to the 6-character manual pairing code fallback, and physical smartphone camera tests remain unrun in headless verification.
+   - **Single-Process Ephemeral Pairing Registry:** `/api/v1/pair/sessions*` & `/ws/pair` live inside one Node process without Redis clustering; scaling across multiple API workers awaits adapter work alongside `/ws/board` and `/ws/duel`.
+   - **Pillar Scope & Deferred Sweep:** Expanded non-synthetic Duel question banks, Study Board spatial mini-map polish, `SEC-09` admin JWT server revocation, and full cross-phase `107+` E2E replay remain tracked cleanly for **Phases 18–19**.

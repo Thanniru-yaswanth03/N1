@@ -28,7 +28,18 @@ import {
   exportBoardAsPng,
   exportBoardAsSvg,
   exportBoardAsJson,
+  renderBoardToPngBlob,
 } from '../../../lib/board-export';
+import { fileToBoundedBoardImageElement } from '../../../lib/board-image';
+import {
+  BOARD_TARGET,
+  IMAGE_STUDIO_TARGET,
+  PDF_STUDIO_TARGET,
+  handoffStore,
+  useIncomingToolHandoff,
+} from '../../../lib/handoff/handoff-store';
+import type { ResolvedToolHandoff } from '../../../lib/handoff/types';
+import { dispatchFilesToDropStaging } from '../../../lib/handoff/cross-pillar';
 import { BoardCanvas, RemoteLiveStroke } from '../../../components/board/BoardCanvas';
 import { BoardToolbar, CanvasTool } from '../../../components/board/BoardToolbar';
 import { BoardHeader } from '../../../components/board/BoardHeader';
@@ -124,6 +135,11 @@ export default function StudyBoardRoomPage() {
 
   // Kicked modal notification
   const [kickedModalReason, setKickedModalReason] = useState<string | null>(null);
+  const [pendingBoardHandoff, setPendingBoardHandoff] = useState<ResolvedToolHandoff | null>(null);
+
+  useIncomingToolHandoff(BOARD_TARGET, handoff => {
+    setPendingBoardHandoff(handoff);
+  });
 
   // Auto-focus on Admin activity (drawings, notes, edits)
   const [autoFocusEnabled, setAutoFocusEnabled] = useState<boolean>(true);
@@ -562,6 +578,79 @@ export default function StudyBoardRoomPage() {
     },
     []
   );
+
+  useEffect(() => {
+    if (!pendingBoardHandoff || loading || !isConnected) return;
+    const handoff = pendingBoardHandoff;
+    setPendingBoardHandoff(null);
+
+    if (!room || kickedModalReason || (!isAdmin && !allowParticipantEditing)) {
+      showBoardToast('Permission denied: board editing is restricted by host permissions.');
+      return;
+    }
+
+    if (handoff.meta?.targetRoomCode && handoff.meta.targetRoomCode !== roomCode) {
+      showBoardToast('Blocked cross-room asset insertion for another Study Board room.');
+      return;
+    }
+
+    const applyIncomingAsset = async () => {
+      try {
+        let newEl: BoardElement | null = null;
+        if (handoff.files.length > 0) {
+          newEl = await fileToBoundedBoardImageElement(
+            handoff.files[0]!,
+            { x: 140, y: 120 },
+            elements.length + 1,
+            { id: currentUser?.id, name: currentUser?.name }
+          );
+        } else if (handoff.textPayload) {
+          newEl = {
+            id: `el_hoff_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+            type: 'sticky',
+            x: 160,
+            y: 140,
+            width: 300,
+            height: 200,
+            color: '#a855f7',
+            fillColor: 'rgba(168, 85, 247, 0.16)',
+            strokeWidth: 2,
+            content: handoff.textPayload.slice(0, 480),
+            fontSize: 12,
+            zIndex: elements.length + 1,
+            authorId: currentUser?.id,
+            authorName: currentUser?.name,
+            updatedAt: Date.now(),
+          };
+        }
+
+        if (!newEl) return;
+        const nextElements = [...elements, newEl];
+        setElements(nextElements);
+        handleHistoryPush(nextElements);
+        syncBoardElements(roomCode, nextElements);
+        socketRef.current?.sendElementsUpdate(nextElements);
+        showBoardToast(`Inserted "${handoff.title || 'asset'}" onto Study Board.`);
+      } catch (err) {
+        showBoardToast(err instanceof Error ? err.message : 'Rejected unsupported board asset.');
+      }
+    };
+
+    void applyIncomingAsset();
+  }, [
+    pendingBoardHandoff,
+    loading,
+    isConnected,
+    room,
+    kickedModalReason,
+    isAdmin,
+    allowParticipantEditing,
+    roomCode,
+    elements,
+    currentUser,
+    showBoardToast,
+    handleHistoryPush,
+  ]);
 
   // Undo
   const handleUndo = useCallback(() => {
@@ -1032,6 +1121,55 @@ export default function StudyBoardRoomPage() {
             template: room?.template || 'blank',
           })
         }
+        onSendPngToImageStudio={async () => {
+          const blob = await renderBoardToPngBlob(elements, room?.title || roomCode);
+          if (!blob) {
+            showBoardToast('Canvas is empty. Add elements before sending to Image Studio.');
+            return;
+          }
+          const file = new File([blob], `n1-board-${roomCode}.png`, { type: 'image/png' });
+          const res = await handoffStore.dispatchToTool({
+            sourceOwner: `board:${roomCode}`,
+            targetSlug: IMAGE_STUDIO_TARGET,
+            kind: 'file',
+            title: `Board ${roomCode}`,
+            files: [file],
+            mode: 'standalone',
+          });
+          if (res.ok) router.push('/studio/image');
+        }}
+        onSendPngToPdfStudio={async () => {
+          const blob = await renderBoardToPngBlob(elements, room?.title || roomCode);
+          if (!blob) {
+            showBoardToast('Canvas is empty. Add elements before sending to PDF Studio.');
+            return;
+          }
+          const file = new File([blob], `n1-board-${roomCode}.png`, { type: 'image/png' });
+          const res = await handoffStore.dispatchToTool({
+            sourceOwner: `board:${roomCode}`,
+            targetSlug: PDF_STUDIO_TARGET,
+            kind: 'file',
+            title: `Board ${roomCode}`,
+            files: [file],
+            mode: 'standalone',
+          });
+          if (res.ok) router.push('/studio/pdf');
+        }}
+        onSharePngViaDrop={async () => {
+          const blob = await renderBoardToPngBlob(elements, room?.title || roomCode);
+          if (!blob) {
+            showBoardToast('Canvas is empty. Add elements before sharing via Drop.');
+            return;
+          }
+          const file = new File([blob], `n1-board-${roomCode}.png`, { type: 'image/png' });
+          const res = await dispatchFilesToDropStaging({
+            sourceOwner: `board:${roomCode}`,
+            files: [file],
+            title: `Study Board ${roomCode}`,
+            router,
+          });
+          if (!res.ok && res.message) showBoardToast(res.message);
+        }}
         onClear={handleClear}
         onSelectTemplate={handleSelectTemplate}
       />

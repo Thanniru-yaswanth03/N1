@@ -18,6 +18,7 @@ import { apiClient, ApiError } from '../../lib/api-client';
 import { saveRecentDrop } from '../../lib/recent-drops';
 import { PillarMotif } from '../../components/brand/Graphics';
 import { DropTransferVisual } from '../../components/drop/DropTransferVisual';
+import { DROP_CREATE_TARGET, useIncomingToolHandoff } from '../../lib/handoff/handoff-store';
 
 const MAX_FILES = 10;
 const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
@@ -102,6 +103,23 @@ export default function CreateDropPage() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [stagedHandoffNotice, setStagedHandoffNotice] = useState<string | null>(null);
+
+  useIncomingToolHandoff(DROP_CREATE_TARGET, handoff => {
+    if (handoff.files.length > 0) {
+      setActiveTab('files');
+      addCandidateFiles(handoff.files);
+      setStagedHandoffNotice(
+        `Staged ${handoff.files.length} local file(s) from ${handoff.title || 'N1 Workspace'}. Nothing is uploaded until you click "Create Encrypted Drop".`
+      );
+    } else if (handoff.textPayload) {
+      setActiveTab('text');
+      setTextContent(handoff.textPayload.slice(0, MAX_TEXT_LENGTH));
+      setStagedHandoffNotice(
+        `Staged local text from ${handoff.title || 'N1 Workspace'}. Review retention settings and click "Create Encrypted Drop" to upload.`
+      );
+    }
+  });
 
   // Computed File Stats
   const totalSizeBytes = useMemo(() => {
@@ -383,6 +401,21 @@ export default function CreateDropPage() {
       </div>
 
       <Card variant="raised" className="p-5 sm:p-7 backdrop-blur-sm border-n1-border shadow-xl">
+        {stagedHandoffNotice && (
+          <div
+            role="status"
+            className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-n1-drop-border bg-n1-drop-soft px-3.5 py-2.5 text-xs text-n1-text-primary"
+          >
+            <span>{stagedHandoffNotice}</span>
+            <button
+              type="button"
+              onClick={() => setStagedHandoffNotice(null)}
+              className="shrink-0 text-n1-text-muted hover:text-n1-text-primary font-medium"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
         <form onSubmit={handleCreateDrop} className="space-y-6">
           {/* 1. Files / Text Tab Switcher */}
           <Tabs

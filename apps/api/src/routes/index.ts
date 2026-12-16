@@ -4,6 +4,7 @@ import { dropRouter } from './drop.router.js';
 import { boardRouter } from './board.router.js';
 import { duelRouter } from './duel.router.js';
 import { adminRouter } from './admin.router.js';
+import { pairRouter } from './pair.router.js';
 
 export const apiRouter = Router();
 
@@ -19,6 +20,9 @@ apiRouter.use('/board', boardRouter);
 
 // Mount duel router at /duel
 apiRouter.use('/duel', duelRouter);
+
+// Mount QR device pairing router at /pair
+apiRouter.use('/pair', pairRouter);
 
 // Mount private admin router at /admin
 apiRouter.use('/admin', adminRouter);

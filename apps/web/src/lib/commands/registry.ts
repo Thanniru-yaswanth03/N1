@@ -757,6 +757,20 @@ function buildBuiltinCommands(): CommandDefinition[] {
       },
     },
     {
+      id: 'pair.open',
+      title: 'Open N1 QR Device Pairing',
+      description: 'Pair two devices via short-lived QR code & WebRTC P2P transfer with Drop fallback',
+      category: 'navigation',
+      aliases: ['qr pairing', 'pair device', 'webrtc transfer', 'scan qr'],
+      keywords: ['pair', 'qr', 'device', 'webrtc', 'transfer'],
+      href: '/pair',
+      isNetworkDependent: true,
+      execute(_ctx, handlers) {
+        handlers.navigate('/pair');
+        return { ok: true, navigatedTo: '/pair' };
+      },
+    },
+    {
       id: 'nav.design-system',
       title: 'Design System & Processing Diagnostics',
       description: 'Inspect tokens, 3D quality settings, and live N1ProcessingEngine telemetry',
