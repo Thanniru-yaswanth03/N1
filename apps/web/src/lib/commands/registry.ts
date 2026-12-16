@@ -584,6 +584,44 @@ function buildBuiltinCommands(): CommandDefinition[] {
       },
     })),
     {
+      id: 'studio.dev.open',
+      title: 'Open N1 Developer Studio',
+      description: 'Data transforms (JSON/YAML/TOML/XML/CSV/TS), isolated code sandbox, API client, SQLite WASM, diff & diagrams',
+      category: 'navigation',
+      aliases: ['developer studio', 'dev studio', 'json yaml studio', 'sqlite playground', 'api studio'],
+      keywords: ['developer', 'studio', 'json', 'yaml', 'toml', 'sql', 'sandbox', 'api', 'mermaid'],
+      href: '/studio/developer',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/studio/developer');
+        return { ok: true, navigatedTo: '/studio/developer' };
+      },
+    },
+    ...(
+      [
+        { id: 'studio.dev.data', mode: 'data', title: 'Developer Studio: Data Transforms & JSON/CSV/YAML/XML/TOML', aliases: ['json yaml', 'csv inspector', 'xml formatter', 'toml converter', 'json to typescript'], net: false },
+        { id: 'studio.dev.playground', mode: 'playground', title: 'Developer Studio: Isolated HTML/CSS/JS Sandbox', aliases: ['code playground', 'js sandbox', 'html preview'], net: false },
+        { id: 'studio.dev.api', mode: 'api', title: 'Developer Studio: Browser API Request Client (Network)', aliases: ['http client', 'curl test', 'api request', 'rest client'], net: true },
+        { id: 'studio.dev.sqlite', mode: 'sqlite', title: 'Developer Studio: Local SQLite WASM Studio', aliases: ['sqlite studio', 'sql playground', 'open sqlite db'], net: false },
+        { id: 'studio.dev.utilities', mode: 'utilities', title: 'Developer Studio: JWT, Regex, Cron, .env Diff & Logs', aliases: ['env diff', 'log analyzer', 'jwt inspector', 'password generator'], net: false },
+        { id: 'studio.dev.visualize', mode: 'visualize', title: 'Developer Studio: Mermaid Diagrams, Gradients, Colors & Git Ref', aliases: ['mermaid diagram', 'css gradient builder', 'git cheat sheet'], net: false },
+      ] as const
+    ).map(item => ({
+      id: item.id,
+      title: item.title,
+      description: `Open N1 Developer Studio directly in ${item.mode} module`,
+      category: 'navigation' as const,
+      aliases: [...item.aliases],
+      keywords: ['developer', 'studio', item.mode],
+      href: `/studio/developer?mode=${item.mode}`,
+      isNetworkDependent: item.net,
+      execute(_ctx: unknown, handlers: { navigate: (href: string) => void }) {
+        const href = `/studio/developer?mode=${item.mode}`;
+        handlers.navigate(href);
+        return { ok: true, navigatedTo: href };
+      },
+    })),
+    {
       id: 'nav.design-system',
       title: 'Design System & Processing Diagnostics',
       description: 'Inspect tokens, 3D quality settings, and live N1ProcessingEngine telemetry',

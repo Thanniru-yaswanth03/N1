@@ -15,6 +15,7 @@ import {
   getQueuePosition,
   getSafeOperationLabel,
   inspectJobOutputInLens,
+  openJobOutputInDeveloperStudio,
   openJobOutputInImageStudio,
   openJobOutputInPdfStudio,
   useProcessingJobs,
@@ -383,6 +384,33 @@ export function ActivityDrawer({
                             }
                           >
                             PDF Studio
+                          </Button>
+                        )}
+                        {job.outputAssetIds.some(id => {
+                          const meta = sharedAssetStore.getMeta(id);
+                          const mime = meta?.mimeType || '';
+                          const name = (meta?.filename || '').toLowerCase();
+                          return (
+                            mime.startsWith('text/') ||
+                            mime.includes('json') ||
+                            name.endsWith('.sqlite') ||
+                            name.endsWith('.db') ||
+                            name.endsWith('.csv')
+                          );
+                        }) && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() =>
+                              void openJobOutputInDeveloperStudio(job).then(res => {
+                                if (res.ok) {
+                                  onClose();
+                                  router.push('/studio/developer');
+                                }
+                              })
+                            }
+                          >
+                            Dev Studio
                           </Button>
                         )}
                       </>

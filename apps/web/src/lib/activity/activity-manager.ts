@@ -5,6 +5,7 @@ import { processingEngine } from '../processing/engine';
 import { TERMINAL_JOB_STATES, type ProcessingJobRecord, type ProcessingJobState } from '../processing/types';
 import { sharedAssetStore } from '../processing/asset-store';
 import {
+  DEV_STUDIO_TARGET,
   handoffStore,
   IMAGE_STUDIO_TARGET,
   LENS_INSPECTOR_TARGET,
@@ -216,6 +217,37 @@ export async function openJobOutputInPdfStudio(
   });
 }
 
+export async function openJobOutputInDeveloperStudio(
+  job: ProcessingJobRecord
+): Promise<{ ok: boolean; message?: string }> {
+  if (!job.outputAssetIds || job.outputAssetIds.length === 0) {
+    return { ok: false, message: 'This job has no retained file outputs.' };
+  }
+  const refs = job.outputAssetIds
+    .map(id => sharedAssetStore.getMeta(id))
+    .filter((m): m is NonNullable<typeof m> => m !== null)
+    .map(m => ({
+      id: m.id,
+      filename: m.filename,
+      mimeType: m.mimeType,
+      size: m.size,
+      backend: m.backend,
+      retention: m.retention,
+    }));
+
+  if (refs.length === 0) {
+    return { ok: false, message: 'No retained assets available for Developer Studio.' };
+  }
+  return await handoffStore.dispatchToTool({
+    sourceOwner: 'activity',
+    targetSlug: DEV_STUDIO_TARGET,
+    kind: refs.length === 1 ? 'file' : 'files',
+    title: getSafeOperationLabel(job),
+    assetRefs: refs,
+    mode: 'standalone',
+  });
+}
+
 export function focusJobOriginTool(job: ProcessingJobRecord): {
   type: 'workspace' | 'route' | 'none';
   href?: string;
@@ -235,6 +267,9 @@ export function focusJobOriginTool(job: ProcessingJobRecord): {
   }
   if (job.operationId.startsWith('studio.pdf.')) {
     return { type: 'route', href: '/studio/pdf' };
+  }
+  if (job.operationId.startsWith('studio.dev.')) {
+    return { type: 'route', href: '/studio/developer' };
   }
   if (job.toolSlug && getRegisteredTool(job.toolSlug)) {
     return { type: 'route', href: `/tools/${job.toolSlug}` };

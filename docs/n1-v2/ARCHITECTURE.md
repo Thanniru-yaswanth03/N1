@@ -1,6 +1,6 @@
-# N1 System Architecture (File-Verified — Updated Through Phase 09)
+# N1 System Architecture (File-Verified — Updated Through Phase 10)
 
-> Verified directly against source files on branch `n1-v2` (post-Phase 09 **N1 PDF Studio**, Phase 08 **N1 Image Studio** & `SEC-10`, **N1 Lens**, **N1 Clipboard**, **N1 Activity**, typed **Handoffs**, and full `32`-tool `useWorkspaceScopedState`). See [PDF_STUDIO.md](./PDF_STUDIO.md), [IMAGE_STUDIO.md](./IMAGE_STUDIO.md), [PHASE_08_REPORT.md](./PHASE_08_REPORT.md), and [PHASE_09_REPORT.md](./PHASE_09_REPORT.md).
+> Verified directly against source files on branch `n1-v2` (post-Phase 10 **N1 Developer Studio**, Phase 09 **N1 PDF Studio**, Phase 08 **N1 Image Studio** & `SEC-10`, **N1 Lens**, **N1 Clipboard**, **N1 Activity**, typed **Handoffs**, and full `32`-tool `useWorkspaceScopedState`). See [DEVELOPER_STUDIO.md](./DEVELOPER_STUDIO.md), [PDF_STUDIO.md](./PDF_STUDIO.md), [IMAGE_STUDIO.md](./IMAGE_STUDIO.md), [PHASE_08_REPORT.md](./PHASE_08_REPORT.md), [PHASE_09_REPORT.md](./PHASE_09_REPORT.md), and [PHASE_10_REPORT.md](./PHASE_10_REPORT.md).
 
 ---
 
@@ -39,7 +39,7 @@ graph TD
 | `@n1/config` | `@n1/shared` | `SERVER_DEFAULTS`, `N1_PRIMITIVES`, `N1_SEMANTIC_TOKENS`, `N1_DESIGN_SCALE`, `THEME_COLORS` |
 | `@n1/validation` | `@n1/shared`, `zod 3.25.76` | Zod request & WebSocket message schemas; `vitest 3.2.7` |
 | `@n1/api` | `@n1/{config,shared,validation}`, `express 4.22.3`, `ws 8.22.0`, `mongoose 9.10.2`, `multer 2.4.0`, `archiver 8.0.0`, `bcryptjs 3.0.3`, `helmet 8.3.0`, `cors 2.8.6`, `express-rate-limit 8.7.0`, `dotenv 16.6.1` | `tsx 4.23.15`, `supertest 7.3.0`, `vitest 3.2.7` |
-| `@n1/web` | `@n1/{config,shared,validation}`, `next 15.5.26`, `react 19.3.0`, `react-dom 19.3.0`, `three 0.187.0` *(lazy)*, `@react-three/fiber 9.8.2` *(lazy)*, `motion 15.0.2` *(async LazyMotion)*, `heic-to 1.6.7`, `fflate 0.8.4`, `exifr 7.1.3`, `utif2 4.1.0`, `pdf-lib 1.17.1`, `marked 18.4.1`, `dompurify 3.5.1`, `cron-parser 5.10.7`, `cronstrue 3.66.0`, `qrcode 1.5.4` | `tailwindcss 3.4.19`, `@types/three 0.187.0`, `vitest 5.0.2`. |
+| `@n1/web` | `@n1/{config,shared,validation}`, `next 15.5.26`, `react 19.3.0`, `react-dom 19.3.0`, `three 0.187.0` *(lazy)*, `@react-three/fiber 9.8.2` *(lazy)*, `motion 15.0.2` *(async LazyMotion)*, `heic-to 1.6.7`, `fflate 0.8.4`, `exifr 7.1.3`, `utif2 4.1.0`, `pdf-lib 1.17.1`, `pdfjs-dist 4.10.38` *(lazy + self-hosted worker)*, `js-yaml 5.6.0`, `smol-toml 1.9.1`, `sql.js 1.17.0` *(lazy self-hosted WASM worker)*, `mermaid 12.4.1` *(lazy)*, `diff 9.0.0`, `marked 18.4.1`, `dompurify 3.5.1`, `cron-parser 5.10.7`, `cronstrue 3.66.0`, `qrcode 1.5.4` | `tailwindcss 3.4.19`, `@types/three 0.187.0`, `vitest 5.0.2`. |
 
 ---
 
@@ -49,7 +49,8 @@ graph TD
 |---|---|---|---|
 | `/` | Static (`○`) | `174 kB` | Portal home, lazy-loaded 3D `N1SpatialCore` + instant `PortalSpatialAperture` SVG fallback, Drop code form, unified `PortalQuickStudioDock` (`Ctrl+K` / `/workspace` / `/dashboard`) |
 | `/studio/image` | Static (`○`) | `105 kB` | **N1 Image Studio** lazy workbench (`ImageStudioWorkbench`, 10 contextual inspectors, non-destructive `EditRecipe`, permanent pixel redaction, target-KB compression, SVG XXE guard, pure-TS ICO/BMP, SHA-256/dHash/palette, collage, sanitized ZIP export) |
-| `/studio/pdf` | Static (`○`) | `105 kB` | **N1 PDF Studio** lazy workbench (`PdfStudioWorkbench`, lazy `pdfjs-dist` local worker `/workers/pdf.worker.min.mjs` + `pdf-lib`, merge/split/rotate/blank organize, split ZIP, image/PDF conversion, embedded text extraction with non-OCR disclosure, lossless/raster compress, annotations & visual signatures, metadata scrub) |
+| `/studio/pdf` | Static (`○`) | `107 kB` | **N1 PDF Studio** lazy workbench (`PdfStudioWorkbench`, lazy `pdfjs-dist` local worker `/workers/pdf.worker.min.mjs` + `pdf-lib`, merge/split/rotate/blank organize, split ZIP, image/PDF conversion, embedded text extraction with non-OCR disclosure, lossless/raster compress, annotations & visual signatures, metadata scrub) |
+| `/studio/developer` | Static (`○`) | `107 kB` | **N1 Developer Studio** lazy workbench (`DeveloperStudioWorkbench`, Data Studio JSON/YAML/TOML/XML/CSV/TS + Blob worker, isolated `allow-scripts` Code Sandbox, browser API Client, self-hosted Worker SQLite WASM, Regex/Cron/JWT/Crypto/`.env`/Logs, sanitized Mermaid + Gradients/Colors/Git ref) |
 | `/inspect` | Static (`○`) | `183 kB` | **N1 Lens** Universal Local File Inspector (`InspectionWorkbench`, magic-byte detector, EXIF/PDF/ZIP/TAR/AAE parsers, `file-hash.worker.ts` 1 MB SHA-256/512, safe previews, CWE-1236 export) |
 | `/workspace` | Static (`○`) | `143 kB` | Multi-tool tabbed & split-pane workspace (`WorkspaceShell`, `N1WorkspaceStore`, `32/32` `useWorkspaceScopedState`, detachable tab jobs, typed handoff receiver) |
 | `/dashboard` | Static (`○`) | `188 kB` | Customizable personal dashboard (`DashboardShell`, `7` widgets + Lens/Clipboard/Activity shortcuts, `n1_tool_collections_v1` CRUD) |

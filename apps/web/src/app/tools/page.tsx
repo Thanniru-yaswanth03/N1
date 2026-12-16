@@ -35,9 +35,10 @@ const PLANNED_STUDIOS: Array<{
     href: '/studio/pdf',
   },
   {
-    phase: 'Phase 10',
+    phase: 'Phase 10 · Live',
     name: 'Developer Studio',
-    summary: 'Local schema validators, diffing, cryptographic checks, and structural transforms.',
+    summary: 'Data transforms (JSON/YAML/TOML/XML/CSV/TS), isolated code sandbox, browser API client, SQLite WASM, diff, JWT, logs & diagrams.',
+    href: '/studio/developer',
   },
   {
     phase: 'Phase 13',

@@ -737,8 +737,9 @@ export function JwtDecoderTool() {
       const decodePart = (part: string) => {
         let base64 = part.replace(/-/g, '+').replace(/_/g, '/');
         while (base64.length % 4) base64 += '=';
-        const json = atob(base64);
-        return JSON.parse(json);
+        const bin = atob(base64);
+        const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+        return JSON.parse(new TextDecoder().decode(bytes));
       };
 
       const h = decodePart(parts[0] || '');
@@ -759,6 +760,12 @@ export function JwtDecoderTool() {
 
   return (
     <div className="space-y-6">
+      <div
+        role="alert"
+        className="p-3 rounded-xl border border-n1-warning-border bg-n1-warning-soft text-xs font-medium text-n1-warning-text"
+      >
+        UNVERIFIED DECODING ONLY: Signature NOT verified. Decoded claims must never be trusted for authentication or authorization without server-side signature validation.
+      </div>
       {/* Input */}
       <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-2">
         <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">

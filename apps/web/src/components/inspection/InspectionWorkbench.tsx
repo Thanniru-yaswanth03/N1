@@ -15,7 +15,7 @@ import {
 import { SafeFilePreview } from './SafeFilePreview';
 import { openClipboardDrawer } from '../../lib/clipboard/clipboard-store';
 import { openActivityDrawer } from '../../lib/activity/activity-manager';
-import { IMAGE_STUDIO_TARGET, PDF_STUDIO_TARGET } from '../../lib/handoff/handoff-store';
+import { DEV_STUDIO_TARGET, IMAGE_STUDIO_TARGET, PDF_STUDIO_TARGET } from '../../lib/handoff/handoff-store';
 import { cn, formatBytes } from '../../lib/utils';
 
 const CONFIDENCE_STYLES: Record<string, { label: string; cls: string }> = {
@@ -736,6 +736,30 @@ export function InspectionWorkbench() {
                     }}
                   >
                     Open in PDF Studio →
+                  </Button>
+                )}
+                {(selectedItem.detection.category === 'text' ||
+                  selectedItem.detection.formatId === 'sqlite' ||
+                  ['.json', '.yaml', '.yml', '.toml', '.xml', '.csv', '.tsv', '.log', '.sql', '.sqlite', '.db', '.js', '.ts', '.html', '.css', '.env'].some(ext =>
+                    selectedItem.name.toLowerCase().endsWith(ext)
+                  )) && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={async () => {
+                      const res = await lensStore.sendToTool(
+                        [selectedItem.id],
+                        DEV_STUDIO_TARGET,
+                        'standalone'
+                      );
+                      if (res.ok) {
+                        router.push('/studio/developer');
+                      } else {
+                        toast({ variant: 'warning', title: 'Handoff blocked', description: res.message });
+                      }
+                    }}
+                  >
+                    Open in Dev Studio →
                   </Button>
                 )}
               </div>

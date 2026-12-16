@@ -185,6 +185,11 @@ export function DashboardShell() {
                   PDF Studio
                 </Button>
               </Link>
+              <Link href="/studio/developer">
+                <Button variant="secondary" size="sm">
+                  Developer Studio
+                </Button>
+              </Link>
               <Link href="/inspect">
                 <Button variant="secondary" size="sm">
                   N1 Lens ({lensItems.length})

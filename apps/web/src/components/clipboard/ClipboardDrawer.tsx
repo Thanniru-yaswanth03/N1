@@ -8,6 +8,7 @@ import { clipboardStore, useClipboardItems } from '../../lib/clipboard/clipboard
 import { maskSensitivePreview } from '../../lib/clipboard/sensitivity';
 import type { ClipboardItem, ClipboardItemType } from '../../lib/clipboard/types';
 import {
+  DEV_STUDIO_TARGET,
   handoffStore,
   IMAGE_STUDIO_TARGET,
   LENS_INSPECTOR_TARGET,
@@ -231,6 +232,32 @@ export function ClipboardDrawer({ onClose }: { onClose: () => void }) {
     }
     onClose();
     router.push('/studio/pdf');
+  };
+
+  const handleOpenInDevStudio = async (item: ClipboardItem) => {
+    const res = item.assetRef
+      ? await handoffStore.dispatchToTool({
+          sourceOwner: item.ownerId,
+          targetSlug: DEV_STUDIO_TARGET,
+          kind: 'file',
+          title: item.title,
+          assetRefs: [item.assetRef],
+          mode: 'standalone',
+        })
+      : await handoffStore.dispatchToTool({
+          sourceOwner: item.ownerId,
+          targetSlug: DEV_STUDIO_TARGET,
+          kind: 'text',
+          title: item.title,
+          textPayload: item.textContent || '',
+          mode: 'standalone',
+        });
+    if (!res.ok) {
+      toast({ variant: 'warning', title: 'Developer Studio notice', description: res.message });
+      return;
+    }
+    onClose();
+    router.push('/studio/developer');
   };
 
   const handleDownloadAsset = async (item: ClipboardItem) => {
@@ -628,6 +655,19 @@ export function ClipboardDrawer({ onClose }: { onClose: () => void }) {
                           </button>
                         )}
                       </>
+                    )}
+                    {(!item.assetRef ||
+                      item.assetRef.mimeType.startsWith('text/') ||
+                      item.assetRef.mimeType.includes('json') ||
+                      item.assetRef.filename.endsWith('.sqlite') ||
+                      item.assetRef.filename.endsWith('.db')) && (
+                      <button
+                        type="button"
+                        onClick={() => void handleOpenInDevStudio(item)}
+                        className="px-2 py-1 rounded border border-n1-accent-border bg-n1-accent-soft text-n1-accent-text cursor-pointer"
+                      >
+                        Dev Studio
+                      </button>
                     )}
                   </div>
 

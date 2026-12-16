@@ -2,6 +2,14 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase10] — 2026-12-16 (Branch: `n1-v2`)
+
+### Added & Verified
+- **Canonical N1 Developer Studio (`/studio/developer`)**: Six-module developer workbench (`Data Studio`, `Code Sandbox`, `API Client`, `SQLite Studio`, `Utilities`, `Visualize & Git`) preserving all `32` `TOOL_REGISTRY` utilities with lazy-loaded syntax editor (`CodeEditorSurface`), desktop rail, and mobile bottom bar/sheet.
+- **Data Studio & Worker Bounds**: Added JSON format/minify/tree/path/structural diff/TS interface gen, safe YAML (`js-yaml@5.6.0` `CORE_SCHEMA`), TOML (`smol-toml@1.9.1`), auto-delimiter CSV + formula-injection protection, XXE-blocking XML validator, and Blob Worker offload (`1 MB`: `13.6 ms`, `10 MB`: `69.7 ms`).
+- **Isolated Code Sandbox, API Client & Self-Hosted SQLite WASM**: Opaque `null`-origin `<iframe sandbox="allow-scripts">` with strict CSP & verified `postMessage` bridge; visibly network-dependent browser `fetch` client with RAM-only auth, cancellation/timeout, non-executing cURL import/export, and CORS diagnostics; and self-hosted `/workers/worker.sql-wasm.js` + `/workers/sql-wasm.wasm` (`sql.js@1.17.0`) SQLite 3 playground (`5,000` rows in `61.6 ms`).
+- **Utilities, Visualization & Verification**: Added JWT unverified warning banner (`Utilities` + `JwtDecoderTool.tsx`), Web Crypto password/UUID/SHA tools, `diff@9.0.0`, `.env` diff secret masking, structured log analyzer, strict sanitized Mermaid (`mermaid@12.4.1`, `htmlLabels: false` + DOMPurify), CSS gradient builder, color/WCAG palette, Git cheat sheet, and `studio.dev.*` adapters. Verified `pnpm typecheck`, lints, `463/463` unit/integration tests, `55/55` build routes (`105 kB` shared / `107 kB` `/studio/developer`), `107/107` Playwright E2E scenarios, cross-browser, and `320px–3840px` checks (`docs/n1-v2/PHASE_10_REPORT.md`).
+
 ## [2.0.0-phase09] — 2026-12-16 (Branch: `n1-v2`)
 
 ### Added & Verified
