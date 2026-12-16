@@ -15,6 +15,7 @@ import {
   getQueuePosition,
   getSafeOperationLabel,
   inspectJobOutputInLens,
+  openJobOutputInImageStudio,
   useProcessingJobs,
   type ActivityFilter,
 } from '../../lib/activity/activity-manager';
@@ -346,6 +347,24 @@ export function ActivityDrawer({
                         >
                           Inspect Output
                         </Button>
+                        {job.outputAssetIds.some(id =>
+                          sharedAssetStore.getMeta(id)?.mimeType?.startsWith('image/')
+                        ) && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() =>
+                              void openJobOutputInImageStudio(job).then(res => {
+                                if (res.ok) {
+                                  onClose();
+                                  router.push('/studio/image');
+                                }
+                              })
+                            }
+                          >
+                            Image Studio
+                          </Button>
+                        )}
                       </>
                     )}
 

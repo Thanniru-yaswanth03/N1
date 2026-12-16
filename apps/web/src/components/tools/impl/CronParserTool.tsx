@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   CRON_TIMEZONE_OPTIONS,
   evaluateCronExpression,
@@ -12,9 +12,13 @@ export function CronParserTool() {
   const [timezone, setTimezone] = useWorkspaceScopedState<string>('cron_tz', 'UTC');
   const [runCount, setRunCount] = useWorkspaceScopedState<number>('cron_count', 5);
   const [mounted, setMounted] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setMounted(true);
+    if (inputRef.current && inputRef.current.value && inputRef.current.value !== cron) {
+      setCron(inputRef.current.value);
+    }
   }, []);
 
   const evaluation = useMemo(
@@ -49,7 +53,9 @@ export function CronParserTool() {
           </span>
         </div>
         <input
+          ref={inputRef}
           id="cron-expression-input"
+          data-hydrated={mounted ? 'true' : 'false'}
           type="text"
           value={cron}
           onChange={e => setCron(e.target.value)}

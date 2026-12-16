@@ -1,7 +1,14 @@
+import crypto from 'node:crypto';
 import { Server as HttpServer } from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
 import { IncomingMessage } from 'http';
 import { boardRoomService } from '../services/board-room.service.js';
+import { env } from '../config/env.js';
+import {
+  buildBoardIpKickMarker,
+  createBoardParticipantToken,
+  verifyBoardParticipantToken,
+} from '../security/tokens.js';
 import { boardSocketClientMessageSchema } from '@n1/validation';
 import {
   BoardElement,
@@ -41,6 +48,9 @@ const ANONYMOUS_COLORS = [
 interface ClientSession {
   ws: WebSocket;
   userId: string;
+  participantId: string;
+  participantToken: string | null;
+  ipKickMarker: string | null;
   clientId: string;
   userName: string;
   userColor: string;
@@ -125,11 +135,18 @@ export class BoardWebSocketManager {
 
     const validQueryRoom =
       queryRoom && /^[A-Z0-9]{6}$/.test(queryRoom) ? queryRoom : null;
+    const ipKickMarker = buildBoardIpKickMarker(
+      req.headers['x-forwarded-for'],
+      req.socket?.remoteAddress
+    );
 
     const session: ClientSession = {
       ws,
-      userId: `u_${Math.random().toString(36).substring(2, 9)}`,
-      clientId: queryClientId || `cl_${Math.random().toString(36).substring(2, 10)}`,
+      userId: `u_${crypto.randomBytes(6).toString('hex')}`,
+      participantId: `bp_${crypto.randomUUID()}`,
+      participantToken: null,
+      ipKickMarker,
+      clientId: queryClientId || `cl_${crypto.randomBytes(6).toString('hex')}`,
       userName:
         queryName || ANONYMOUS_NAMES[Math.floor(Math.random() * ANONYMOUS_NAMES.length)]!,
       userColor:
@@ -239,14 +256,39 @@ export class BoardWebSocketManager {
     session: ClientSession,
     roomCode: string,
     providedCreatorToken?: string | null,
-    clientPassedId?: string | null
+    clientPassedId?: string | null,
+    providedParticipantToken?: string | null
   ) {
+    // Already joined this exact room cleanly: never allow clientId/participantId swap,
+    // but allow legitimate creatorToken verification if connecting client omitted token in query string.
+    if (session.roomCode === roomCode) {
+      if (providedCreatorToken && !session.isCreator) {
+        const verified = await boardRoomService.verifyOrClaimCreator(roomCode, providedCreatorToken);
+        if (verified.isCreator) {
+          session.isCreator = true;
+          session.role = 'admin';
+          session.creatorToken = verified.token;
+          if (!this.roomAdmins.has(roomCode)) {
+            this.roomAdmins.set(roomCode, new Set());
+          }
+          this.roomAdmins.get(roomCode)!.add(session.userId);
+          this.broadcastToRoom(roomCode, {
+            type: 'ROLE_UPDATED',
+            userId: session.userId,
+            role: 'admin',
+            userName: session.userName,
+          });
+        }
+      }
+      return;
+    }
+
     // Leave previous room if joined and changing rooms
     if (session.roomCode && session.roomCode !== roomCode) {
       this.leaveRoom(session);
     }
 
-    if (clientPassedId) {
+    if (clientPassedId && !session.roomCode) {
       session.clientId = clientPassedId;
     }
 
@@ -278,12 +320,35 @@ export class BoardWebSocketManager {
       return;
     }
 
-    // Authoritative check if user has been kicked from this room
+    // Verify creator status FIRST cleanly (creators always bypass guest IP-level kick collisions behind NAT)
+    const tokenToTest = providedCreatorToken || session.creatorToken;
+    const { isCreator, token } = await boardRoomService.verifyOrClaimCreator(roomCode, tokenToTest);
+
+    // Verify optional server-signed participantToken bound to this room
+    const verifiedParticipant = verifyBoardParticipantToken(
+      providedParticipantToken,
+      roomCode,
+      env.JWT_SECRET
+    );
+    if (verifiedParticipant.valid && verifiedParticipant.participantId) {
+      session.participantId = verifiedParticipant.participantId;
+    }
+
+    // SEC-10: Authoritative kick validation across server-issued participantId, clientId, userId, and salted IP marker
     if (!this.roomKickedUsers.has(roomCode)) {
       this.roomKickedUsers.set(roomCode, new Set(roomDetail.kickedUserIds || []));
     }
     const kickedSet = this.roomKickedUsers.get(roomCode)!;
-    if (kickedSet.has(session.clientId) || kickedSet.has(session.userId)) {
+    const isIdKicked =
+      kickedSet.has(session.participantId) ||
+      kickedSet.has(session.clientId) ||
+      kickedSet.has(session.userId);
+    const isAnonymousIpBlocked =
+      !isCreator &&
+      !verifiedParticipant.valid &&
+      Boolean(session.ipKickMarker && kickedSet.has(session.ipKickMarker));
+
+    if (isIdKicked || isAnonymousIpBlocked) {
       session.roomCode = null;
       this.send(session.ws, {
         type: 'KICKED',
@@ -297,6 +362,13 @@ export class BoardWebSocketManager {
       return;
     }
 
+    // Mint server-signed participantToken for this verified session
+    session.participantToken = createBoardParticipantToken(
+      roomCode,
+      session.participantId,
+      env.JWT_SECRET
+    );
+
     // Populate in-memory caches from persistent DB if not already loaded
     if (!this.roomMessages.has(roomCode)) {
       this.roomMessages.set(roomCode, roomDetail.messages || []);
@@ -305,9 +377,6 @@ export class BoardWebSocketManager {
       this.pendingElements.set(roomCode, roomDetail.elements || []);
     }
 
-    // Verify creator status cleanly (never store secret creatorToken on non-creator sessions)
-    const tokenToTest = providedCreatorToken || session.creatorToken;
-    const { isCreator, token } = await boardRoomService.verifyOrClaimCreator(roomCode, tokenToTest);
     session.isCreator = isCreator;
     session.creatorToken = isCreator ? token : null;
 
@@ -382,6 +451,7 @@ export class BoardWebSocketManager {
       presenterUserId: currentPresenter,
       recentMessages: this.roomMessages.get(roomCode) || [],
       messages: this.roomMessages.get(roomCode) || [],
+      participantToken: session.participantToken || undefined,
     });
 
     // Notify other peers in this room
@@ -439,7 +509,12 @@ export class BoardWebSocketManager {
     const roomCode = session.roomCode;
 
     // Check if client is kicked
-    if (roomCode && (this.roomKickedUsers.get(roomCode)?.has(session.clientId) || this.roomKickedUsers.get(roomCode)?.has(session.userId))) {
+    if (
+      roomCode &&
+      (this.roomKickedUsers.get(roomCode)?.has(session.participantId) ||
+        this.roomKickedUsers.get(roomCode)?.has(session.clientId) ||
+        this.roomKickedUsers.get(roomCode)?.has(session.userId))
+    ) {
       this.send(session.ws, {
         type: 'KICKED',
         reason: 'You have been removed from this study room by an admin.',
@@ -455,12 +530,20 @@ export class BoardWebSocketManager {
     switch (msg.type) {
       case 'JOIN': {
         const token = msg.creatorToken || (msg as any).token;
-        if (msg.userName) session.userName = msg.userName;
-        if (msg.userColor) session.userColor = msg.userColor;
-        if (token) session.creatorToken = token;
+        const participantToken = msg.participantToken;
+        if (!session.roomCode) {
+          if (msg.userName) session.userName = msg.userName;
+          if (msg.userColor) session.userColor = msg.userColor;
+          if (token) session.creatorToken = token;
+        }
         const passedClientId = (msg as any).clientId;
-        if (passedClientId) session.clientId = passedClientId;
-        await this.joinRoom(session, msg.roomCode.toUpperCase().trim(), token, passedClientId);
+        await this.joinRoom(
+          session,
+          msg.roomCode.toUpperCase().trim(),
+          token,
+          passedClientId,
+          participantToken
+        );
         break;
       }
 
@@ -623,15 +706,21 @@ export class BoardWebSocketManager {
 
         const reason = msg.reason || 'You have been removed from this study session by an admin.';
 
-        // 1. Authoritative persistence: Record in MongoDB
-        await boardRoomService.kickUser(roomCode, [target.clientId, target.userId]);
+        const kickIdentifiers = [target.participantId, target.clientId, target.userId];
+        if (target.ipKickMarker) {
+          kickIdentifiers.push(target.ipKickMarker);
+        }
+
+        // 1. Authoritative persistence: Record server-issued participantId, clientId, userId & salted IP hash in MongoDB
+        await boardRoomService.kickUser(roomCode, kickIdentifiers);
 
         // 2. In-memory set
         if (!this.roomKickedUsers.has(roomCode)) {
           this.roomKickedUsers.set(roomCode, new Set());
         }
-        this.roomKickedUsers.get(roomCode)!.add(target.userId);
-        this.roomKickedUsers.get(roomCode)!.add(target.clientId);
+        for (const kid of kickIdentifiers) {
+          this.roomKickedUsers.get(roomCode)!.add(kid);
+        }
 
         // 3. Notify target directly
         this.send(target.ws, {

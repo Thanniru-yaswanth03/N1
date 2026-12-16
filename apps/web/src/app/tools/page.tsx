@@ -16,11 +16,17 @@ import {
 
 const VIEW_MODE_STORAGE_KEY = 'n1_tools_view_mode';
 
-const PLANNED_STUDIOS = [
+const PLANNED_STUDIOS: Array<{
+  phase: string;
+  name: string;
+  summary: string;
+  href?: string;
+}> = [
   {
-    phase: 'Phase 08',
+    phase: 'Phase 08 · Live',
     name: 'Image Studio',
-    summary: 'Expanded browser-local batch resizing, cropping, framing, and format pipelines.',
+    summary: 'Non-destructive crop, resize, filters, target compression, watermarks, redaction, duplicates, palette & collage.',
+    href: '/studio/image',
   },
   {
     phase: 'Phase 09',
@@ -397,35 +403,54 @@ function ToolsCatalogContent() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
           <div>
             <h2 className="text-lg font-bold text-n1-text-primary">
-              Upcoming N1 Studios
+              N1 Dedicated Studios
             </h2>
             <p className="text-xs text-n1-text-secondary">
-              Scheduled for Phases 08–13 of the N1 2.0 roadmap (not yet active).
+              Image Studio is live in Phase 08; PDF, Developer, and Audio/Video Studios remain planned for Phases 09–13.
             </p>
           </div>
           <span className="self-start sm:self-auto px-2.5 py-1 rounded-md bg-n1-surface border border-n1-border text-[11px] font-mono text-n1-text-muted">
-            Roadmap Preview
+            Studio Index
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {PLANNED_STUDIOS.map(studio => (
-            <div
-              key={studio.name}
-              className="p-4 rounded-xl border border-dashed border-n1-border bg-n1-surface-recessed/50 space-y-1.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-n1-text-muted">
-                  {studio.phase}
-                </span>
-                <span className="px-1.5 py-0.5 rounded bg-n1-surface border border-n1-border-subtle text-[10px] font-mono text-n1-text-muted">
-                  Planned
-                </span>
+          {PLANNED_STUDIOS.map(studio =>
+            studio.href ? (
+              <Link
+                key={studio.name}
+                href={studio.href}
+                className="p-4 rounded-xl border border-n1-accent-border bg-n1-accent-soft/30 hover:border-n1-accent space-y-1.5 transition-colors"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-n1-accent-text">
+                    {studio.phase}
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded bg-n1-success-soft border border-n1-success-border text-[10px] font-mono text-n1-success-text">
+                    Live →
+                  </span>
+                </div>
+                <h3 className="text-sm font-semibold text-n1-text-primary">{studio.name}</h3>
+                <p className="text-xs text-n1-text-secondary leading-relaxed">{studio.summary}</p>
+              </Link>
+            ) : (
+              <div
+                key={studio.name}
+                className="p-4 rounded-xl border border-dashed border-n1-border bg-n1-surface-recessed/50 space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-n1-text-muted">
+                    {studio.phase}
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded bg-n1-surface border border-n1-border-subtle text-[10px] font-mono text-n1-text-muted">
+                    Planned
+                  </span>
+                </div>
+                <h3 className="text-sm font-semibold text-n1-text-primary">{studio.name}</h3>
+                <p className="text-xs text-n1-text-secondary leading-relaxed">{studio.summary}</p>
               </div>
-              <h3 className="text-sm font-semibold text-n1-text-primary">{studio.name}</h3>
-              <p className="text-xs text-n1-text-secondary leading-relaxed">{studio.summary}</p>
-            </div>
-          ))}
+            )
+          )}
         </div>
       </div>
     </WorkspaceContainer>

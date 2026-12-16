@@ -15,6 +15,7 @@ import {
 import { SafeFilePreview } from './SafeFilePreview';
 import { openClipboardDrawer } from '../../lib/clipboard/clipboard-store';
 import { openActivityDrawer } from '../../lib/activity/activity-manager';
+import { IMAGE_STUDIO_TARGET } from '../../lib/handoff/handoff-store';
 import { cn, formatBytes } from '../../lib/utils';
 
 const CONFIDENCE_STYLES: Record<string, { label: string; cls: string }> = {
@@ -693,9 +694,31 @@ export function InspectionWorkbench() {
 
             {/* Registry-Driven Compatible Tools */}
             <div className="rounded-2xl border border-n1-border bg-n1-surface p-4 space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-n1-text-secondary">
-                Compatible N1 Tools
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-n1-text-secondary">
+                  Compatible N1 Tools
+                </h3>
+                {(selectedItem.detection.category === 'image' || selectedItem.detection.formatId === 'aae') && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={async () => {
+                      const res = await lensStore.sendToTool(
+                        [selectedItem.id],
+                        IMAGE_STUDIO_TARGET,
+                        'standalone'
+                      );
+                      if (res.ok) {
+                        router.push('/studio/image');
+                      } else {
+                        toast({ variant: 'warning', title: 'Handoff blocked', description: res.message });
+                      }
+                    }}
+                  >
+                    Open in Image Studio →
+                  </Button>
+                )}
+              </div>
               {selectedItem.recommendations.length === 0 ? (
                 <p className="text-xs text-n1-text-muted">
                   No direct N1 tool handoff registered for this file format yet.

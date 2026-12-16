@@ -14,11 +14,16 @@ import type {
 } from './types';
 
 export const LENS_INSPECTOR_TARGET = '__n1_lens__';
+export const IMAGE_STUDIO_TARGET = '__n1_image_studio__';
 export const HANDOFF_READY_EVENT = 'n1:handoff-ready';
 const HANDOFF_TTL_MS = 10 * 60 * 1000;
 
+function isSpecialTarget(slug: string): boolean {
+  return slug === LENS_INSPECTOR_TARGET || slug === IMAGE_STUDIO_TARGET;
+}
+
 function isToolCompatibleWithHandoff(slug: string, kind: HandoffKind): boolean {
-  if (slug === LENS_INSPECTOR_TARGET) {
+  if (isSpecialTarget(slug)) {
     return kind === 'file' || kind === 'files';
   }
   const entry = getRegisteredTool(slug);
@@ -103,12 +108,11 @@ class N1HandoffStore {
   }): Promise<HandoffDispatchResult> {
     this.pruneExpired();
 
-    const canonicalSlug =
-      params.targetSlug === LENS_INSPECTOR_TARGET
-        ? LENS_INSPECTOR_TARGET
-        : resolveToolSlug(params.targetSlug);
+    const canonicalSlug = isSpecialTarget(params.targetSlug)
+      ? params.targetSlug
+      : resolveToolSlug(params.targetSlug);
 
-    if (canonicalSlug !== LENS_INSPECTOR_TARGET && !getRegisteredTool(canonicalSlug)) {
+    if (!isSpecialTarget(canonicalSlug) && !getRegisteredTool(canonicalSlug)) {
       return {
         ok: false,
         errorCode: 'UNKNOWN_TOOL',
@@ -145,9 +149,7 @@ class N1HandoffStore {
     let destinationOwner = `standalone:${canonicalSlug}`;
     let openedInstanceId: string | undefined;
 
-    const useWorkspace =
-      canonicalSlug !== LENS_INSPECTOR_TARGET &&
-      params.mode !== 'standalone';
+    const useWorkspace = !isSpecialTarget(canonicalSlug) && params.mode !== 'standalone';
 
     if (useWorkspace) {
       const wsMode = params.mode === 'workspace-current-tab' ? 'current-tab' : 'new-tab';
@@ -206,8 +208,9 @@ class N1HandoffStore {
 
   hasPendingFor(targetSlug: string, instanceId?: string): boolean {
     this.pruneExpired();
-    const canonical =
-      targetSlug === LENS_INSPECTOR_TARGET ? LENS_INSPECTOR_TARGET : resolveToolSlug(targetSlug);
+    const canonical = isSpecialTarget(targetSlug)
+      ? targetSlug
+      : resolveToolSlug(targetSlug);
     for (const item of this.pending.values()) {
       if (item.targetSlug !== canonical) continue;
       if (instanceId) {
@@ -226,8 +229,9 @@ class N1HandoffStore {
     instanceId?: string
   ): Promise<ResolvedToolHandoff | null> {
     this.pruneExpired();
-    const canonical =
-      targetSlug === LENS_INSPECTOR_TARGET ? LENS_INSPECTOR_TARGET : resolveToolSlug(targetSlug);
+    const canonical = isSpecialTarget(targetSlug)
+      ? targetSlug
+      : resolveToolSlug(targetSlug);
 
     let match: HandoffPayload | undefined;
     for (const item of this.pending.values()) {

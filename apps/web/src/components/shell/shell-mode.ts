@@ -28,6 +28,9 @@ export function resolveShellMode(pathname: string | null | undefined): ShellMode
   if (pathname.startsWith('/tools/') && pathname !== '/tools') {
     return 'tool-workspace';
   }
+  if (pathname.startsWith('/studio/')) {
+    return 'tool-workspace';
+  }
   return 'workspace';
 }
 

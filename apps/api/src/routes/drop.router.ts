@@ -159,31 +159,47 @@ function handleUpload(req: Request, res: Response, next: NextFunction): void {
   }
 }
 
-function extractAuth(req: Request): {
+function extractAuth(
+  req: Request,
+  res?: Response
+): {
   unlockToken?: string;
   viewToken?: string;
   password?: string;
   ownerToken?: string;
 } {
   const authHeader = req.headers.authorization;
+  let usedDeprecatedQueryToken = false;
   let unlockToken = (req.headers['x-unlock-token'] || req.headers['x-view-token']) as string | undefined;
   if (!unlockToken && authHeader?.startsWith('Bearer ')) {
     unlockToken = authHeader.slice(7).trim();
   }
   if (!unlockToken && typeof req.query['token'] === 'string') {
     unlockToken = req.query['token'];
+    usedDeprecatedQueryToken = true;
   }
 
   const viewToken = (req.headers['x-view-token'] as string | undefined) || unlockToken;
 
-  const password =
-    (req.headers['x-drop-password'] as string | undefined) ||
-    (typeof req.query['password'] === 'string' ? req.query['password'] : undefined);
+  const queryPassword = typeof req.query['password'] === 'string' ? req.query['password'] : undefined;
+  if (!req.headers['x-drop-password'] && queryPassword) {
+    usedDeprecatedQueryToken = true;
+  }
+  const password = (req.headers['x-drop-password'] as string | undefined) || queryPassword;
 
+  const queryOwnerToken =
+    typeof req.query['owner_token'] === 'string' ? req.query['owner_token'] : undefined;
+  if (!req.headers['x-owner-token'] && !req.headers['x-deletion-token'] && queryOwnerToken) {
+    usedDeprecatedQueryToken = true;
+  }
   const ownerToken =
     (req.headers['x-owner-token'] as string | undefined) ||
     (req.headers['x-deletion-token'] as string | undefined) ||
-    (typeof req.query['owner_token'] === 'string' ? req.query['owner_token'] : undefined);
+    queryOwnerToken;
+
+  if (usedDeprecatedQueryToken && res && !res.headersSent) {
+    res.setHeader('X-N1-Deprecated-Auth', 'query-token');
+  }
 
   return { unlockToken, viewToken, password, ownerToken };
 }
@@ -285,7 +301,7 @@ dropRouter.get(
     try {
       const code = req.params['code'] as string;
       const fileId = req.params['fileId'] as string;
-      const auth = extractAuth(req);
+      const auth = extractAuth(req, res);
 
       const { drop, fileDoc, absolutePath } = await dropService.getFileForDownload(code, fileId, auth);
 
@@ -330,7 +346,7 @@ async function handleZipDownload(req: Request, res: Response, next: NextFunction
   try {
     const rawCode = req.params['code'];
     const code = typeof rawCode === 'string' ? rawCode : '';
-    const auth = extractAuth(req);
+    const auth = extractAuth(req, res);
 
     const { drop, files } = await dropService.getFilesForZip(code, auth);
 
@@ -420,7 +436,7 @@ dropRouter.get(
     try {
       const rawCode = req.params['code'];
       const code = typeof rawCode === 'string' ? rawCode : '';
-      const auth = extractAuth(req);
+      const auth = extractAuth(req, res);
 
       const result = await dropService.getDrop(code, auth);
 

@@ -175,6 +175,11 @@ export function DashboardShell() {
               >
                 Command Center (⌘K)
               </Button>
+              <Link href="/studio/image">
+                <Button variant="secondary" size="sm">
+                  Image Studio
+                </Button>
+              </Link>
               <Link href="/inspect">
                 <Button variant="secondary" size="sm">
                   N1 Lens ({lensItems.length})

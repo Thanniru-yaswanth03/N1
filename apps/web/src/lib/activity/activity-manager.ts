@@ -4,7 +4,11 @@ import { useEffect, useState } from 'react';
 import { processingEngine } from '../processing/engine';
 import { TERMINAL_JOB_STATES, type ProcessingJobRecord, type ProcessingJobState } from '../processing/types';
 import { sharedAssetStore } from '../processing/asset-store';
-import { handoffStore, LENS_INSPECTOR_TARGET } from '../handoff/handoff-store';
+import {
+  handoffStore,
+  IMAGE_STUDIO_TARGET,
+  LENS_INSPECTOR_TARGET,
+} from '../handoff/handoff-store';
 import { getRegisteredTool } from '../tools/registry';
 import { workspaceStore } from '../workspace/workspace-store';
 
@@ -152,6 +156,33 @@ export async function inspectJobOutputInLens(job: ProcessingJobRecord) {
   });
 }
 
+export async function openJobOutputInImageStudio(job: ProcessingJobRecord) {
+  const refs = job.outputAssetIds
+    .map(id => sharedAssetStore.getMeta(id))
+    .filter((m): m is NonNullable<typeof m> => m !== null)
+    .filter(m => m.mimeType.startsWith('image/'))
+    .map(m => ({
+      id: m.id,
+      filename: m.filename,
+      mimeType: m.mimeType,
+      size: m.size,
+      backend: m.backend,
+      retention: m.retention,
+    }));
+
+  if (refs.length === 0) {
+    return { ok: false, message: 'No retained image output assets available for Image Studio.' };
+  }
+  return await handoffStore.dispatchToTool({
+    sourceOwner: 'activity',
+    targetSlug: IMAGE_STUDIO_TARGET,
+    kind: refs.length === 1 ? 'file' : 'files',
+    title: getSafeOperationLabel(job),
+    assetRefs: refs,
+    mode: 'standalone',
+  });
+}
+
 export function focusJobOriginTool(job: ProcessingJobRecord): {
   type: 'workspace' | 'route' | 'none';
   href?: string;
@@ -165,6 +196,9 @@ export function focusJobOriginTool(job: ProcessingJobRecord): {
   }
   if (job.toolSlug === 'n1-lens') {
     return { type: 'route', href: '/inspect' };
+  }
+  if (job.operationId.startsWith('studio.image.')) {
+    return { type: 'route', href: '/studio/image' };
   }
   if (job.toolSlug && getRegisteredTool(job.toolSlug)) {
     return { type: 'route', href: `/tools/${job.toolSlug}` };
@@ -209,6 +243,10 @@ export function subscribeActivityTransitions(
       seenTerminal.set(j.id, key);
 
       if (j.resourceEstimate.resourceClass === 'lightweight' && j.state === 'completed' && !j.detachedFromOwnerId && elapsed < 250) {
+        continue;
+      }
+      // Suppress per-item batch completion toast floods when studio stays mounted in foreground
+      if (j.operationId === 'studio.image.process' && j.state === 'completed' && !j.detachedFromOwnerId) {
         continue;
       }
 

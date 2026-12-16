@@ -7,7 +7,11 @@ import { useToast } from '../../hooks/use-toast';
 import { clipboardStore, useClipboardItems } from '../../lib/clipboard/clipboard-store';
 import { maskSensitivePreview } from '../../lib/clipboard/sensitivity';
 import type { ClipboardItem, ClipboardItemType } from '../../lib/clipboard/types';
-import { handoffStore, LENS_INSPECTOR_TARGET } from '../../lib/handoff/handoff-store';
+import {
+  handoffStore,
+  IMAGE_STUDIO_TARGET,
+  LENS_INSPECTOR_TARGET,
+} from '../../lib/handoff/handoff-store';
 import { sharedAssetStore } from '../../lib/processing/asset-store';
 import { workspaceStore } from '../../lib/workspace/workspace-store';
 import { cn, formatBytes } from '../../lib/utils';
@@ -190,6 +194,24 @@ export function ClipboardDrawer({ onClose }: { onClose: () => void }) {
     }
     onClose();
     router.push('/inspect');
+  };
+
+  const handleOpenInImageStudio = async (item: ClipboardItem) => {
+    if (!item.assetRef) return;
+    const res = await handoffStore.dispatchToTool({
+      sourceOwner: item.ownerId,
+      targetSlug: IMAGE_STUDIO_TARGET,
+      kind: 'file',
+      title: item.title,
+      assetRefs: [item.assetRef],
+      mode: 'standalone',
+    });
+    if (!res.ok) {
+      toast({ variant: 'warning', title: 'Studio notice', description: res.message });
+      return;
+    }
+    onClose();
+    router.push('/studio/image');
   };
 
   const handleDownloadAsset = async (item: ClipboardItem) => {
@@ -568,6 +590,15 @@ export function ClipboardDrawer({ onClose }: { onClose: () => void }) {
                         >
                           Inspect
                         </button>
+                        {item.type === 'image' && (
+                          <button
+                            type="button"
+                            onClick={() => void handleOpenInImageStudio(item)}
+                            className="px-2 py-1 rounded border border-n1-tools-border bg-n1-tools-soft text-n1-tools cursor-pointer"
+                          >
+                            Image Studio
+                          </button>
+                        )}
                       </>
                     )}
                   </div>

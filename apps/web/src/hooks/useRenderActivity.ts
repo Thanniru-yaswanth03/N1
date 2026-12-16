@@ -20,22 +20,46 @@ export function useRenderActivity(
 
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') {
+    if (!el) {
       return;
     }
 
-    const observer = new IntersectionObserver(
-      entries => {
-        const entry = entries[0];
-        if (entry) {
-          setIsInViewport(entry.isIntersecting && entry.intersectionRatio > 0);
-        }
-      },
-      { threshold: [0, 0.05] }
-    );
+    const syncBounds = () => {
+      const rect = el.getBoundingClientRect();
+      const visible =
+        rect.width > 0 &&
+        rect.height > 0 &&
+        rect.bottom > 0 &&
+        rect.top < window.innerHeight &&
+        rect.right > 0 &&
+        rect.left < window.innerWidth;
+      setIsInViewport(visible);
+    };
 
-    observer.observe(el);
-    return () => observer.disconnect();
+    syncBounds();
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            entries => {
+              const entry = entries[0];
+              if (entry) {
+                setIsInViewport(entry.isIntersecting && entry.intersectionRatio > 0);
+              }
+            },
+            { threshold: [0, 0.05] }
+          )
+        : null;
+
+    observer?.observe(el);
+    window.addEventListener('scroll', syncBounds, { passive: true });
+    window.addEventListener('resize', syncBounds, { passive: true });
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('scroll', syncBounds);
+      window.removeEventListener('resize', syncBounds);
+    };
   }, [containerRef]);
 
   return {

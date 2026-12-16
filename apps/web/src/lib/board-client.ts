@@ -134,6 +134,24 @@ export async function createBoardRoom(
   return json.data;
 }
 
+export function getStoredParticipantToken(code: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return sessionStorage.getItem(`n1_board_participant_${code.toUpperCase().trim()}`);
+  } catch {
+    return null;
+  }
+}
+
+export function saveParticipantToken(code: string, token: string): void {
+  if (typeof window === 'undefined' || !token) return;
+  try {
+    sessionStorage.setItem(`n1_board_participant_${code.toUpperCase().trim()}`, token);
+  } catch {
+    // ignore
+  }
+}
+
 /**
  * Fetches an active room by code.
  */
@@ -142,9 +160,21 @@ export async function fetchBoardRoom(code: string, token?: string | null): Promi
   const clientId = getBoardClientId();
   const apiBase = getBoardApiBase();
   const resolvedToken = token || getStoredCreatorToken(cleanCode);
-  const tokenParam = resolvedToken ? `&token=${encodeURIComponent(resolvedToken)}` : '';
+  const participantToken = getStoredParticipantToken(cleanCode);
 
-  const res = await fetch(`${apiBase}/api/board/rooms/${cleanCode}?clientId=${encodeURIComponent(clientId)}${tokenParam}`);
+  const headers: Record<string, string> = {
+    'x-client-id': clientId,
+  };
+  if (resolvedToken) {
+    headers['x-creator-token'] = resolvedToken;
+  }
+  if (participantToken) {
+    headers['x-board-participant-token'] = participantToken;
+  }
+
+  const res = await fetch(`${apiBase}/api/board/rooms/${cleanCode}`, {
+    headers,
+  });
   const json = await res.json();
 
   if (res.status === 403 && json.error?.code === 'USER_KICKED') {
@@ -218,13 +248,18 @@ export async function syncBoardElements(code: string, elements: BoardElement[]):
     const clientId = getBoardClientId();
     const apiBase = getBoardApiBase();
     const creatorToken = getStoredCreatorToken(cleanCode);
+    const participantToken = getStoredParticipantToken(cleanCode);
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
+      'x-client-id': clientId,
     };
     if (creatorToken) {
       headers['x-creator-token'] = creatorToken;
     }
-    const res = await fetch(`${apiBase}/api/board/rooms/${cleanCode}/elements?clientId=${encodeURIComponent(clientId)}`, {
+    if (participantToken) {
+      headers['x-board-participant-token'] = participantToken;
+    }
+    const res = await fetch(`${apiBase}/api/board/rooms/${cleanCode}/elements`, {
       method: 'PUT',
       headers,
       body: JSON.stringify({ elements }),
@@ -244,11 +279,17 @@ export async function clearBoardElements(code: string): Promise<boolean> {
     const clientId = getBoardClientId();
     const apiBase = getBoardApiBase();
     const creatorToken = getStoredCreatorToken(cleanCode);
-    const headers: Record<string, string> = {};
+    const participantToken = getStoredParticipantToken(cleanCode);
+    const headers: Record<string, string> = {
+      'x-client-id': clientId,
+    };
     if (creatorToken) {
       headers['x-creator-token'] = creatorToken;
     }
-    const res = await fetch(`${apiBase}/api/board/rooms/${cleanCode}/clear?clientId=${encodeURIComponent(clientId)}`, {
+    if (participantToken) {
+      headers['x-board-participant-token'] = participantToken;
+    }
+    const res = await fetch(`${apiBase}/api/board/rooms/${cleanCode}/clear`, {
       method: 'POST',
       headers,
     });
@@ -395,15 +436,10 @@ export function connectBoardSocket(
 
   const clientId = getBoardClientId();
   const resolvedToken = creatorToken || getStoredCreatorToken(roomCode);
+  const participantToken = getStoredParticipantToken(roomCode);
 
   const wsUrl = (() => {
-    const baseWs = resolvePublicWsUrl('/ws/board');
-    const url = new URL(baseWs);
-    url.searchParams.set('room', roomCode.toUpperCase().trim());
-    if (userName) url.searchParams.set('name', userName);
-    if (resolvedToken) url.searchParams.set('token', resolvedToken);
-    url.searchParams.set('clientId', clientId);
-    return url.toString();
+    return resolvePublicWsUrl('/ws/board');
   })();
 
   const sendJoinPayload = () => {
@@ -417,6 +453,7 @@ export function connectBoardSocket(
             clientId,
             creatorToken: resolvedToken || undefined,
             token: resolvedToken || undefined,
+            participantToken: participantToken || undefined,
           })
         );
       } catch {
@@ -455,6 +492,9 @@ export function connectBoardSocket(
               isRoomJoined = true;
               if (msg.room.creatorToken) {
                 saveCreatorToken(roomCode, msg.room.creatorToken);
+              }
+              if (msg.participantToken) {
+                saveParticipantToken(roomCode, msg.participantToken);
               }
               callbacks.onRoomState(
                 msg.room,

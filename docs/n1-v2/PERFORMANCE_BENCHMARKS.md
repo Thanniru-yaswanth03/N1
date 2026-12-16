@@ -18,4 +18,4 @@
 
 - **Per-Tool Bundle Split Impact:** See Sections `3.A` and `3.B` of [PHASE_05_REPORT.md](./PHASE_05_REPORT.md) (`/tools/[slug]` reduced from `401 kB` -> `123 kB`, cold JS transfer reduced `-38.9%` to `-45.6%` across `/tools` and utility routes, CLS `<= 0.0544`).
 - **Batch Processing & Cancellation Metrics:** See Section `3.C` of [PHASE_05_REPORT.md](./PHASE_05_REPORT.md) (`10` / `100` / `500` synthetic batches, ZIP packaging, LRU URL cleanup, and `316 ms` mid-batch cancellation).
-- **Remaining Realistic 12 MP Camera Batch Benchmarking Gap:** Documented candidly in Section `4` of [PHASE_05_REPORT.md](./PHASE_05_REPORT.md) and [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md).
+- **Realistic 12 MP Camera Batch Benchmarks (`Phase 08`):** See **[IMAGE_BENCHMARKS.md](./IMAGE_BENCHMARKS.md)** & **[PHASE_08_REPORT.md](./PHASE_08_REPORT.md)** (`10 × 12 MP` in `7,719 ms` [`15.55 MP/s`] and `100 × 12 MP` in `27,213 ms` [`44.10 MP/s`], `+0.0 MB` JS heap growth, verified `fflate` ZIP extraction).

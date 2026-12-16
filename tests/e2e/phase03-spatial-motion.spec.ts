@@ -128,8 +128,10 @@ test.describe('N1 2.0 Phase 03: Adaptive 3D Spatial Core, Quality Controller & M
     const spatialCore = page.getByTestId('n1-spatial-core');
     await expect(spatialCore).toBeVisible();
 
-    // Scroll far down past the Spatial Core so IntersectionObserver marks it offscreen
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    // Scroll far down past the Spatial Core so visibility & IntersectionObserver mark it offscreen
+    await page.evaluate(() =>
+      window.scrollTo(0, Math.max(document.body.scrollHeight, document.documentElement.scrollHeight))
+    );
     await expect(spatialCore).toHaveAttribute('data-render-paused', 'true');
 
     // Scroll back to top and simulate background tab visibility

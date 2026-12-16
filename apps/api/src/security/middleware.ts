@@ -92,6 +92,7 @@ export function configureCors(app: Express): void {
         'x-creator-token',
         'x-test-rate-limit',
         'x-client-id',
+        'x-board-participant-token',
       ],
       exposedHeaders: ['Content-Disposition', 'Content-Length'],
       credentials: true,

@@ -1,6 +1,6 @@
 # N1 Security Posture & Vulnerability Register
 
-> Updated through **Phase 07 (`n1-v2`)**. Documents verified defense-in-depth controls, Phase 01 security remediations (`SEC-01`–`SEC-09`), Phase 05–07 client isolation & authorization boundaries ([PHASE_05_REPORT.md](./PHASE_05_REPORT.md), [PHASE_06_REPORT.md](./PHASE_06_REPORT.md), [PHASE_07_REPORT.md](./PHASE_07_REPORT.md)), and remaining scheduled hardening (`SEC-08`/`09` partial / `SEC-10`).
+> Updated through **Phase 08 (`n1-v2`)**. Documents verified defense-in-depth controls, Phase 01 & Phase 08 security remediations (`SEC-01`–`SEC-07`, `SEC-10` complete; `SEC-08` query-token deprecation warning active; `SEC-09` partial), Phase 05–08 client isolation & authorization boundaries ([PHASE_05_REPORT.md](./PHASE_05_REPORT.md), [PHASE_06_REPORT.md](./PHASE_06_REPORT.md), [PHASE_07_REPORT.md](./PHASE_07_REPORT.md), [PHASE_08_REPORT.md](./PHASE_08_REPORT.md), [IMAGE_PRIVACY.md](./IMAGE_PRIVACY.md)).
 
 ---
 
@@ -30,9 +30,9 @@
 | **SEC-05** | **Medium (P0)** | `apps/api/src/routes/health.router.ts` | Guarded `/metrics` / `/api/health/metrics` with `requireAdminAuth`, keeping `GET /health` minimal for uptime monitors. Verified in `health.test.ts`. | **Remediated (Phase 01)** |
 | **SEC-06** | **Medium (P1)** | `apps/api/src/security/magic-bytes.ts` | Fixed `< 4`-byte `.txt` signature/null/DEL (`0x7f`)/UTF-8 validation bypass. Verified in `phase01-security.test.ts`. | **Remediated (Phase 01)** |
 | **SEC-07** | **Medium (P1)** | `apps/api/src/app.ts`, `drop.router.ts` | Configured Express `trust proxy` consistently before rate limiters & IP extraction. | **Remediated (Phase 01)** |
-| **SEC-08** | **Medium (P1)** | `apps/api/src/routes/drop.router.ts`, `storage.service.ts`, `drop.service.ts` | Enforced cumulative `200MB` cap early during multipart handling, swept `tmp/` orphans, & finalized burned multi-file cleanup. *Query-param token deprecation (`?token=`) remains planned for Phase 05.* | **Mostly Remediated (Phase 01)** |
+| **SEC-08** | **Medium (P1)** | `apps/api/src/routes/{drop,board}.router.ts`, `storage.service.ts` | Enforced cumulative `200MB` cap early during multipart handling, swept `tmp/` orphans, & finalized burned multi-file cleanup. **Phase 08 audit:** Legacy query-param drop/board tokens (`?token=`, `?owner_token=`, `?password=`) now emit `X-N1-Deprecated-Auth: query-token` warning headers and frontend callers strip URL credentials cleanly in favor of `x-*` request headers while preserving backward-compatible share links until Phase 19 hard removal. | **Remediated + Deprecation Header Active (Phases 01 & 08)** |
 | **SEC-09** | **Medium (P1)** | `admin.service.ts`, `admin.router.ts`, `middleware.ts` | Escaped `$regex` in `listDrops`, validated ObjectId on `PATCH /reports/:id`, added CORS `PATCH` + headers. *Server-side admin JWT revocation on logout remains scheduled for Phase 16.* | **Mostly Remediated (Phase 01)** |
-| **SEC-10** | **Low/Med (P2)** | `board.socket.ts` | Study Board kicks still identify participants by self-reported `clientId` (bypassable if browser storage is cleared). | **Open (Planned Phase 08)** |
+| **SEC-10** | **Low/Med (P2)** | `apps/api/src/{security/tokens.ts,websocket/board.socket.ts,routes/board.router.ts}`, `apps/web/src/lib/board-client.ts` | Issued HMAC-SHA256 `participantToken` credentials (`bp_*` IDs + `x-board-participant-token` header & WS `ROOM_STATE`/`JOIN`), blocked socket identity swaps, and persisted salted IP kick hashes alongside participant tokens so clearing `localStorage`/changing `clientId` cannot bypass a host kick (while exempting verified creators and distinct non-kicked peers). Verified by `phase08-sec10-board-kick.test.ts` (`2/2` tests). | **Remediated (Phase 08)** |
 
 ---
 

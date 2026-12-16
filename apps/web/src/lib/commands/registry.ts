@@ -506,6 +506,45 @@ function buildBuiltinCommands(): CommandDefinition[] {
 
     // Informational / Design System / Docs
     {
+      id: 'studio.image.open',
+      title: 'Open N1 Image Studio',
+      description: 'Non-destructive image editor, batch compressor, redaction, watermark, duplicates, palette & collage',
+      category: 'navigation',
+      aliases: ['image studio', 'photo editor', 'edit image'],
+      keywords: ['image', 'studio', 'photo', 'edit', 'batch', 'heic'],
+      href: '/studio/image',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/studio/image');
+        return { ok: true, navigatedTo: '/studio/image' };
+      },
+    },
+    ...(
+      [
+        { id: 'studio.image.crop', mode: 'crop', title: 'Image Studio: Crop & Rotate Image', aliases: ['crop image', 'rotate photo', 'straighten'] },
+        { id: 'studio.image.resize', mode: 'resize', title: 'Image Studio: Resize Images', aliases: ['resize photo', 'scale pixels', 'downscale'] },
+        { id: 'studio.image.compress', mode: 'compress', title: 'Image Studio: Compress Images (Target KB)', aliases: ['compress image', 'shrink jpg', 'reduce photo size'] },
+        { id: 'studio.image.watermark', mode: 'watermark', title: 'Image Studio: Watermark Images', aliases: ['add watermark', 'logo stamp'] },
+        { id: 'studio.image.privacy', mode: 'privacy', title: 'Image Studio: Remove Metadata & Redact Image', aliases: ['redact image', 'strip exif', 'remove gps', 'blur face'] },
+        { id: 'studio.image.duplicates', mode: 'analyze', title: 'Image Studio: Find Duplicate Images & Extract Palette', aliases: ['duplicate images', 'similar photos', 'color palette', 'eyedropper'] },
+        { id: 'studio.image.collage', mode: 'collage', title: 'Image Studio: Build Photo Collage', aliases: ['build collage', 'photo grid'] },
+      ] as const
+    ).map(item => ({
+      id: item.id,
+      title: item.title,
+      description: `Open N1 Image Studio directly in ${item.mode} mode`,
+      category: 'navigation' as const,
+      aliases: [...item.aliases],
+      keywords: ['image', 'studio', item.mode],
+      href: `/studio/image?mode=${item.mode}`,
+      isNetworkDependent: false,
+      execute(_ctx: unknown, handlers: { navigate: (href: string) => void }) {
+        const href = `/studio/image?mode=${item.mode}`;
+        handlers.navigate(href);
+        return { ok: true, navigatedTo: href };
+      },
+    })),
+    {
       id: 'nav.design-system',
       title: 'Design System & Processing Diagnostics',
       description: 'Inspect tokens, 3D quality settings, and live N1ProcessingEngine telemetry',

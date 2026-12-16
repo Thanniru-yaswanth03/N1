@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '../../ui/Button';
 import { Badge } from '../../ui/Badge';
 import { ProgressBar } from '../../ui/ProgressBar';
@@ -63,7 +64,11 @@ import {
   useWorkspaceInstanceMeta,
   useWorkspaceScopedState,
 } from '../../../lib/workspace/instance-state';
-import { useIncomingToolHandoff } from '../../../lib/handoff/handoff-store';
+import {
+  handoffStore,
+  IMAGE_STUDIO_TARGET,
+  useIncomingToolHandoff,
+} from '../../../lib/handoff/handoff-store';
 import { workspaceStore } from '../../../lib/workspace/workspace-store';
 import { SettingsSidebar } from './image-converter/SettingsSidebar';
 import { QueueList, QueueViewMode } from './image-converter/QueueList';
@@ -89,6 +94,7 @@ type SortField = 'order' | 'name' | 'size' | 'format' | 'status';
 
 export function ImageConverterTool() {
   const { toast } = useToast();
+  const router = useRouter();
   const workspaceMeta = useWorkspaceInstanceMeta();
   const isWorkspaceManaged = Boolean(workspaceMeta?.isWorkspaceManaged);
   const isCompactLayout = Boolean(workspaceMeta?.isNarrowPane);
@@ -1040,13 +1046,39 @@ export function ImageConverterTool() {
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setGuideOpen(true)}
-          className="text-xs font-semibold text-n1-accent-text hover:underline"
-        >
-          Usage &amp; Apple AAE Guide →
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={async () => {
+              const filesToSend = items.map(i => i.file).filter(Boolean);
+              if (filesToSend.length > 0) {
+                const res = await handoffStore.dispatchToTool({
+                  sourceOwner: 'image-converter',
+                  targetSlug: IMAGE_STUDIO_TARGET,
+                  kind: filesToSend.length === 1 ? 'file' : 'files',
+                  title: 'Image Converter Batch',
+                  files: filesToSend,
+                  mode: 'standalone',
+                });
+                if (res.ok) {
+                  router.push('/studio/image');
+                  return;
+                }
+              }
+              router.push('/studio/image');
+            }}
+            className="text-xs font-semibold text-n1-tools hover:underline cursor-pointer"
+          >
+            Open Full Image Studio →
+          </button>
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            className="text-xs font-semibold text-n1-accent-text hover:underline"
+          >
+            Usage &amp; Apple AAE Guide →
+          </button>
+        </div>
       </div>
 
       {/* ── Drag & Drop / Folder Ingestion Zone ── */}

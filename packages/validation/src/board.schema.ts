@@ -79,6 +79,7 @@ export const boardSocketClientMessageSchema = z.discriminatedUnion('type', [
     creatorToken: z.string().trim().max(100).optional(),
     token: z.string().trim().max(100).optional(),
     clientId: z.string().trim().max(100).optional(),
+    participantToken: z.string().trim().max(300).optional(),
   }),
   z.object({
     type: z.literal('CURSOR_MOVE'),

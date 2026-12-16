@@ -168,3 +168,91 @@ export function verifyUnlockToken(
     return false;
   }
 }
+
+/**
+ * Issues a server-signed participant session token for a Study Board room (SEC-10).
+ * Prefix: bp_<base64urlPayload>.<hmac>
+ */
+export function createBoardParticipantToken(
+  roomCode: string,
+  participantId: string,
+  secret: string
+): string {
+  const normalizedCode = roomCode.toUpperCase().trim();
+  const payload = JSON.stringify({
+    code: normalizedCode,
+    pid: participantId,
+    iat: Date.now(),
+  });
+  const b64Payload = Buffer.from(payload).toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(b64Payload).digest('base64url');
+  return `bp_${b64Payload}.${sig}`;
+}
+
+/**
+ * Verifies a server-issued Study Board participant session token and returns its authoritative participantId.
+ */
+export function verifyBoardParticipantToken(
+  token: string | undefined | null,
+  expectedRoomCode: string,
+  secret: string
+): { valid: boolean; participantId?: string } {
+  if (!token || typeof token !== 'string' || !token.startsWith('bp_')) {
+    return { valid: false };
+  }
+  const raw = token.slice(3);
+  const parts = raw.split('.');
+  if (parts.length !== 2) return { valid: false };
+  const [b64Payload, sig] = parts;
+  if (!b64Payload || !sig) return { valid: false };
+
+  const expectedSig = crypto.createHmac('sha256', secret).update(b64Payload).digest('base64url');
+  if (!timingSafeEqual(sig, expectedSig)) {
+    return { valid: false };
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(b64Payload, 'base64url').toString('utf8'));
+    if (
+      parsed.code !== expectedRoomCode.toUpperCase().trim() ||
+      typeof parsed.pid !== 'string' ||
+      parsed.pid.length < 4
+    ) {
+      return { valid: false };
+    }
+    return { valid: true, participantId: parsed.pid };
+  } catch {
+    return { valid: false };
+  }
+}
+
+/**
+ * Extracts and normalizes a client IP for salted room kick hashing without persisting raw IPs.
+ */
+export function normalizeBoardClientIp(
+  forwardedFor: string | string[] | undefined,
+  remoteAddress: string | undefined
+): string {
+  const firstForwarded = Array.isArray(forwardedFor)
+    ? forwardedFor[0]
+    : typeof forwardedFor === 'string'
+      ? forwardedFor.split(',')[0]
+      : '';
+  let ip = (firstForwarded || remoteAddress || '').trim();
+  if (ip.startsWith('::ffff:')) {
+    ip = ip.slice(7);
+  }
+  if (ip === '::1') {
+    ip = '127.0.0.1';
+  }
+  return ip;
+}
+
+export function buildBoardIpKickMarker(
+  forwardedFor: string | string[] | undefined,
+  remoteAddress: string | undefined
+): string | null {
+  const ip = normalizeBoardClientIp(forwardedFor, remoteAddress);
+  if (!ip) return null;
+  return `ip:${hashIp(ip, 'n1-board-kick')}`;
+}

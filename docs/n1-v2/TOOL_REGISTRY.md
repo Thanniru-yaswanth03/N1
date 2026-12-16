@@ -7,7 +7,7 @@
 ## 1. Registry Architecture (`apps/web/src/types/tool.ts` & `registry.ts`)
 
 - **Coverage:** Catalogs all **32 tools** across `developer`, `text`, `calculator`, and `image` categories (`id: n1.tool.<slug>`, `version: 2.0.0`, `privacy: '100-percent-client-side'`).
-- **34 Registered Operations (`REGISTERED_OPERATION_IDS`):** Maps `1` primary operation ID per tool (`32`) plus specialized batch/archive adapters `image.batch.convert` and `archive.zip.build` (`34` total verified by `validateToolRegistryConsistency()`).
+- **34 Registered Tool Operations + Studio Operations (`REGISTERED_OPERATION_IDS` / `IMAGE_STUDIO_OPERATION_CATALOG`):** Maps `1` primary operation ID per tool (`32`) plus specialized batch/archive adapters `image.batch.convert` and `archive.zip.build` (`34` canonical tool registry entries verified by `validateToolRegistryConsistency()`), while Phase 08 [`operations.ts`](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/lib/image-studio/operations.ts) registers `7` lazy Image Studio runtime adapters (`studio.image.process`, `.compress`, `.redact`, `.palette`, `.duplicates`, `.collage`, `.export-zip`) directly onto `N1ProcessingEngine` without inflating the `32`-tool catalog.
 - **Alias Resolution:** `TOOL_ALIASES` resolves `/tools/qr-generator` cleanly to canonical slug `qr-code-generator` (`resolveToolSlug`, `getRegisteredTool`).
 - **Inline Fast-Path Helper:** `createInlineOperationAdapter` wraps pure synchronous/lightweight transforms without Worker spawn latency while preserving normalized error and cancellation checks.
 

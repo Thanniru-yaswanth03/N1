@@ -102,6 +102,7 @@ test.describe('N1 2.0 Phase 01: End-to-End Remediation Verification Suite', () =
   }) => {
     await page.goto('/tools/cron-parser');
     const cronInput = page.locator('#cron-expression-input');
+    await expect(cronInput).toHaveAttribute('data-hydrated', 'true');
     await cronInput.fill('0 12 * * 1-5');
 
     await expect(page.locator('text=At 12:00 PM, Monday through Friday')).toBeVisible();

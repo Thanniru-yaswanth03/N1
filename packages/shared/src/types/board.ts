@@ -115,7 +115,15 @@ export interface ConnectedBoardUser {
 }
 
 export type BoardSocketClientMessage =
-  | { type: 'JOIN'; roomCode: string; userName?: string; userColor?: string; creatorToken?: string; clientId?: string }
+  | {
+      type: 'JOIN';
+      roomCode: string;
+      userName?: string;
+      userColor?: string;
+      creatorToken?: string;
+      clientId?: string;
+      participantToken?: string;
+    }
   | { type: 'CURSOR_MOVE'; x: number; y: number }
   | { type: 'ELEMENTS_UPDATE'; elements: BoardElement[] }
   | { type: 'ELEMENT_CHANGE'; element: BoardElement; action: 'add' | 'update' | 'delete' }
@@ -157,6 +165,7 @@ export type BoardSocketServerMessage =
       presenterUserId?: string | null;
       recentMessages?: BoardChatMessage[];
       messages?: BoardChatMessage[];
+      participantToken?: string;
     }
   | { type: 'USER_JOINED'; user: ConnectedBoardUser }
   | { type: 'USER_LEFT'; userId: string }
