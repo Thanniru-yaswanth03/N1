@@ -12,6 +12,7 @@ import {
   getTemplateElements,
 } from '@n1/shared';
 import {
+  classifyBoardLoadError,
   fetchBoardRoom,
   connectBoardSocket,
   syncBoardElements,
@@ -68,7 +69,10 @@ export default function StudyBoardRoomPage() {
   // Room metadata & Role state
   const [room, setRoom] = useState<BoardRoomDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<{
+    title: string;
+    message: string;
+  } | null>(null);
   const [isExpired, setIsExpired] = useState(false);
   const [isCreator, setIsCreator] = useState<boolean>(false);
   const [userRole, setUserRole] = useState<'admin' | 'participant'>('participant');
@@ -218,14 +222,15 @@ export default function StudyBoardRoomPage() {
         historyRef.current = [initElems];
         setLoading(false);
       })
-      .catch(err => {
+      .catch((err: unknown) => {
         if (!mounted) return;
-        if (err.code === 'USER_KICKED' || isUserKickedLocally(roomCode)) {
-          setKickedModalReason(err.message || 'You have been removed from this study room by an admin.');
+        const apiErr = err as { code?: string; message?: string };
+        if (apiErr?.code === 'USER_KICKED' || isUserKickedLocally(roomCode)) {
+          setKickedModalReason(apiErr.message || 'You have been removed from this study room by an admin.');
           setLoading(false);
           return;
         }
-        setLoadError((err as Error).message || 'Failed to load study room');
+        setLoadError(classifyBoardLoadError(err));
         setLoading(false);
       });
 
@@ -520,7 +525,7 @@ export default function StudyBoardRoomPage() {
       onError: msg => {
         // Only treat as fatal loadError if the room itself is not found and hasn't been loaded via REST
         if (msg === 'Study room not found' && !room) {
-          setLoadError(msg);
+          setLoadError({ title: 'Room Not Found', message: msg });
         } else {
           console.warn('[BoardSocket] Non-fatal socket error:', msg);
         }
@@ -1043,8 +1048,8 @@ export default function StudyBoardRoomPage() {
     return (
       <div className="min-h-screen flex items-center justify-center p-4 bg-n1-bg text-n1-text-primary">
         <div className="w-full max-w-md p-8 rounded-panel border border-n1-error-border bg-n1-surface text-center space-y-4">
-          <h2 className="text-lg font-bold text-n1-error-text">Room Not Found</h2>
-          <p className="text-xs text-n1-text-secondary">{loadError}</p>
+          <h2 className="text-lg font-bold text-n1-error-text">{loadError.title}</h2>
+          <p className="text-xs text-n1-text-secondary">{loadError.message}</p>
           <div className="flex items-center justify-center gap-3 pt-2">
             <Button
               variant="primary"

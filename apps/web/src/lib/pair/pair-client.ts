@@ -7,6 +7,7 @@ import type {
   PairSocketServerMessage,
 } from '@n1/shared';
 import { apiClient } from '../api-client';
+import { executeApiFetch, isNetworkOrCorsFailure, safeReadJson } from '../network-error';
 
 export interface CreatePairSessionResponse {
   code: string;
@@ -70,15 +71,46 @@ export function parseQrPairingInput(raw: string): { code: string; nonce?: string
   return null;
 }
 
-async function parseApiJson<T>(res: Response): Promise<{ ok: boolean; data?: T; error?: string; code?: string }> {
-  const json = (await res.json().catch(() => null)) as
-    | { success?: boolean; data?: T; error?: { code?: string; message?: string } }
-    | null;
-  if (!res.ok || !json?.success) {
+async function parseApiJson<T>(
+  url: string,
+  init: RequestInit
+): Promise<{ ok: boolean; data?: T; error?: string; code?: string; statusCode?: number }> {
+  let res: Response;
+  try {
+    res = await executeApiFetch(url, init, 'N1 Pairing API');
+  } catch (err: unknown) {
+    if (isNetworkOrCorsFailure(err)) {
+      const e = err as Error & { code?: string };
+      return {
+        ok: false,
+        statusCode: 0,
+        code: e.code || 'NETWORK_CORS_ERROR',
+        error: e.message,
+      };
+    }
     return {
       ok: false,
-      code: json?.error?.code,
-      error: json?.error?.message || `Request failed (${res.status})`,
+      statusCode: 0,
+      code: 'NETWORK_CORS_ERROR',
+      error: err instanceof Error ? err.message : 'Unable to reach N1 Pairing API.',
+    };
+  }
+
+  const json = await safeReadJson<{
+    success?: boolean;
+    data?: T;
+    error?: { code?: string; message?: string };
+  }>(res);
+  if (!res.ok || !json?.success) {
+    const fallbackNotFound =
+      res.status === 404 && json?.error?.code === 'NOT_FOUND'
+        ? 'QR Pairing endpoint is unavailable on this backend server (requires N1 v2 API).'
+        : undefined;
+    return {
+      ok: false,
+      statusCode: res.status,
+      code: json?.error?.code || `HTTP_${res.status}`,
+      error: fallbackNotFound || json?.error?.message || `Request failed (${res.status})`,
     };
   }
   return { ok: true, data: json.data };
@@ -88,12 +120,11 @@ export async function createPairSession(
   hostLabel = 'N1 Browser',
   ttlSeconds = 180
 ): Promise<{ ok: boolean; data?: CreatePairSessionResponse; error?: string; code?: string }> {
-  const res = await fetch(`${normalizePairUrlBase()}/api/v1/pair/sessions`, {
+  return parseApiJson<CreatePairSessionResponse>(`${normalizePairUrlBase()}/api/v1/pair/sessions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ hostLabel, ttlSeconds }),
   });
-  return parseApiJson<CreatePairSessionResponse>(res);
 }
 
 export async function redeemPairSession(params: {
@@ -101,40 +132,46 @@ export async function redeemPairSession(params: {
   redeemNonce?: string;
   guestLabel?: string;
 }): Promise<{ ok: boolean; data?: RedeemPairSessionResponse; error?: string; code?: string }> {
-  const res = await fetch(`${normalizePairUrlBase()}/api/v1/pair/sessions/redeem`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(params),
-  });
-  return parseApiJson<RedeemPairSessionResponse>(res);
+  return parseApiJson<RedeemPairSessionResponse>(
+    `${normalizePairUrlBase()}/api/v1/pair/sessions/redeem`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    }
+  );
 }
 
 export async function confirmPairSession(
   code: string,
   pairToken: string
-): Promise<{ ok: boolean; data?: { role: PairRole; session: PairSessionSummary }; error?: string }> {
-  const res = await fetch(
+): Promise<{
+  ok: boolean;
+  data?: { role: PairRole; session: PairSessionSummary };
+  error?: string;
+  code?: string;
+  statusCode?: number;
+}> {
+  return parseApiJson<{ role: PairRole; session: PairSessionSummary }>(
     `${normalizePairUrlBase()}/api/v1/pair/sessions/${encodeURIComponent(code.toUpperCase())}/confirm`,
     {
       method: 'POST',
       headers: { 'x-pair-token': pairToken },
     }
   );
-  return parseApiJson<{ role: PairRole; session: PairSessionSummary }>(res);
 }
 
 export async function revokePairSession(
   code: string,
   pairToken: string
-): Promise<{ ok: boolean; error?: string }> {
-  const res = await fetch(
+): Promise<{ ok: boolean; error?: string; code?: string; statusCode?: number }> {
+  return parseApiJson(
     `${normalizePairUrlBase()}/api/v1/pair/sessions/${encodeURIComponent(code.toUpperCase())}/revoke`,
     {
       method: 'POST',
       headers: { 'x-pair-token': pairToken },
     }
   );
-  return parseApiJson(res);
 }
 
 export interface PairSignalClient {

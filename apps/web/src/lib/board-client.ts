@@ -8,6 +8,47 @@ import {
   BoardChatMessage,
 } from '@n1/shared';
 import { resolvePublicApiUrl, resolvePublicWsUrl } from './env';
+import { ApiJsonEnvelope, executeApiFetch, isNetworkOrCorsFailure, safeReadJson } from './network-error';
+
+export class BoardApiError extends Error {
+  code: string;
+  statusCode?: number;
+
+  constructor(message: string, code = 'BOARD_API_ERROR', statusCode?: number) {
+    super(message);
+    this.name = 'BoardApiError';
+    this.code = code;
+    this.statusCode = statusCode;
+  }
+}
+
+export function classifyBoardLoadError(err: unknown): { title: string; message: string } {
+  const apiErr = err as { code?: string; statusCode?: number; message?: string };
+  if (isNetworkOrCorsFailure(err) || apiErr?.code === 'NETWORK_CORS_ERROR') {
+    return {
+      title: 'Connection / API Compatibility Error',
+      message:
+        apiErr?.message ||
+        'Could not reach the Study Board server. This is a network, CORS preflight, or backend version error — not necessarily a missing room.',
+    };
+  }
+  if (
+    (err instanceof BoardApiError &&
+      (err.statusCode === 404 || err.code === 'ROOM_NOT_FOUND' || err.code === 'INVALID_CODE')) ||
+    apiErr?.statusCode === 404 ||
+    apiErr?.code === 'ROOM_NOT_FOUND' ||
+    apiErr?.code === 'INVALID_CODE'
+  ) {
+    return {
+      title: 'Room Not Found',
+      message: apiErr?.message || 'Study room not found or expired',
+    };
+  }
+  return {
+    title: 'Unable to Load Study Room',
+    message: apiErr?.message || 'Failed to load study room',
+  };
+}
 
 export function getBoardApiBase(): string {
   return resolvePublicApiUrl();
@@ -109,15 +150,24 @@ export async function createBoardRoom(
   expiresInHours: number = 24
 ): Promise<BoardRoomSummary> {
   const apiBase = getBoardApiBase();
-  const res = await fetch(`${apiBase}/api/board/rooms`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, template, expiresInHours }),
-  });
+  const res = await executeApiFetch(
+    `${apiBase}/api/board/rooms`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, template, expiresInHours }),
+    },
+    'N1 Study Board API',
+    (msg, code) => new BoardApiError(msg, code, 0)
+  );
 
-  const json = await res.json();
-  if (!res.ok || !json.success) {
-    throw new Error(json.error?.message || 'Failed to create Study Board room');
+  const json = await safeReadJson<ApiJsonEnvelope<BoardRoomSummary>>(res);
+  if (!res.ok || !json?.success || !json.data) {
+    throw new BoardApiError(
+      json?.error?.message || `Failed to create Study Board room (HTTP ${res.status})`,
+      json?.error?.code || `HTTP_${res.status}`,
+      res.status
+    );
   }
 
   if (json.data.creatorToken) {
@@ -172,16 +222,22 @@ export async function fetchBoardRoom(code: string, token?: string | null): Promi
     headers['x-board-participant-token'] = participantToken;
   }
 
-  const res = await fetch(`${apiBase}/api/board/rooms/${cleanCode}`, {
-    headers,
-  });
-  const json = await res.json();
+  const res = await executeApiFetch(
+    `${apiBase}/api/board/rooms/${cleanCode}`,
+    { headers },
+    'N1 Study Board API',
+    (msg, code) => new BoardApiError(msg, code, 0)
+  );
 
-  if (res.status === 403 && json.error?.code === 'USER_KICKED') {
+  const json = await safeReadJson<ApiJsonEnvelope<BoardRoomDetail>>(res);
+
+  if (res.status === 403 && json?.error?.code === 'USER_KICKED') {
     markUserKicked(cleanCode);
-    const err = new Error(json.error.message || 'You have been removed from this room by an admin.');
-    (err as any).code = 'USER_KICKED';
-    throw err;
+    throw new BoardApiError(
+      json.error.message || 'You have been removed from this room by an admin.',
+      'USER_KICKED',
+      403
+    );
   }
 
   if (res.status === 410) {
@@ -198,8 +254,20 @@ export async function fetchBoardRoom(code: string, token?: string | null): Promi
     };
   }
 
-  if (!res.ok || !json.success) {
-    throw new Error(json.error?.message || 'Failed to load study room');
+  if (res.status === 404) {
+    throw new BoardApiError(
+      json?.error?.message || 'Study room not found or expired',
+      json?.error?.code || 'ROOM_NOT_FOUND',
+      404
+    );
+  }
+
+  if (!res.ok || !json?.success || !json.data) {
+    throw new BoardApiError(
+      json?.error?.message || `Failed to load study room (HTTP ${res.status})`,
+      json?.error?.code || `HTTP_${res.status}`,
+      res.status
+    );
   }
 
   if (json.data?.isCreator && json.data?.creatorToken) {

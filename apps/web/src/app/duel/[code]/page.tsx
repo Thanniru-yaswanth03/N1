@@ -9,7 +9,8 @@ import {
   DuelRoomStatus,
   DuelRoomSummary,
 } from '@n1/shared';
-import { DuelSocketClient, getDuelRoom } from '../../../lib/duel-client';
+import { DuelApiError, DuelSocketClient, getDuelRoom } from '../../../lib/duel-client';
+import { isNetworkOrCorsFailure } from '../../../lib/network-error';
 import { DuelLobby } from '../../../components/duel/DuelLobby';
 import { DuelArena } from '../../../components/duel/DuelArena';
 import { DuelResults } from '../../../components/duel/DuelResults';
@@ -22,7 +23,7 @@ export default function DuelRoomPage() {
   const roomCode = ((params?.code as string) || '').toUpperCase().trim();
 
   const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ title: string; message: string } | null>(null);
 
   // Room & Player State
   const [room, setRoom] = useState<DuelRoomSummary | null>(null);
@@ -81,7 +82,10 @@ export default function DuelRoomPage() {
             setLoading(false);
             return;
           }
-          setError('This Duel match is already occupied or requires an active participant token.');
+          setError({
+            title: 'Unable to Join Duel',
+            message: 'This Duel match is already occupied or requires an active participant token.',
+          });
           setLoading(false);
           return;
         }
@@ -90,7 +94,27 @@ export default function DuelRoomPage() {
         connectWebSocket(storedToken, storedName);
       } catch (err: unknown) {
         if (!isMounted) return;
-        setError(err instanceof Error ? err.message : 'Could not load challenge room');
+        const apiErr = err as { code?: string; statusCode?: number; message?: string };
+        if (isNetworkOrCorsFailure(err) || apiErr?.code === 'NETWORK_CORS_ERROR') {
+          setError({
+            title: 'Connection / API Error',
+            message: apiErr?.message || 'Unable to reach N1 Duel API.',
+          });
+        } else if (
+          (err instanceof DuelApiError && (err.statusCode === 404 || err.code === 'ROOM_NOT_FOUND')) ||
+          apiErr?.statusCode === 404 ||
+          apiErr?.code === 'ROOM_NOT_FOUND'
+        ) {
+          setError({
+            title: 'Room Not Found',
+            message: apiErr?.message || 'Duel room not found or has expired',
+          });
+        } else {
+          setError({
+            title: 'Unable to Join Duel',
+            message: err instanceof Error ? err.message : 'Could not load challenge room',
+          });
+        }
         setLoading(false);
       }
     }
@@ -193,7 +217,10 @@ export default function DuelRoomPage() {
       },
 
       onError: msg => {
-        setError(msg);
+        setError({
+          title: msg.toLowerCase().includes('not found') ? 'Room Not Found' : 'Unable to Join Duel',
+          message: msg,
+        });
         setLoading(false);
       },
     });
@@ -240,8 +267,8 @@ export default function DuelRoomPage() {
           <div className="w-12 h-12 rounded-full bg-n1-error-soft border border-n1-error-border text-n1-error-text flex items-center justify-center mx-auto text-xl font-bold">
             !
           </div>
-          <h2 className="text-xl font-display font-bold text-n1-text-primary">Unable to Join Duel</h2>
-          <p className="text-n1-text-secondary text-sm">{error}</p>
+          <h2 className="text-xl font-display font-bold text-n1-text-primary">{error.title}</h2>
+          <p className="text-n1-text-secondary text-sm">{error.message}</p>
           <Button variant="primary" onClick={() => router.push('/duel')} className="w-full">
             Return to Duel Hub
           </Button>

@@ -8,6 +8,42 @@ import {
   DuelSocketServerMessage,
 } from '@n1/shared';
 import { resolvePublicApiUrl, resolvePublicWsUrl } from './env';
+import { ApiJsonEnvelope, executeApiFetch, safeReadJson } from './network-error';
+
+export class DuelApiError extends Error {
+  code: string;
+  statusCode?: number;
+
+  constructor(message: string, code = 'DUEL_API_ERROR', statusCode?: number) {
+    super(message);
+    this.name = 'DuelApiError';
+    this.code = code;
+    this.statusCode = statusCode;
+  }
+}
+
+async function duelFetchJson<T>(
+  url: string,
+  init: RequestInit | undefined,
+  fallbackMessage: string
+): Promise<T> {
+  const res = await executeApiFetch(
+    url,
+    init,
+    'N1 Duel API',
+    (msg, code) => new DuelApiError(msg, code, 0)
+  );
+
+  const body = await safeReadJson<ApiJsonEnvelope<T>>(res);
+  if (!res.ok) {
+    throw new DuelApiError(
+      body?.error?.message || `${fallbackMessage} (HTTP ${res.status})`,
+      body?.error?.code || (res.status === 404 ? 'ROOM_NOT_FOUND' : `HTTP_${res.status}`),
+      res.status
+    );
+  }
+  return body?.data as T;
+}
 
 const getApiBase = (): string => resolvePublicApiUrl();
 
@@ -22,18 +58,15 @@ export async function createDuelRoom(data: CreateDuelRoomInput): Promise<{
   hostPlayer: DuelPlayer;
   room: DuelRoomSummary;
 }> {
-  const res = await fetch(`${getApiBase()}/api/duel/rooms`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-
-  const body = await res.json();
-  if (!res.ok) {
-    throw new Error(body?.error?.message || 'Failed to create duel challenge');
-  }
-
-  return body.data;
+  return duelFetchJson(
+    `${getApiBase()}/api/duel/rooms`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    },
+    'Failed to create duel challenge'
+  );
 }
 
 export async function getDuelRoom(code: string): Promise<{
@@ -41,14 +74,11 @@ export async function getDuelRoom(code: string): Promise<{
   host: { id: string; name: string; color: string };
   opponent: { id: string; name: string; color: string } | null;
 }> {
-  const res = await fetch(`${getApiBase()}/api/duel/rooms/${code.toUpperCase().trim()}`);
-  const body = await res.json();
-
-  if (!res.ok) {
-    throw new Error(body?.error?.message || 'Failed to retrieve duel room');
-  }
-
-  return body.data;
+  return duelFetchJson(
+    `${getApiBase()}/api/duel/rooms/${code.toUpperCase().trim()}`,
+    undefined,
+    'Failed to retrieve duel room'
+  );
 }
 
 export async function joinDuelRoom(
@@ -60,18 +90,15 @@ export async function joinDuelRoom(
   player: DuelPlayer;
   room: DuelRoomSummary;
 }> {
-  const res = await fetch(`${getApiBase()}/api/duel/rooms/${code.toUpperCase().trim()}/join`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ playerName }),
-  });
-
-  const body = await res.json();
-  if (!res.ok) {
-    throw new Error(body?.error?.message || 'Failed to join duel room');
-  }
-
-  return body.data;
+  return duelFetchJson(
+    `${getApiBase()}/api/duel/rooms/${code.toUpperCase().trim()}/join`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playerName }),
+    },
+    'Failed to join duel room'
+  );
 }
 
 export interface DuelSocketCallbacks {
