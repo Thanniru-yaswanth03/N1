@@ -180,6 +180,11 @@ export function DashboardShell() {
                   Image Studio
                 </Button>
               </Link>
+              <Link href="/studio/pdf">
+                <Button variant="secondary" size="sm">
+                  PDF Studio
+                </Button>
+              </Link>
               <Link href="/inspect">
                 <Button variant="secondary" size="sm">
                   N1 Lens ({lensItems.length})

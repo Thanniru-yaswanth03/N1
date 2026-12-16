@@ -1,6 +1,6 @@
-# N1 System Architecture (File-Verified — Updated Through Phase 08)
+# N1 System Architecture (File-Verified — Updated Through Phase 09)
 
-> Verified directly against source files on branch `n1-v2` (post-Phase 08 **N1 Image Studio**, `SEC-10` Board participant-kick hardening, `SEC-08` query-token deprecation headers, **N1 Lens**, **N1 Clipboard**, **N1 Activity**, typed **Handoffs**, and full `32`-tool `useWorkspaceScopedState`). See [IMAGE_STUDIO.md](./IMAGE_STUDIO.md), [IMAGE_CODEC_MATRIX.md](./IMAGE_CODEC_MATRIX.md), [IMAGE_EDIT_PIPELINE.md](./IMAGE_EDIT_PIPELINE.md), [IMAGE_PRIVACY.md](./IMAGE_PRIVACY.md), and [PHASE_08_REPORT.md](./PHASE_08_REPORT.md).
+> Verified directly against source files on branch `n1-v2` (post-Phase 09 **N1 PDF Studio**, Phase 08 **N1 Image Studio** & `SEC-10`, **N1 Lens**, **N1 Clipboard**, **N1 Activity**, typed **Handoffs**, and full `32`-tool `useWorkspaceScopedState`). See [PDF_STUDIO.md](./PDF_STUDIO.md), [IMAGE_STUDIO.md](./IMAGE_STUDIO.md), [PHASE_08_REPORT.md](./PHASE_08_REPORT.md), and [PHASE_09_REPORT.md](./PHASE_09_REPORT.md).
 
 ---
 
@@ -49,6 +49,7 @@ graph TD
 |---|---|---|---|
 | `/` | Static (`○`) | `174 kB` | Portal home, lazy-loaded 3D `N1SpatialCore` + instant `PortalSpatialAperture` SVG fallback, Drop code form, unified `PortalQuickStudioDock` (`Ctrl+K` / `/workspace` / `/dashboard`) |
 | `/studio/image` | Static (`○`) | `105 kB` | **N1 Image Studio** lazy workbench (`ImageStudioWorkbench`, 10 contextual inspectors, non-destructive `EditRecipe`, permanent pixel redaction, target-KB compression, SVG XXE guard, pure-TS ICO/BMP, SHA-256/dHash/palette, collage, sanitized ZIP export) |
+| `/studio/pdf` | Static (`○`) | `105 kB` | **N1 PDF Studio** lazy workbench (`PdfStudioWorkbench`, lazy `pdfjs-dist` local worker `/workers/pdf.worker.min.mjs` + `pdf-lib`, merge/split/rotate/blank organize, split ZIP, image/PDF conversion, embedded text extraction with non-OCR disclosure, lossless/raster compress, annotations & visual signatures, metadata scrub) |
 | `/inspect` | Static (`○`) | `183 kB` | **N1 Lens** Universal Local File Inspector (`InspectionWorkbench`, magic-byte detector, EXIF/PDF/ZIP/TAR/AAE parsers, `file-hash.worker.ts` 1 MB SHA-256/512, safe previews, CWE-1236 export) |
 | `/workspace` | Static (`○`) | `143 kB` | Multi-tool tabbed & split-pane workspace (`WorkspaceShell`, `N1WorkspaceStore`, `32/32` `useWorkspaceScopedState`, detachable tab jobs, typed handoff receiver) |
 | `/dashboard` | Static (`○`) | `188 kB` | Customizable personal dashboard (`DashboardShell`, `7` widgets + Lens/Clipboard/Activity shortcuts, `n1_tool_collections_v1` CRUD) |

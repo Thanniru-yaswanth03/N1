@@ -16,6 +16,7 @@ import {
   getSafeOperationLabel,
   inspectJobOutputInLens,
   openJobOutputInImageStudio,
+  openJobOutputInPdfStudio,
   useProcessingJobs,
   type ActivityFilter,
 } from '../../lib/activity/activity-manager';
@@ -363,6 +364,25 @@ export function ActivityDrawer({
                             }
                           >
                             Image Studio
+                          </Button>
+                        )}
+                        {job.outputAssetIds.some(id => {
+                          const mime = sharedAssetStore.getMeta(id)?.mimeType;
+                          return mime === 'application/pdf' || mime?.startsWith('image/');
+                        }) && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() =>
+                              void openJobOutputInPdfStudio(job).then(res => {
+                                if (res.ok) {
+                                  onClose();
+                                  router.push('/studio/pdf');
+                                }
+                              })
+                            }
+                          >
+                            PDF Studio
                           </Button>
                         )}
                       </>

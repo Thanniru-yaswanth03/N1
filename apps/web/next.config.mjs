@@ -76,6 +76,14 @@ const nextConfig = {
   reactStrictMode: true,
   transpilePackages: ['@n1/shared', '@n1/config', '@n1/validation'],
   outputFileTracingRoot: monorepoRoot,
+  webpack(config) {
+    config.resolve = config.resolve || {};
+    config.resolve.alias = {
+      ...(config.resolve.alias || {}),
+      canvas: false,
+    };
+    return config;
+  },
   env: {
     NEXT_PUBLIC_API_URL: resolvedApiUrl,
   },

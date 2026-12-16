@@ -29,9 +29,10 @@ const PLANNED_STUDIOS: Array<{
     href: '/studio/image',
   },
   {
-    phase: 'Phase 09',
+    phase: 'Phase 09 · Live',
     name: 'PDF Studio',
-    summary: 'Client-side multi-page PDF merge, split, reordering, and inspection.',
+    summary: 'Merge, split, reorder, rotate, image/PDF convert, extract text, optimize, annotate, visually sign & scrub metadata.',
+    href: '/studio/pdf',
   },
   {
     phase: 'Phase 10',

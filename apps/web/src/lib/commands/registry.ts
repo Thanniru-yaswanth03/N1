@@ -545,6 +545,45 @@ function buildBuiltinCommands(): CommandDefinition[] {
       },
     })),
     {
+      id: 'studio.pdf.open',
+      title: 'Open N1 PDF Studio',
+      description: 'Merge, split, reorder, rotate, image/PDF convert, extract text, optimize, annotate & scrub metadata',
+      category: 'navigation',
+      aliases: ['pdf studio', 'pdf editor', 'merge pdf', 'split pdf', 'sign pdf', 'compress pdf'],
+      keywords: ['pdf', 'studio', 'merge', 'split', 'rotate', 'annotate', 'sign'],
+      href: '/studio/pdf',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/studio/pdf');
+        return { ok: true, navigatedTo: '/studio/pdf' };
+      },
+    },
+    ...(
+      [
+        { id: 'studio.pdf.organize', mode: 'organize', title: 'PDF Studio: Merge, Split & Reorder Pages', aliases: ['merge pdf', 'split pdf', 'reorder pdf pages', 'rotate pdf'] },
+        { id: 'studio.pdf.images-to-pdf', mode: 'images-to-pdf', title: 'PDF Studio: Convert Images to PDF', aliases: ['images to pdf studio', 'photos to pdf'] },
+        { id: 'studio.pdf.pdf-to-images', mode: 'pdf-to-images', title: 'PDF Studio: Convert PDF Pages to Images', aliases: ['pdf to png', 'pdf to jpg', 'render pdf'] },
+        { id: 'studio.pdf.extract-text', mode: 'extract-text', title: 'PDF Studio: Extract Embedded PDF Text', aliases: ['extract pdf text', 'pdf to txt'] },
+        { id: 'studio.pdf.compress', mode: 'compress', title: 'PDF Studio: Compress & Optimize PDF', aliases: ['compress pdf', 'shrink pdf', 'optimize pdf'] },
+        { id: 'studio.pdf.annotate', mode: 'annotate', title: 'PDF Studio: Annotate, Watermark & Visually Sign PDF', aliases: ['annotate pdf', 'sign pdf', 'watermark pdf'] },
+        { id: 'studio.pdf.metadata', mode: 'metadata', title: 'PDF Studio: Inspect & Strip PDF Metadata', aliases: ['pdf metadata', 'strip pdf author', 'pdf security scan'] },
+      ] as const
+    ).map(item => ({
+      id: item.id,
+      title: item.title,
+      description: `Open N1 PDF Studio directly in ${item.mode} mode`,
+      category: 'navigation' as const,
+      aliases: [...item.aliases],
+      keywords: ['pdf', 'studio', item.mode],
+      href: `/studio/pdf?mode=${item.mode}`,
+      isNetworkDependent: false,
+      execute(_ctx: unknown, handlers: { navigate: (href: string) => void }) {
+        const href = `/studio/pdf?mode=${item.mode}`;
+        handlers.navigate(href);
+        return { ok: true, navigatedTo: href };
+      },
+    })),
+    {
       id: 'nav.design-system',
       title: 'Design System & Processing Diagnostics',
       description: 'Inspect tokens, 3D quality settings, and live N1ProcessingEngine telemetry',

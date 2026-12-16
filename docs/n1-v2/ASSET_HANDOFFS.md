@@ -1,12 +1,12 @@
 # N1 Typed Asset Handoffs & Scoped Tool Persistence (`apps/web/src/lib/handoff/` & `instance-state.tsx`)
 
-> **Phase 07–08 Integration Contract:** Eliminates Phase 06's `6`-tab eviction limitation across all **32** client tools and enables zero-copy typed handoffs between **N1 Lens**, **N1 Image Studio** (`IMAGE_STUDIO_TARGET = '__n1_image_studio__'`), **N1 Clipboard**, **N1 Activity**, **Workspace Tabs**, and standalone tools.
+> **Phase 07–09 Integration Contract:** Eliminates Phase 06's `6`-tab eviction limitation across all **32** client tools and enables zero-copy typed handoffs between **N1 Lens**, **N1 Image Studio** (`IMAGE_STUDIO_TARGET = '__n1_image_studio__'`), **N1 PDF Studio** (`PDF_STUDIO_TARGET = '__n1_pdf_studio__'`), **N1 Clipboard**, **N1 Activity**, **Workspace Tabs**, and standalone tools.
 
 ---
 
 ## 1. Typed Cross-Service Handoff Pipeline (`handoff-store.ts`, `types.ts`)
 
-- **Strict Target Validation:** `N1HandoffStore` checks destination tool slugs against `TOOL_REGISTRY` (`LENS_INSPECTOR_TARGET` targets `/inspect`, `IMAGE_STUDIO_TARGET` targets `/studio/image`) before queuing payloads (`file-batch`, `text`, `json`, `url`, `checksum`).
+- **Strict Target Validation:** `N1HandoffStore` checks destination tool slugs against `TOOL_REGISTRY` (`LENS_INSPECTOR_TARGET` targets `/inspect`, `IMAGE_STUDIO_TARGET` targets `/studio/image`, `PDF_STUDIO_TARGET` targets `/studio/pdf`) before queuing payloads (`file-batch`, `text`, `json`, `url`, `checksum`).
 - **Asset Ownership & Zero Duplication:** File payloads pass `assetId` handles backed by `sharedAssetStore.acquire(...)` / `.release(...)` instead of copying `ArrayBuffer` blobs or serializing binary files into query parameters / `localStorage`.
 - **Workspace Auto-Targeting:** Calling `handoffStore.sendToTool(targetSlug, payload, 'workspace-tab' | 'workspace-split')` queues the payload for the newly opened `instanceId` and navigates via Next.js router to `/workspace?tool=<slug>` where `useIncomingToolHandoff(targetSlug, handler)` consumes it exactly once on mount.
 

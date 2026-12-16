@@ -15,7 +15,7 @@ import {
 import { SafeFilePreview } from './SafeFilePreview';
 import { openClipboardDrawer } from '../../lib/clipboard/clipboard-store';
 import { openActivityDrawer } from '../../lib/activity/activity-manager';
-import { IMAGE_STUDIO_TARGET } from '../../lib/handoff/handoff-store';
+import { IMAGE_STUDIO_TARGET, PDF_STUDIO_TARGET } from '../../lib/handoff/handoff-store';
 import { cn, formatBytes } from '../../lib/utils';
 
 const CONFIDENCE_STYLES: Record<string, { label: string; cls: string }> = {
@@ -716,6 +716,26 @@ export function InspectionWorkbench() {
                     }}
                   >
                     Open in Image Studio →
+                  </Button>
+                )}
+                {selectedItem.detection.formatId === 'pdf' && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={async () => {
+                      const res = await lensStore.sendToTool(
+                        [selectedItem.id],
+                        PDF_STUDIO_TARGET,
+                        'standalone'
+                      );
+                      if (res.ok) {
+                        router.push('/studio/pdf');
+                      } else {
+                        toast({ variant: 'warning', title: 'Handoff blocked', description: res.message });
+                      }
+                    }}
+                  >
+                    Open in PDF Studio →
                   </Button>
                 )}
               </div>

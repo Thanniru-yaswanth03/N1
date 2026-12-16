@@ -17,7 +17,7 @@
 | `job-store.ts` | `ProcessingJobStore`, `VALID_JOB_TRANSITIONS` — observable deterministic job state machine tracking `attemptId` per execution attempt to drop stale late completions after cancel or retry. |
 | `scheduler.ts` | `AdaptiveJobScheduler` — priority queue (`foreground` before `normal` and `batch`), Low-Memory Mode (`concurrency = 1`), owner pause/resume, and inline fast-path support. |
 | `worker-protocol.ts` & `worker-pool.ts` | `SharedWorkerPool` — typed Worker messaging envelope with request correlation, timeouts, idle worker culling, crash recovery, and abort handling (see [WORKER_ARCHITECTURE.md](./WORKER_ARCHITECTURE.md)). |
-| `engine.ts` | `N1ProcessingEngine` (`processingEngine`) — top-level singleton coordinating registered `OperationAdapter`s (all `34` tool registry operations + Phase 08 `studio.image.*` studio adapters), `workload-coordinator.ts` (yielding 3D WebGL work during heavy batches), preference persistence, and diagnostics subscribers. |
+| `engine.ts` | `N1ProcessingEngine` (`processingEngine`) — top-level singleton coordinating registered `OperationAdapter`s (all `34` tool registry operations + Phase 08 `studio.image.*` adapters + Phase 09 `studio.pdf.*` adapters), `workload-coordinator.ts` (yielding 3D WebGL work during heavy batches), preference persistence, and diagnostics subscribers. |
 
 ---
 

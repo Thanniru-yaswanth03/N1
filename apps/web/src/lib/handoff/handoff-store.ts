@@ -15,11 +15,16 @@ import type {
 
 export const LENS_INSPECTOR_TARGET = '__n1_lens__';
 export const IMAGE_STUDIO_TARGET = '__n1_image_studio__';
+export const PDF_STUDIO_TARGET = '__n1_pdf_studio__';
 export const HANDOFF_READY_EVENT = 'n1:handoff-ready';
 const HANDOFF_TTL_MS = 10 * 60 * 1000;
 
 function isSpecialTarget(slug: string): boolean {
-  return slug === LENS_INSPECTOR_TARGET || slug === IMAGE_STUDIO_TARGET;
+  return (
+    slug === LENS_INSPECTOR_TARGET ||
+    slug === IMAGE_STUDIO_TARGET ||
+    slug === PDF_STUDIO_TARGET
+  );
 }
 
 function isToolCompatibleWithHandoff(slug: string, kind: HandoffKind): boolean {

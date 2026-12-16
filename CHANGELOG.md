@@ -2,6 +2,14 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase09] — 2026-12-16 (Branch: `n1-v2`)
+
+### Added & Verified
+- **Canonical N1 PDF Studio (`/studio/pdf`)**: Multi-page browser-local PDF workspace preserving `/tools/jpg-to-pdf` and `32` `TOOL_REGISTRY` utilities with virtualized thumbnails rail, neutral stage viewer, `40%–240%` zoom/pan, `7` desktop inspector modes, and responsive `< 1024px` bottom dock + sheet controls.
+- **Lazy `pdfjs-dist@4.10.38` Self-Hosted Worker**: Added `public/workers/pdf.worker.min.mjs` with `isEvalSupported: false`, `disableAutoFetch: true`, and `canvas: false` webpack alias (zero external CDN requests).
+- **Non-Destructive Organization, Conversion & Editing**: Merge, split-to-ZIP (`fflate`), range validation, page reorder/rotate/blank/duplicate/delete, image-to-PDF (`JPG`/`PNG`/`WebP`/`BMP`/`HEIC`/`SVG`), PDF-to-image (`PNG`/`JPEG`/`WebP`), embedded TXT/JSON extraction (with Phase 12 OCR detection warning), lossless object-stream vs. opt-in raster compression reporting real size deltas, overlays/signatures/headers/footers/watermarks, and metadata sanitization.
+- **Platform Integration & Verification**: Registered `6` `studio.pdf.*` operation adapters on `N1ProcessingEngine`, `8` Command Center commands, handoffs from `JpgToPdfTool`, N1 Lens, Smart Clipboard, and N1 Activity. Verified `pnpm typecheck`, lints, `455/455` unit/integration tests, `54/54` build routes (`103 kB` shared / `105 kB` `/studio/pdf`), `102/102` Playwright E2E scenarios, cross-browser (`Chromium`/`Firefox`/`WebKit`), `320px–3840px` + `125%–200%` zoom, and `10p`/`100p`/`250p` benchmarks (`docs/n1-v2/PHASE_09_REPORT.md`).
+
 ## [2.0.0-phase08] — 2026-12-16 (Branch: `n1-v2`)
 ### Added
 - **Professional N1 Image Studio (`apps/web/src/lib/image-studio/`, `apps/web/src/components/image-studio/`, `/studio/image`):** Built a modular, 100% browser-local Image Studio (`1.57 kB` route / `105 kB` First Load JS, `0` new npm runtime packages) integrated with **Sidebar**, **Command Center** (`8` commands), **Dashboard**, **Tools**, **Image Converter**, **N1 Lens**, **N1 Clipboard**, and **N1 Activity** (`studio.image.*` operations on `N1ProcessingEngine` without altering canonical `32`-tool `TOOLS` count).

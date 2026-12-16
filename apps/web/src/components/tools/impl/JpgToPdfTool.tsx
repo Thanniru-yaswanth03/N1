@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import Link from 'next/link';
 import { Button } from '../../ui/Button';
 import {
   buildPdfFromImages,
@@ -227,6 +228,14 @@ export function JpgToPdfTool() {
             Assembles exact-aspect-ratio multi-page PDFs locally with zero uploads.
           </span>
         </label>
+        <div className="mt-3 flex justify-center">
+          <Link
+            href="/studio/pdf?mode=images-to-pdf"
+            className="text-xs font-medium text-n1-accent-text hover:underline"
+          >
+            Need Merge, Split, Compression, Text Extract, Annotate or Sign? Open Full PDF Studio →
+          </Link>
+        </div>
       </div>
 
       {errorMsg && (
