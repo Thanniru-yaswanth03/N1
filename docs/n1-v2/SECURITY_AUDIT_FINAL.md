@@ -16,7 +16,7 @@
 | **SEC-06** | Medium | Magic bytes (`magic-bytes.ts`) | **Resolved (Phase 01):** Fixed `< 4`-byte `.txt` validation bypass. |
 | **SEC-07** | Medium | Proxy/Rate Limit (`app.ts`) | **Resolved (Phase 01):** Explicit `trust proxy` configuration before IP extraction. |
 | **SEC-08** | Medium | Legacy URL query tokens (`drop.router.ts`, `board.router.ts`) | **Partially Mitigated / Documented Residual Risk:** Frontend clients exclusively use scoped `x-*` headers; backend flags legacy query tokens with `X-N1-Deprecated-Auth: query-token`. Preserved for short-lived browser direct download `<a href>` links and backward compatibility; hard removal postponed past RC release to avoid breaking bookmarked active links. |
-| **SEC-09** | Medium | Admin JWT Logout Revocation (`admin.service.ts`, `admin.router.ts`) | **Resolved (Phase 19):** Admin tokens now embed `jti: crypto.randomUUID()`, and `POST /api/admin/auth/logout` registers revoked JTIs/hashes in server memory so immediate token replay fails with `401 ADMIN_UNAUTHORIZED` (`phase19-sec09-audit.test.ts`). *Single-process limit applies until multi-instance Redis store is added.* |
+| **SEC-09** | Medium | Admin JWT Logout Revocation (`admin.service.ts`, `revoked-token.model.ts`, `admin.router.ts`) | **Resolved Across Restarts (Phase 19 Pre-Launch):** Admin tokens embed `jti: crypto.randomUUID()`, `POST /api/admin/auth/logout` persists `{ tokenKey, expiresAt }` into MongoDB `RevokedToken` TTL collection (with in-memory cache fallback when disconnected), and fresh `AdminService` restarts reject replayed tokens cleanly (`401 ADMIN_UNAUTHORIZED`). |
 | **SEC-10** | Low/Med | Board Participant Kick (`board.socket.ts`, `board-client.ts`) | **Resolved (Phase 08):** Server-issued HMAC `x-board-participant-token` + salted IP-hash kick persistence (exempting legitimate non-kicked host creators; shared NAT IPs share kick defense risk if kicked from a shared LAN). |
 | **SEC-11** | Low/Med | File Studio Encryption (`file-studio/engine.ts`) | **Hardened (Phase 19):** Raised PBKDF2-HMAC-SHA-256 default from `210,000` -> **`600,000`** iterations and added **`N1ENC02`** AES-GCM `additionalData` binding on unencrypted header metadata (preventing filename/KDF-header tampering) while preserving `N1ENC01` read compat. |
 | **SEC-12** | Low/Med | Flow/Preset Persistence & Sandbox (`library-sanitizer.ts`, `playground-sandbox.ts`) | **Hardened (Phase 19):** Enforced explicit per-node config key allowlists atop secret/JWT/PEM scrubbing; Code Sandbox runs inside opaque `null`-origin `<iframe sandbox="allow-scripts">` with strict CSP (`connect-src 'none'`). |
@@ -24,16 +24,15 @@
 
 ---
 
-## 2. Production Dependency Vulnerability Audit (`pnpm audit --prod`)
+## 2. Production Dependency Vulnerability Audit (`pnpm audit --prod --json`)
 
-- **Patched in Phase 19:**
+- **Closed Before RC Gate Closure:**
   - `next`: `15.5.26` -> `15.5.31` (closed Critical `GHSA-2464-fhr4-w9xw` & SVG/Image advisories).
-  - `mongoose` (`^9.12.2` pulling patched `mongodb >=7.8.0`), `multer` (`^2.5.0`), `ws` (`^8.23.0`).
-- **Residual Accepted Findings (`0` Critical, `4` High, `6` Moderate):**
-  - `postcss` (`2` high, `2` moderate inside `next>postcss`): build-time CSS compiler only; untrusted CSS is not processed at runtime.
-  - `zod` (`3.x` high advisory fixed only in breaking `zod@4.x`): mitigated by strict bounded body limits (`2mb`) and schema bounds; scheduled cleanly for post-v2 major Zod 4 migration.
-  - `body-parser` / `qs` (`1` high / `1` mod inside `express@4`): mitigated by bounded Express JSON/URL limits and Zod schemas.
-  - `ip-address` (`express-rate-limit`), `minimatch` (`archiver>readdir-glob`): non-user-controlled glob/IP library paths inside Express rate-limiting and static archiver packaging.
+  - `mongoose` (`^9.12.2` pulling `mongodb >=7.8.0`), `multer` (`^2.5.0`), `ws` (`^8.23.0`).
+  - `pnpm.overrides` applied cleanly in root `package.json`: `body-parser >=1.20.9` (`GHSA-27r3-jxmh-p828`), `qs >=6.16.1` (`GHSA-6pq8-jhm2-2vcw`), `ip-address >=10.7.4` (`GHSA-rxp7-6hxx-x8q5`), and `postcss >=8.5.23` (`GHSA-qx2v-qp2m-jg93`, `GHSA-6g55-p6wh-862q`, `GHSA-fxqj-rqcc-2cmp`, `GHSA-r28c-9q8g-f849`).
+- **Residual Accepted Production Findings (`0` Critical, `1` High, `2` Moderate):**
+  - `GHSA-mrhx-c7xc-m3w5` (**High**, `zod <4.6.6`, path `apps__api>zod`, currently `zod 3.24.2`): Memory exhaustion on unbounded nested collections. **Mitigation:** API enforces `1–2 MB` Express body limits, bounded array element caps in Zod schemas, and Zod 4 requires breaking schema migration — safely mitigated for RC, scheduled post-v2.
+  - `GHSA-g3hv-75wg-m249` (**Moderate**, `minimatch <11.0.1`, path `apps__api>archiver>readdir-glob>minimatch`) & `GHSA-c859-jr93-m5j4` (**Moderate**, `minimatch <=11.0.7`, same path): Glob ReDoS/match nuance in `readdir-glob`. **Mitigation:** `archiver` packages explicit server-generated file paths only (`fs` IDs) — user-supplied globs are never passed to `minimatch`. Zero runtime exploitability; `minimatch@11` override intentionally avoided to prevent `readdir-glob` API breakage.
 
 ---
 

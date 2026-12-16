@@ -15,6 +15,7 @@ import { Drop } from '../models/drop.model.js';
 import { DropFile } from '../models/drop-file.model.js';
 import { AbuseReport as AbuseReportModel } from '../models/abuse-report.model.js';
 import { BlockedSource } from '../models/blocked-source.model.js';
+import { RevokedToken } from '../models/revoked-token.model.js';
 import { storageService } from './storage.service.js';
 import { auditLogger } from './audit-logger.service.js';
 
@@ -143,6 +144,53 @@ export class AdminService {
     } catch {
       return false;
     }
+  }
+
+  async verifyAdminTokenAsync(token: string): Promise<{ valid: boolean; username?: string }> {
+    const syncRes = this.verifyAdminToken(token);
+    if (!syncRes.valid) return { valid: false };
+
+    if (mongoose.connection.readyState === 1) {
+      const parts = token.split('.');
+      try {
+        const payload = JSON.parse(Buffer.from(parts[0]!, 'base64url').toString('utf8'));
+        const revKey = this.getTokenRevocationKey(token, payload.jti);
+        const found = await RevokedToken.exists({
+          tokenKey: revKey,
+          expiresAt: { $gt: new Date() },
+        });
+        if (found) {
+          this.revokedTokenKeys.set(revKey, Number(payload.exp) || Date.now() + 3600_000);
+          return { valid: false };
+        }
+      } catch {
+        return { valid: false };
+      }
+    }
+    return syncRes;
+  }
+
+  async revokeAdminTokenAsync(token: string): Promise<boolean> {
+    const ok = this.revokeAdminToken(token);
+    if (!ok) return false;
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const parts = token.split('.');
+        const payload = JSON.parse(Buffer.from(parts[0]!, 'base64url').toString('utf8'));
+        const exp = typeof payload.exp === 'number' && Number.isFinite(payload.exp)
+          ? payload.exp
+          : Date.now() + 2 * 60 * 60 * 1000;
+        const revKey = this.getTokenRevocationKey(token, payload.jti);
+        await RevokedToken.updateOne(
+          { tokenKey: revKey },
+          { $set: { tokenKey: revKey, expiresAt: new Date(exp) } },
+          { upsert: true }
+        );
+      } catch {
+        // Non-fatal fallback: in-memory revocation remains enforced for active process
+      }
+    }
+    return true;
   }
 
   /**

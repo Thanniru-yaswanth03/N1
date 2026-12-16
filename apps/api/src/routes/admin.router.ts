@@ -113,7 +113,7 @@ adminRouter.post(
   async (req: Request, res: Response): Promise<void> => {
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
-      adminService.revokeAdminToken(authHeader.slice(7).trim());
+      await adminService.revokeAdminTokenAsync(authHeader.slice(7).trim());
     }
 
     await auditLogger.log({

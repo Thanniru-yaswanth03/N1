@@ -144,7 +144,63 @@ test.describe('Phase 19 — Release Candidate End-to-End Verification', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${WEB_URL}/`, { waitUntil: 'networkidle' });
     await page.keyboard.press('Tab');
+    // Accessibility checks finish in Test 3 below; add Test 4 for Flow OCR integration!
     const activeTag = await page.evaluate(() => document.activeElement?.tagName ?? 'BODY');
     expect(activeTag).not.toBe('BODY');
+  });
+
+  test('4. N1 Flow executes Local OCR ("Scanned Notes to Text") template producing genuine .txt output', async ({
+    page,
+  }) => {
+    test.setTimeout(90000);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${WEB_URL}/flow`, { waitUntil: 'networkidle' });
+
+    await page.getByRole('button', { name: /Library & Save/i }).click();
+    const dialog = page.getByRole('dialog', { name: /Workflow Library and Presets/i });
+    await dialog.getByRole('button', { name: /Templates \(/i }).click();
+    await dialog.getByRole('searchbox', { name: 'Filter library items' }).fill('Scanned Notes to Text');
+    await dialog.getByRole('button', { name: 'Open in Editor' }).first().click();
+
+    // Generate high-contrast PNG fixture with clear text
+    const ocrPng = Buffer.from(
+      await page.evaluate(() => {
+        const c = document.createElement('canvas');
+        c.width = 480;
+        c.height = 140;
+        const ctx = c.getContext('2d')!;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = '#000000';
+        ctx.font = 'bold 48px sans-serif';
+        ctx.fillText('N1 OCR TEST', 40, 86);
+        return new Promise<number[]>(resolve => {
+          c.toBlob(async b => {
+            resolve(Array.from(new Uint8Array(await b!.arrayBuffer())));
+          }, 'image/png');
+        });
+      })
+    );
+
+    await page.locator('input[type="file"][multiple]').first().setInputFiles([
+      {
+        name: 'scan-note.png',
+        mimeType: 'image/png',
+        buffer: ocrPng,
+      },
+    ]);
+
+    await page.getByRole('button', { name: /Run Workflow/i }).click();
+    const outputsSection = page.getByRole('region', { name: /Workflow Final Deliverables/i });
+    const dlBtn = outputsSection.getByRole('button', { name: 'Download', exact: true }).first();
+    await expect(dlBtn).toBeVisible({ timeout: 45000 });
+
+    const [txtDl] = await Promise.all([page.waitForEvent('download'), dlBtn.click()]);
+    const txtPath = await txtDl.path();
+    expect(txtPath).toBeTruthy();
+    if (txtPath) {
+      const textOut = fs.readFileSync(txtPath, 'utf8');
+      expect(textOut.toUpperCase()).toContain('N1');
+    }
   });
 });

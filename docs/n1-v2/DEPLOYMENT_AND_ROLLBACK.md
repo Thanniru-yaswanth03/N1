@@ -16,9 +16,13 @@
    - Verify `MONGODB_URI`, `CLIENT_URL=https://n1-pi-eight.vercel.app`, and `API_URL=https://n1-api.onrender.com`.
 2. **Vercel Web (`apps/web`, `vercel.json`):**
    - Set `NEXT_PUBLIC_API_URL=https://n1-api.onrender.com` and build command `pnpm build:web` (`apps/web/.next`).
-3. **Compatibility & Migration Notes:**
-   - File Studio upgrades containers to `N1ENC02` (`600k` PBKDF2 + AAD) while remaining 100% backward compatible with existing `N1ENC01` files.
-   - Changing `JWT_SECRET` on Render invalidates active in-flight admin/drop-unlock HMAC tokens immediately (harmless across ephemeral Drops, users simply re-unlock with passphrase).
+3. **Compatibility, Service Worker Updates & Ephemeral Disk Behavior:**
+   - **Frontend / Backend Version Mismatch Safety:** Deploy **API (`@n1/api`) BEFORE Web (`@n1/web`)** cleanly so `/api/v1/pair*` and `RevokedToken` endpoints exist when new UI bundles go live. During brief rolling cutovers, existing Drop, Board, Duel & Admin `v1` endpoints remain backward compatible, and `X-N1-Deprecated-Auth` headers remain additive without breaking legacy share URLs.
+   - **Service Worker Cache Transitions (`sw.js`):** Future releases bumping `SW_VERSION` / `SHELL_CACHE` keep running tabs stable without calling `skipWaiting()` mid-edit; users see *"N1 update ready — Update & Reload"*, which flushes opted-in session recovery snapshots before replacing old `n1-shell-*` caches while preserving downloaded `n1-offline-packs-*`.
+   - **Render Ephemeral Drop Wipe Disclosure:** Restarting or redeploying Render (`STORAGE_DRIVER=local`) clears `./storage/drops`. Communicate maintenance windows transparently; MongoDB TTL cleanup reconciles stale Drop documents every `60s`.
+   - **JWT Secret Rotation:** Rotating `JWT_SECRET` invalidates in-flight admin/drop-unlock HMAC tokens cleanly (re-login / re-enter Drop passphrase restores access).
+4. **Verified Staging Preview Details:**
+   - Vercel Scope / Project: `yash-529d` / `n1` (`https://n1-git-n1-v2-yash-529d.vercel.app`, protected by Vercel SSO/preview authentication; Render CORS tested `200` against this exact origin).
 
 ---
 

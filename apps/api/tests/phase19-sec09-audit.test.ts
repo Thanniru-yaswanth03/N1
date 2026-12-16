@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import mongoose from 'mongoose';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
-import { adminService } from '../src/services/admin.service.js';
+import { RevokedToken } from '../src/models/revoked-token.model.js';
+import { adminService, AdminService } from '../src/services/admin.service.js';
 
 describe('Phase 19 — SEC-09 Admin Session Revocation & Hardening', () => {
   it('immediately rejects an admin JWT after POST /api/admin/auth/logout while leaving valid active tokens working', async () => {
@@ -33,5 +35,37 @@ describe('Phase 19 — SEC-09 Admin Session Revocation & Hardening', () => {
       .get('/api/admin/auth/me')
       .set('Authorization', `Bearer ${token2}`);
     expect(meToken2.status).toBe(200);
+  });
+
+  it('persists revoked JTIs via RevokedToken store so a fresh AdminService instance rejects replayed tokens across server restart', async () => {
+    const persisted = new Map<string, Date>();
+    const readySpy = vi.spyOn(mongoose.connection, 'readyState', 'get').mockReturnValue(1);
+    const updateSpy = vi
+      .spyOn(RevokedToken, 'updateOne')
+      .mockImplementation((async (filter: { tokenKey: string }, update: { $set: { expiresAt: Date } }) => {
+        persisted.set(filter.tokenKey, update.$set.expiresAt);
+        return { acknowledged: true } as never;
+      }) as never);
+    const existsSpy = vi
+      .spyOn(RevokedToken, 'exists')
+      .mockImplementation((async (filter: { tokenKey: string }) => {
+        const exp = persisted.get(filter.tokenKey);
+        return exp && exp.getTime() > Date.now() ? { _id: filter.tokenKey } : null;
+      }) as never);
+
+    try {
+      const instanceBeforeRestart = new AdminService();
+      const token = instanceBeforeRestart.generateAdminToken('admin');
+      await instanceBeforeRestart.revokeAdminTokenAsync(token);
+
+      // Fresh instance simulating process restart (empty in-memory Map)
+      const instanceAfterRestart = new AdminService();
+      const verified = await instanceAfterRestart.verifyAdminTokenAsync(token);
+      expect(verified.valid).toBe(false);
+    } finally {
+      readySpy.mockRestore();
+      updateSpy.mockRestore();
+      existsSpy.mockRestore();
+    }
   });
 });

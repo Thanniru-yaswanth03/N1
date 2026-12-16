@@ -29,19 +29,18 @@
 
 ## 2. Security Remediation & Dependency Summary
 
-- **Patched Critical & High Dependencies:** Upgraded `@n1/web` `next` (`15.5.26` -> `15.5.31`, resolving Critical `GHSA-2464-fhr4-w9xw` & SVG/Image advisories) and `@n1/api` `mongoose` (`^9.12.2` / `mongodb >=7.8.0`), `multer` (`^2.5.0`), and `ws` (`^8.23.0`), reducing `pnpm audit --prod` from critical advisories to `0` critical items (`4` high / `6` moderate residual transitive items documented in [SECURITY_AUDIT_FINAL.md](./SECURITY_AUDIT_FINAL.md)).
-- **`SEC-09` Remediated:** Added `jti` claims and server-side token revocation tracking inside [admin.service.ts](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/api/src/services/admin.service.ts) and [admin.router.ts](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/api/src/routes/admin.router.ts) (`phase19-sec09-audit.test.ts` passes).
+- **Patched Critical & High Dependencies:** Upgraded `@n1/web` `next` (`15.5.26` -> `15.5.31`), `@n1/api` `mongoose`/`mongodb`/`multer`/`ws`, and added clean `pnpm.overrides` for `body-parser`, `qs`, `ip-address`, and `postcss`, reducing `pnpm audit --prod` to `0` Critical, `1` High (`zod@3.24.2`), and `2` Moderate (`minimatch` non-user glob inside `archiver`) ([SECURITY_AUDIT_FINAL.md](./SECURITY_AUDIT_FINAL.md)).
+- **`SEC-09` Persistent Across Server Restarts:** Added `RevokedToken` Mongoose TTL model + persisted `jti`/token-hash revocation inside [admin.service.ts](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/api/src/services/admin.service.ts), [admin-auth.middleware.ts](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/api/src/security/admin-auth.middleware.ts), and [admin.router.ts](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/api/src/routes/admin.router.ts) (`phase19-sec09-audit.test.ts` passes restart survival check).
 - **Cryptography & Persistence Hardened:** Upgraded File Studio container format to **`N1ENC02`** (`600,000` PBKDF2-HMAC-SHA-256 iterations + header AAD authentication binding while keeping legacy `N1ENC01` decrypt compat) and added strict per-node allowlists to Flow & Preset persistence (`library-sanitizer.ts`).
 
 ---
 
-## 3. Final Verification Results (Phase 19)
+## 3. Final Verification Results (Pre-Launch Gate)
 
 - `pnpm typecheck`: **0 errors** across all 5 packages.
 - `pnpm lint` & `pnpm --filter @n1/web lint`: **0 errors** (`20` pre-existing `@typescript-eslint/no-explicit-any` warnings).
-- `pnpm test` (`pnpm -r --workspace-concurrency=1 test`): **45 test files, 504 / 504 passed** (`@n1/validation` 43/43, `@n1/api` 265/265, `@n1/web` 196/196 after fixing `flow.template.*` registry category + `N1ENC02` assertions).
+- `pnpm test` (`pnpm -r --workspace-concurrency=1 test`): **45 test files, 505 / 505 passed** (`@n1/validation` 43/43, `@n1/api` 266/266, `@n1/web` 196/196).
 - `pnpm build`: **60 / 60** static/dynamic routes compiled cleanly (`106 kB` shared First Load JS; lazy 3D/Flow/OCR/PDF/Media/SQLite chunks verified).
-- **Playwright Full Regression (`tests/e2e/`):**
-  - First full run across all 34 spec files: **126 / 128 passed**; `2` failed in `phase14-flow.spec.ts` due to stale starter-template names introduced during Phase 15.
-  - Updated `phase14-flow.spec.ts` to match actual Phase 15+ template labels/outputs -> **`2 / 2` passed**; new `phase19-rc-verification.spec.ts` -> **`3 / 3` passed**. (All 34 E2E spec suites verified green across first run + targeted fix.)
+- **Playwright Full Final Run (`pnpm exec playwright test --reporter=list` against final source & test state):**
+  - **129 / 129 passed** (`4.8m`, **0 failed**, **0 skipped**, **0 retries**) across all `34` spec files, including [phase19-rc-verification.spec.ts](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/tests/e2e/phase19-rc-verification.spec.ts) (`SEC-09` JWT revocation, Flow **Media WAV** `RIFF` + **Local OCR `.txt`** chains, cycle import rejection, `200%` zoom & keyboard navigation).
 - **Cross-Browser (`Chromium`, `Firefox`, `WebKit`) & `3840×2160` 4K + Accessibility `200%` Zoom:** Verified `0` horizontal overflow on `320px–3840px`, JSON execution, Media Studio hydration, single `<main>` landmark, and keyboard `Tab` focus movement.
