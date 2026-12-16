@@ -13,6 +13,7 @@ import {
   openClipboardDrawer,
 } from '../../lib/clipboard/clipboard-store';
 import { openActivityDrawer } from '../../lib/activity/activity-manager';
+import { StudioPresetsPopover } from '../flow/StudioPresetsPopover';
 import {
   handoffStore,
   IMAGE_STUDIO_TARGET,
@@ -1075,6 +1076,7 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
               Settings &amp; Export
             </Button>
           )}
+          <StudioPresetsPopover category="media" />
           <Button type="button" size="sm" variant="ghost" onClick={() => openClipboardDrawer()}>
             Clipboard
           </Button>

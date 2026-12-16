@@ -13,6 +13,7 @@ import {
   openClipboardDrawer,
 } from '../../lib/clipboard/clipboard-store';
 import { openActivityDrawer } from '../../lib/activity/activity-manager';
+import { StudioPresetsPopover } from '../flow/StudioPresetsPopover';
 import {
   DEV_STUDIO_TARGET,
   handoffStore,
@@ -1013,6 +1014,7 @@ export function OcrStudioWorkbench({ instanceId }: { instanceId?: string }) {
           >
             Languages &amp; Filters
           </Button>
+          <StudioPresetsPopover category="ocr" />
           <Button type="button" size="sm" variant="ghost" onClick={() => openClipboardDrawer()}>
             Clipboard
           </Button>

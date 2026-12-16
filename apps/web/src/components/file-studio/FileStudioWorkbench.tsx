@@ -16,6 +16,7 @@ import {
 } from '../../lib/handoff/handoff-store';
 import { sharedAssetStore } from '../../lib/processing/asset-store';
 import { processingEngine } from '../../lib/processing/engine';
+import { StudioPresetsPopover } from '../flow/StudioPresetsPopover';
 import { registerFileStudioOperations } from '../../lib/file-studio/operations';
 import {
   FILE_STUDIO_LIMITS,
@@ -276,6 +277,7 @@ export function FileStudioWorkbench() {
               </Button>
             </>
           )}
+          <StudioPresetsPopover category="file" />
           <Link
             href="/tools"
             className="inline-flex items-center min-h-[36px] px-3 py-1.5 rounded-lg border border-n1-border bg-n1-surface-recessed text-xs font-medium text-n1-text-secondary"

@@ -13,6 +13,7 @@ import {
   type NodeTypes,
   type OnEdgesChange,
   type OnNodesChange,
+  type ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Button } from '../ui/Button';
@@ -51,10 +52,13 @@ import {
   validateFlowGraph,
 } from '../../lib/flow/validator';
 import { ensureFlowOperationsRegistered, type FlowRunInput } from '../../lib/flow/executor';
-import { STARTER_WORKFLOWS } from '../../lib/flow/starter-graphs';
+import { BUILTIN_WORKFLOW_TEMPLATES, STARTER_WORKFLOWS } from '../../lib/flow/starter-graphs';
+import { importSavedWorkflowFromJson } from '../../lib/flow/library-sanitizer';
+import { workflowLibraryStore } from '../../lib/flow/library-store';
 import { artifactToBlob } from '../../lib/flow/node-executors';
 import { FlowOperationNode, type FlowVisualNodeData } from './FlowOperationNode';
 import { FlowNodeInspector } from './FlowNodeInspector';
+import { WorkflowLibraryPanel } from './WorkflowLibraryPanel';
 
 const NODE_TYPES: NodeTypes = {
   flowOp: FlowOperationNode,
@@ -103,6 +107,24 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
   const [runReport, setRunReport] = useState<FlowExecutionReport | null>(null);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [mobileTab, setMobileTab] = useState<'inputs' | 'steps' | 'inspector'>('steps');
+  const [activeSavedWorkflowId, setActiveSavedWorkflowId] = useState<string | null>(null);
+  const [libraryModalOpen, setLibraryModalOpen] = useState<boolean>(false);
+  const [libraryInitialTab, setLibraryInitialTab] = useState<'templates' | 'saved' | 'presets'>(
+    'templates'
+  );
+  const [nodeMeasures, setNodeMeasures] = useState<Record<string, { width: number; height: number }>>(
+    {}
+  );
+  const rfInstanceRef = useRef<ReactFlowInstance<Node<FlowVisualNodeData>, Edge> | null>(null);
+  const fitCanvasSoon = useCallback(() => {
+    setTimeout(() => {
+      try {
+        void rfInstanceRef.current?.fitView({ padding: 0.18, duration: 120 });
+      } catch {
+        // Canvas may be unmounted or mobile-hidden
+      }
+    }, 60);
+  }, []);
 
   const releaseAllOwnedAssets = useCallback(() => {
     for (const assetId of createdAssetIdsRef.current) {
@@ -113,6 +135,37 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
 
   useEffect(() => {
     ensureFlowOperationsRegistered();
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const workflowId = params.get('workflow');
+      const templateId = params.get('template');
+      const tabParam = params.get('tab');
+
+      if (workflowId) {
+        const saved = workflowLibraryStore.getWorkflowById(workflowId);
+        if (saved) {
+          setGraph(cloneGraph(saved.graph));
+          setActiveSavedWorkflowId(saved.id);
+          setSelectedNodeId(saved.graph.nodes[0]?.id ?? null);
+          setRunReport(null);
+        }
+      } else if (templateId) {
+        const tpl = BUILTIN_WORKFLOW_TEMPLATES.find(
+          item => item.id === templateId || item.graph.id === templateId
+        );
+        if (tpl) {
+          setGraph(cloneGraph(tpl.graph));
+          setActiveSavedWorkflowId(null);
+          setSelectedNodeId(tpl.graph.nodes[0]?.id ?? null);
+          setRunReport(null);
+        }
+      }
+
+      if (tabParam === 'saved' || tabParam === 'presets' || tabParam === 'templates') {
+        setLibraryInitialTab(tabParam);
+        setLibraryModalOpen(true);
+      }
+    }
     return () => {
       if (activeJobIdRef.current) {
         processingEngine.cancelJob(activeJobIdRef.current, 'Flow Studio unmounted');
@@ -289,13 +342,14 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
         type: 'flowOp',
         position: n.position,
         selected: n.id === selectedNodeId,
+        ...(nodeMeasures[n.id] ? { measured: nodeMeasures[n.id] } : {}),
         data: {
           definition: n,
           runState: runReport?.nodeStates[n.id],
           hasValidationError: validation.errors.some(err => err.includes(`"${n.label}"`)),
         },
       })),
-    [graph.nodes, selectedNodeId, runReport, validation.errors]
+    [graph.nodes, selectedNodeId, runReport, validation.errors, nodeMeasures]
   );
 
   const rfEdges = useMemo<Edge[]>(
@@ -313,6 +367,22 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
 
   const handleNodesChange: OnNodesChange<Node<FlowVisualNodeData>> = changes => {
     const nextNodes = changes.applyTo(rfNodes);
+    const dimUpdates: Record<string, { width: number; height: number }> = {};
+    for (const nn of nextNodes) {
+      if (nn.measured?.width && nn.measured?.height) {
+        const prevM = nodeMeasures[nn.id];
+        if (!prevM || prevM.width !== nn.measured.width || prevM.height !== nn.measured.height) {
+          dimUpdates[nn.id] = {
+            width: nn.measured.width,
+            height: nn.measured.height,
+          };
+        }
+      }
+    }
+    if (Object.keys(dimUpdates).length > 0) {
+      setNodeMeasures(prev => ({ ...prev, ...dimUpdates }));
+    }
+
     const nextIds = new Set(nextNodes.map(n => n.id));
     const removed = nextNodes.length < rfNodes.length;
     const posById = new Map(nextNodes.map(n => [n.id, n.position]));
@@ -326,10 +396,16 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
       }));
       return;
     }
-    setGraph(prev => ({
-      ...prev,
-      nodes: prev.nodes.map(n => ({ ...n, position: posById.get(n.id) ?? n.position })),
-    }));
+    const positionChanged = graph.nodes.some(n => {
+      const nextPos = posById.get(n.id);
+      return nextPos && (nextPos.x !== n.position.x || nextPos.y !== n.position.y);
+    });
+    if (positionChanged) {
+      setGraph(prev => ({
+        ...prev,
+        nodes: prev.nodes.map(n => ({ ...n, position: posById.get(n.id) ?? n.position })),
+      }));
+    }
   };
 
   const handleEdgesChange: OnEdgesChange<Edge> = changes => {
@@ -387,13 +463,18 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
     });
   };
 
-  const handleRunWorkflow = async () => {
+  const handleRunWorkflow = async (
+    overrideGraph?: FlowGraphDefinition,
+    overrideSavedId?: string | null
+  ) => {
     if (isRunning) return;
-    if (!validation.valid) {
+    const targetGraph = overrideGraph ?? graph;
+    const targetValidation = overrideGraph ? validateFlowGraph(overrideGraph) : validation;
+    if (!targetValidation.valid) {
       toast({
         variant: 'error',
         title: 'Fix workflow validation errors',
-        description: validation.errors[0],
+        description: targetValidation.errors[0],
       });
       return;
     }
@@ -410,10 +491,10 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
     >({
       ownerId,
       operationId: 'studio.flow.execute',
-      labelSafe: `Flow: ${graph.name}`,
+      labelSafe: `Flow: ${targetGraph.name}`,
       input: {
         runId,
-        graph: cloneGraph(graph),
+        graph: cloneGraph(targetGraph),
         stagedInputFiles: stagedInputs,
         ownerId,
         createdAssetIds: createdAssetIdsRef.current,
@@ -427,10 +508,15 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
     });
 
     activeJobIdRef.current = job.id;
+    const executedSavedId =
+      overrideSavedId !== undefined ? overrideSavedId : activeSavedWorkflowId;
     try {
       const finalRep = await promise;
       if (activeRunIdRef.current === runId) {
         setRunReport(finalRep);
+      }
+      if (finalRep.status !== 'failed' && executedSavedId) {
+        workflowLibraryStore.recordWorkflowExecution(executedSavedId);
       }
       if (finalRep.status === 'partial') {
         toast({
@@ -510,16 +596,23 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
               const f = e.target.files?.[0];
               e.target.value = '';
               if (!f) return;
-              const imported = parseAndValidateImportedFlow(await f.text());
+              const rawText = await f.text();
+              const importedLib = importSavedWorkflowFromJson(rawText);
+              const imported =
+                importedLib.ok && importedLib.record
+                  ? { ok: true, graph: importedLib.record.graph, errors: [] as string[] }
+                  : parseAndValidateImportedFlow(rawText);
               if (!imported.ok || !imported.graph) {
                 toast({
                   variant: 'error',
                   title: 'Rejected invalid workflow JSON',
-                  description: imported.errors[0],
+                  description: imported.errors[0] || importedLib.errors[0] || 'Malformed JSON.',
                 });
                 return;
               }
-              commitGraphChange(() => imported.graph!);
+              commitGraphChange(() => cloneGraph(imported.graph!));
+              setActiveSavedWorkflowId(null);
+              setSelectedNodeId(imported.graph!.nodes[0]?.id ?? null);
               setRunReport(null);
               toast({
                 variant: 'success',
@@ -561,6 +654,28 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
           </Button>
           <Button type="button" size="sm" variant="ghost" disabled={redoStack.length === 0} onClick={handleRedo}>
             Redo
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              setLibraryInitialTab('saved');
+              setLibraryModalOpen(true);
+            }}
+          >
+            Library &amp; Save
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setLibraryInitialTab('presets');
+              setLibraryModalOpen(true);
+            }}
+          >
+            Presets
           </Button>
           <Button type="button" size="sm" variant="ghost" onClick={() => importJsonRef.current?.click()}>
             Import JSON
@@ -626,8 +741,10 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
                   type="button"
                   onClick={() => {
                     commitGraphChange(() => cloneGraph(sw.graph));
+                    setActiveSavedWorkflowId(null);
                     setSelectedNodeId(sw.graph.nodes[0]?.id ?? null);
                     setRunReport(null);
+                    fitCanvasSoon();
                   }}
                   className="rounded-lg border border-n1-border bg-n1-bg/50 px-2 py-1 text-[11px] text-n1-text hover:border-n1-accent text-left"
                 >
@@ -727,6 +844,9 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
               onEdgesChange={handleEdgesChange}
               onConnect={handleConnect}
               isValidConnection={checkValidConnection}
+              onInit={inst => {
+                rfInstanceRef.current = inst;
+              }}
               onNodeClick={(_ev, n) => setSelectedNodeId(n.id)}
               fitView
             >
@@ -897,6 +1017,48 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
           )}
         </aside>
       </div>
+
+      {libraryModalOpen && (
+        <WorkflowLibraryPanel
+          initialTab={libraryInitialTab}
+          currentGraph={graph}
+          activeSavedWorkflowId={activeSavedWorkflowId}
+          selectedNode={selectedNode}
+          stagedInputCount={stagedInputs.length}
+          onLoadGraph={(nextGraph, savedId, options) => {
+            commitGraphChange(() => cloneGraph(nextGraph));
+            setActiveSavedWorkflowId(savedId);
+            setSelectedNodeId(nextGraph.nodes[0]?.id ?? null);
+            setRunReport(null);
+            if (!options?.keepOpen) {
+              setLibraryModalOpen(false);
+              fitCanvasSoon();
+              toast({
+                variant: 'success',
+                title: savedId ? 'Opened saved workflow' : 'Loaded workflow template',
+                description: `${nextGraph.name} ready for inspection — click Run Workflow when ready.`,
+              });
+            }
+          }}
+          onQuickRunWorkflow={record => {
+            const loaded = cloneGraph(record.graph);
+            commitGraphChange(() => loaded);
+            setActiveSavedWorkflowId(record.id);
+            setSelectedNodeId(loaded.nodes[0]?.id ?? null);
+            setLibraryModalOpen(false);
+            void handleRunWorkflow(loaded, record.id);
+          }}
+          onApplyPresetToNode={(nodeId, config, presetName) => {
+            updateNode(nodeId, { config });
+            toast({
+              variant: 'success',
+              title: 'Preset applied',
+              description: `Applied "${presetName}" configuration to selected node.`,
+            });
+          }}
+          onClose={() => setLibraryModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

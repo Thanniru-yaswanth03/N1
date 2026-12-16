@@ -15,6 +15,7 @@ import type { ImageAsset, StudioModeId } from '../../lib/image-studio/types';
 import { hasNonDefaultEdits } from '../../lib/image-studio/edit-recipe';
 import { openClipboardDrawer, clipboardStore } from '../../lib/clipboard/clipboard-store';
 import { openActivityDrawer } from '../../lib/activity/activity-manager';
+import { StudioPresetsPopover } from '../flow/StudioPresetsPopover';
 import {
   handoffStore,
   IMAGE_STUDIO_TARGET,
@@ -420,6 +421,7 @@ export function ImageStudioWorkbench({
             </Button>
           )}
 
+          <StudioPresetsPopover category="image" />
           <Button size="sm" variant="ghost" onClick={() => openClipboardDrawer()}>
             Clipboard
           </Button>

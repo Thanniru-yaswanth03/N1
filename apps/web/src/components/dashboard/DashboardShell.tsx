@@ -18,6 +18,7 @@ import { workspaceStore, useWorkspaceState } from '../../lib/workspace/workspace
 import { openClipboardDrawer, useClipboardItems } from '../../lib/clipboard/clipboard-store';
 import { openActivityDrawer } from '../../lib/activity/activity-manager';
 import { useLensItems } from '../../lib/inspection/lens-store';
+import { useWorkflowLibrary } from '../../lib/flow/library-store';
 import {
   clearRecentTools,
   moveFavoriteTool,
@@ -78,6 +79,7 @@ export function DashboardShell() {
   const ws = useWorkspaceState();
   const { stats: clipStats } = useClipboardItems();
   const { items: lensItems } = useLensItems();
+  const { workflows: savedWorkflows } = useWorkflowLibrary();
 
   const [editMode, setEditMode] = useState(false);
   const [confirmResetDash, setConfirmResetDash] = useState(false);
@@ -210,6 +212,11 @@ export function DashboardShell() {
                   N1 Flow
                 </Button>
               </Link>
+              <Link href="/flow?tab=presets">
+                <Button variant="secondary" size="sm">
+                  Flow Presets
+                </Button>
+              </Link>
               <Link href="/inspect">
                 <Button variant="secondary" size="sm">
                   N1 Lens ({lensItems.length})
@@ -239,6 +246,30 @@ export function DashboardShell() {
                 <Button variant="secondary" size="sm">Quably Duel</Button>
               </Link>
             </div>
+            {savedWorkflows.length > 0 && (
+              <div className="mt-3 border-t border-n1-border/70 pt-2.5 space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-n1-text-muted">
+                  <span className="font-semibold text-n1-text">
+                    Saved Workflows ({savedWorkflows.length})
+                  </span>
+                  <Link href="/flow?tab=saved" className="text-n1-accent hover:underline">
+                    Open Library
+                  </Link>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {savedWorkflows.slice(0, 4).map(wf => (
+                    <Link
+                      key={wf.id}
+                      href={`/flow?workflow=${encodeURIComponent(wf.id)}`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-n1-border bg-n1-bg/50 px-2 py-1 text-[11px] text-n1-text hover:border-n1-accent transition-colors"
+                    >
+                      {wf.favorite ? '★ ' : ''}
+                      <span className="truncate max-w-[160px]">{wf.name}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         );
 

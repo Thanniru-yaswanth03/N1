@@ -701,6 +701,62 @@ function buildBuiltinCommands(): CommandDefinition[] {
       },
     },
     {
+      id: 'flow.library.open',
+      title: 'Browse Saved Workflows & Templates',
+      description: 'Open N1 Flow Workflow Library with collections, tags, favorites, and quick run',
+      category: 'navigation',
+      aliases: ['saved workflows', 'workflow library', 'templates'],
+      keywords: ['flow', 'library', 'saved', 'templates', 'workflows'],
+      href: '/flow?tab=saved',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/flow?tab=saved');
+        return { ok: true, navigatedTo: '/flow?tab=saved' };
+      },
+    },
+    {
+      id: 'flow.presets.open',
+      title: 'Manage Operation Presets',
+      description: 'Configure and apply saved Image, PDF, File, OCR, and Media presets',
+      category: 'navigation',
+      aliases: ['operation presets', 'flow presets', 'image preset', 'pdf preset'],
+      keywords: ['presets', 'flow', 'image', 'pdf', 'ocr', 'file', 'media'],
+      href: '/flow?tab=presets',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/flow?tab=presets');
+        return { ok: true, navigatedTo: '/flow?tab=presets' };
+      },
+    },
+    {
+      id: 'flow.template.apple-photo',
+      title: 'Template: Apple Photo Optimizer',
+      description: 'Load Apple Photo HEIC/JPG WebP conversion + optimization workflow into N1 Flow',
+      category: 'tool',
+      aliases: ['apple photo optimizer', 'heic preset'],
+      keywords: ['template', 'apple', 'heic', 'webp', 'image', 'flow'],
+      href: '/flow?template=tpl-apple-photo-optimizer',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/flow?template=tpl-apple-photo-optimizer');
+        return { ok: true, navigatedTo: '/flow?template=tpl-apple-photo-optimizer' };
+      },
+    },
+    {
+      id: 'flow.template.images-to-pdf',
+      title: 'Template: Images to PDF',
+      description: 'Load Images to PDF assembly workflow into N1 Flow',
+      category: 'tool',
+      aliases: ['images to pdf workflow', 'pdf template'],
+      keywords: ['template', 'images', 'pdf', 'flow'],
+      href: '/flow?template=tpl-images-to-pdf',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/flow?template=tpl-images-to-pdf');
+        return { ok: true, navigatedTo: '/flow?template=tpl-images-to-pdf' };
+      },
+    },
+    {
       id: 'nav.design-system',
       title: 'Design System & Processing Diagnostics',
       description: 'Inspect tokens, 3D quality settings, and live N1ProcessingEngine telemetry',

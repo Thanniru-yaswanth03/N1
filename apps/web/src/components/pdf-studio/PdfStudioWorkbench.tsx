@@ -15,6 +15,7 @@ import {
 } from '../../lib/handoff/handoff-store';
 import { openClipboardDrawer, clipboardStore } from '../../lib/clipboard/clipboard-store';
 import { openActivityDrawer } from '../../lib/activity/activity-manager';
+import { StudioPresetsPopover } from '../flow/StudioPresetsPopover';
 import {
   N1PdfStudioController,
   usePdfStudio,
@@ -211,6 +212,7 @@ export function PdfStudioWorkbench({ instanceId }: { instanceId?: string }) {
             </Button>
           )}
 
+          <StudioPresetsPopover category="pdf" />
           <Button size="sm" variant="ghost" onClick={() => openClipboardDrawer()}>
             Clipboard
           </Button>

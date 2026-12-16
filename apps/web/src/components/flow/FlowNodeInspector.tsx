@@ -1,10 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { formatBytes } from '../../lib/utils';
 import { getFlowOperationDescriptor } from '../../lib/flow/node-catalog';
+import { useWorkflowLibrary, workflowLibraryStore } from '../../lib/flow/library-store';
+import type { OperationPresetCategory } from '../../lib/flow/presets-types';
 import type {
   FlowArtifact,
   FlowNodeDefinition,
@@ -28,6 +30,15 @@ export function FlowNodeInspector({
   onRemoveNode,
   onDownloadArtifact,
 }: FlowNodeInspectorProps) {
+  const { presets } = useWorkflowLibrary();
+  const [selectedPresetId, setSelectedPresetId] = useState<string>('');
+  const [newPresetName, setNewPresetName] = useState<string>('');
+
+  const compatiblePresets = useMemo(
+    () => (node ? presets.filter(p => p.targetNodeTypeId === node.typeId) : []),
+    [presets, node]
+  );
+
   if (!node) {
     return (
       <div className="rounded-2xl border border-n1-border bg-n1-surface p-4 text-xs text-n1-text-muted">
@@ -268,6 +279,75 @@ export function FlowNodeInspector({
             <option value={'\t'}>Tab</option>
           </select>
         </label>
+      )}
+
+      {/* Compatible Operation Presets */}
+      {(desc?.category === 'image' ||
+        desc?.category === 'pdf' ||
+        desc?.category === 'file' ||
+        desc?.category === 'ocr' ||
+        desc?.category === 'media') && (
+        <div className="space-y-2 rounded-xl border border-n1-border bg-n1-bg/40 p-2.5">
+          <div className="font-semibold text-n1-text">Operation Presets</div>
+          {compatiblePresets.length > 0 && (
+            <div className="flex gap-1.5">
+              <select
+                value={selectedPresetId || compatiblePresets[0]!.id}
+                onChange={e => setSelectedPresetId(e.target.value)}
+                aria-label="Choose compatible preset"
+                className="flex-1 min-w-0 rounded-lg border border-n1-border bg-n1-surface px-2 py-1 text-xs text-n1-text"
+              >
+                {compatiblePresets.map(p => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  const id = selectedPresetId || compatiblePresets[0]?.id;
+                  if (!id) return;
+                  const res = workflowLibraryStore.applyPresetToNode(id, node);
+                  if (res.ok && res.config) {
+                    onUpdateNode(node.id, { config: res.config });
+                  }
+                }}
+              >
+                Apply
+              </Button>
+            </div>
+          )}
+          <div className="flex gap-1.5">
+            <input
+              type="text"
+              value={newPresetName}
+              onChange={e => setNewPresetName(e.target.value)}
+              placeholder="New preset name..."
+              aria-label="New operation preset name"
+              className="flex-1 min-w-0 rounded-lg border border-n1-border bg-n1-surface px-2 py-1 text-xs text-n1-text"
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                const name = newPresetName.trim() || `${node.label} Preset`;
+                workflowLibraryStore.savePreset({
+                  category: desc.category as OperationPresetCategory,
+                  targetNodeTypeId: node.typeId,
+                  name,
+                  config: node.config,
+                });
+                setNewPresetName('');
+              }}
+            >
+              + Save Preset
+            </Button>
+          </div>
+        </div>
       )}
 
       {/* Node Actions */}

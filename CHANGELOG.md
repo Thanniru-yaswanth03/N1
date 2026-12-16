@@ -2,6 +2,11 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase15] — 2026-12-16 (Branch: `n1-v2`)
+
+### Added & Verified
+- **Reusable Workflows, Built-in Templates & Operation Presets (`/flow` + Studio & Shell Integrations):** Extended `/flow` (`2.08 kB` route / `107 kB` First Load JS; `105 kB` shared across `59/59` routes) with a persisted **Workflow Library** (`n1.workflow-library.v1`, max `40` items) supporting save, update, save-copy, inline rename, duplicate, delete, descriptions, tags, collections, favorites, search/sort, recent run counts, `?workflow=`/`?template=`/`?tab=` URL loading (never auto-executing), and explicit-confirmation **Quick Run** atop `N1ProcessingEngine` / **N1 Activity**. Added **7** validated built-in templates (`Apple Photo Optimizer`, `Website Image Optimizer`, `Images to PDF`, `Scanned Notes to Text`, `JSON to CSV`, `File Rename, Checksum and ZIP`, `Video Audio Extract`), **7** compatible **Operation Presets** (`n1.preset-library.v1`, Image/PDF/File/OCR/Media with target node type validation in `FlowNodeInspector` and `StudioPresetsPopover` across all 5 studios), `CommandRegistry` & `DashboardShell` links, `n1.workflow-library.v1` / `v0` JSON import/export rejecting malformed/oversized (`>512 KB`)/cyclic/unknown-op payloads, credential/header/`assetRef` sanitization (`library-sanitizer.ts`), and React Flow node dimension preservation + `fitView` centering (`FlowWorkbench.tsx`). Verified `6/6` targeted unit tests (`phase15-workflow-presets.test.ts`), `typecheck`, lints, `59/59` build routes, `2/2` Chromium E2E tests (`phase15-presets.spec.ts`), and desktop/mobile screenshots (`docs/n1-v2/PHASE_15_REPORT.md`).
+
 ## [2.0.0-phase14] — 2026-12-16 (Branch: `n1-v2`)
 
 ### Added & Verified
