@@ -134,20 +134,30 @@ export function QueueList({
     };
   }, [items, columns, scrollTop, viewMode, hasExpanded]);
 
-  // Lazy-decode thumbnails strictly for currently visible items with strict LRU eviction
+  // Lazy-decode thumbnails strictly for currently visible items with bounded concurrency (<= 2) & LRU eviction
   useEffect(() => {
     let cancelled = false;
     const maxThumbs = lowMemoryMode ? 24 : 56;
+    const candidates = visibleItems.filter(item => {
+      const fmt = item.detection.detectedFormat;
+      if (fmt === 'aae' || fmt === 'unknown') return false;
+      if ((fmt === 'heic' || fmt === 'heif') && !nativeHeicSupported) return false;
+      if (fmt === 'tiff') return false;
+      if (thumbMapRef.current[item.id] || loadingThumbsRef.current.has(item.id)) return false;
+      return true;
+    });
 
-    async function loadVisibleThumbnails() {
-      for (const item of visibleItems) {
-        if (cancelled) break;
-        const fmt = item.detection.detectedFormat;
-        if (fmt === 'aae' || fmt === 'unknown') continue;
-        // Avoid spawning expensive WASM HEIC thumbnail decodes automatically on Chrome/Firefox during large scrolling
-        if ((fmt === 'heic' || fmt === 'heif') && !nativeHeicSupported) continue;
-        if (fmt === 'tiff') continue;
-        if (thumbMap[item.id] || loadingThumbsRef.current.has(item.id)) continue;
+    if (candidates.length === 0) return;
+
+    let cursor = 0;
+    const workerCount = lowMemoryMode ? 1 : Math.min(2, candidates.length);
+
+    async function runThumbnailWorker() {
+      while (!cancelled) {
+        const idx = cursor++;
+        if (idx >= candidates.length) break;
+        const item = candidates[idx]!;
+        if (thumbMapRef.current[item.id] || loadingThumbsRef.current.has(item.id)) continue;
 
         loadingThumbsRef.current.add(item.id);
         const url = await createThumbnailUrl(item.file, 96);
@@ -175,11 +185,11 @@ export function QueueList({
       }
     }
 
-    loadVisibleThumbnails();
+    void Promise.all(Array.from({ length: workerCount }, () => runThumbnailWorker()));
     return () => {
       cancelled = true;
     };
-  }, [visibleItems, lowMemoryMode, nativeHeicSupported, thumbMap]);
+  }, [visibleItems, lowMemoryMode, nativeHeicSupported]);
 
   const toggleExpand = async (item: QueueItem) => {
     setExpandedIds(prev => {
@@ -232,7 +242,7 @@ export function QueueList({
         <img
           src={thumb}
           alt={item.name}
-          className="w-10 h-10 rounded-lg object-cover border border-n1-border-subtle shrink-0 bg-black/40"
+          className="w-10 h-10 rounded-lg object-cover border border-n1-border-subtle shrink-0 bg-n1-surface-recessed"
         />
       );
     }
@@ -243,10 +253,10 @@ export function QueueList({
       <div
         className={`w-10 h-10 rounded-lg border flex flex-col items-center justify-center shrink-0 font-mono text-[10px] font-bold uppercase ${
           isAae
-            ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+            ? 'bg-n1-warning-soft border-n1-warning-border text-n1-warning-text'
             : fmt === 'unknown'
-            ? 'bg-red-500/10 border-red-500/30 text-red-300'
-            : 'bg-n1-surface-raised border-n1-border text-n1-purple-light'
+            ? 'bg-n1-error-soft border-n1-error-border text-n1-error-text'
+            : 'bg-n1-surface-raised border-n1-border text-n1-accent-text'
         }`}
       >
         <span>{isAae ? 'AAE' : fmt === 'unknown' ? 'BAD' : fmt}</span>
@@ -293,7 +303,7 @@ export function QueueList({
                     style={{ height: GALLERY_CARD_HEIGHT - 12 }}
                   >
                     {/* Preview box */}
-                    <div className="relative h-28 rounded-md bg-[#0b0b12] border border-n1-border-subtle overflow-hidden flex items-center justify-center">
+                    <div className="relative h-28 rounded-md bg-n1-surface-recessed border border-n1-border-subtle overflow-hidden flex items-center justify-center">
                       {thumb ? (
                         <img
                           src={thumb}
@@ -352,7 +362,7 @@ export function QueueList({
                         <button
                           type="button"
                           onClick={() => onOpenAaeInspector(item)}
-                          className="px-2 py-1 rounded bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 font-medium"
+                          className="px-2 py-1 rounded bg-n1-warning-soft text-n1-warning-text border border-n1-warning-border hover:bg-n1-warning/20 font-medium"
                         >
                           Inspect / Link
                         </button>
@@ -371,7 +381,7 @@ export function QueueList({
                           <button
                             type="button"
                             onClick={() => onDownloadItem(item)}
-                            className="px-2 py-1 rounded bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 font-medium"
+                            className="px-2 py-1 rounded bg-n1-success-soft text-n1-success-text border border-n1-success-border hover:bg-n1-success/20 font-medium"
                           >
                             Save
                           </button>
@@ -380,7 +390,7 @@ export function QueueList({
                           <button
                             type="button"
                             onClick={() => onRetryItem(item.id)}
-                            className="px-2 py-1 rounded bg-n1-purple/20 text-n1-purple-light font-medium"
+                            className="px-2 py-1 rounded bg-n1-accent-soft text-n1-accent-text font-medium"
                           >
                             Retry
                           </button>
@@ -389,7 +399,7 @@ export function QueueList({
                           type="button"
                           onClick={() => onRemoveItem(item.id)}
                           aria-label={`Remove ${item.name}`}
-                          className="px-1.5 py-1 rounded text-n1-text-muted hover:text-red-400"
+                          className="min-w-[32px] min-h-[32px] inline-flex items-center justify-center rounded text-n1-text-muted hover:text-n1-error-text cursor-pointer"
                         >
                           ✕
                         </button>
@@ -467,7 +477,7 @@ export function QueueList({
                           )}
                           <span>{formatBytes(item.size)}</span>
                           {isDone && item.outputSize !== undefined && (
-                            <span className="text-emerald-400">
+                            <span className="text-n1-success-text">
                               → {item.outputFormat?.toUpperCase()} {formatBytes(item.outputSize)}
                             </span>
                           )}
@@ -477,7 +487,7 @@ export function QueueList({
                             </span>
                           )}
                           {item.error && (
-                            <span className="text-red-400 truncate max-w-[260px]" title={item.error}>
+                            <span className="text-n1-error-text truncate max-w-[260px]" title={item.error}>
                               {item.error}
                             </span>
                           )}
@@ -492,7 +502,7 @@ export function QueueList({
                           <button
                             type="button"
                             onClick={() => onOpenAaeInspector(item)}
-                            className="px-2.5 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-medium min-h-[36px]"
+                            className="px-2.5 py-1.5 rounded-lg border border-n1-warning-border bg-n1-warning-soft hover:bg-n1-warning/20 text-n1-warning-text text-xs font-medium min-h-[36px]"
                           >
                             {item.aaeMatch?.status === 'Original image matched'
                               ? 'Inspect'
@@ -513,7 +523,7 @@ export function QueueList({
                               <button
                                 type="button"
                                 onClick={() => onDownloadItem(item)}
-                                className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold min-h-[36px]"
+                                className="px-2.5 py-1.5 rounded-lg bg-n1-success-soft hover:bg-n1-success/20 border border-n1-success-border text-n1-success-text text-xs font-semibold min-h-[36px]"
                               >
                                 Download
                               </button>
@@ -523,7 +533,7 @@ export function QueueList({
                               <button
                                 type="button"
                                 onClick={() => onRetryItem(item.id)}
-                                className="px-2.5 py-1.5 rounded-lg bg-n1-purple/20 border border-n1-purple/40 text-n1-purple-light text-xs font-semibold min-h-[36px]"
+                                className="px-2.5 py-1.5 rounded-lg bg-n1-accent-soft border border-n1-accent-border text-n1-accent-text text-xs font-semibold min-h-[36px]"
                               >
                                 Retry
                               </button>
@@ -610,13 +620,13 @@ export function QueueList({
                         </div>
 
                         {item.warning && (
-                          <div className="p-2 rounded bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300">
+                          <div className="p-2 rounded bg-n1-warning-soft border border-n1-warning-border text-[11px] text-n1-warning-text">
                             {item.warning}
                           </div>
                         )}
 
                         {item.experimentalAaeNote && (
-                          <div className="p-2 rounded bg-purple-500/10 border border-purple-500/30 text-[11px] text-purple-200">
+                          <div className="p-2 rounded bg-n1-accent-soft border border-n1-accent-border text-[11px] text-n1-accent-text">
                             {item.experimentalAaeNote}
                           </div>
                         )}
@@ -627,7 +637,7 @@ export function QueueList({
                             {item.aaeMatch.reason}
                             {item.aaeMatch.matchedImageId &&
                               allItemsById.get(item.aaeMatch.matchedImageId) && (
-                                <span className="ml-1 font-mono text-emerald-300">
+                                <span className="ml-1 font-mono text-n1-success-text">
                                   ({allItemsById.get(item.aaeMatch.matchedImageId)!.name})
                                 </span>
                               )}
@@ -664,7 +674,7 @@ export function QueueList({
                               <span className="text-n1-text-muted block text-[10px]">GPS Location</span>
                               <span
                                 className={
-                                  exif.hasGps ? 'text-amber-300 font-semibold' : 'text-n1-text-primary'
+                                  exif.hasGps ? 'text-n1-warning-text font-semibold' : 'text-n1-text-primary'
                                 }
                               >
                                 {exif.hasGps ? 'Present (Strip Ready)' : 'None'}

@@ -14,7 +14,7 @@
     "build": "pnpm -r --filter=!@n1/web build && pnpm --filter @n1/web build",
     "lint": "eslint . --ext .ts,.tsx",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test",
+    "test": "pnpm -r --workspace-concurrency=1 test",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md,css}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md,css}\""
   },
@@ -22,7 +22,13 @@
     "onlyBuiltDependencies": [
       "esbuild",
       "unrs-resolver"
-    ]
+    ],
+    "overrides": {
+      "body-parser": ">=1.20.9",
+      "qs": ">=6.16.1",
+      "ip-address": ">=10.7.4",
+      "postcss": ">=8.5.23"
+    }
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

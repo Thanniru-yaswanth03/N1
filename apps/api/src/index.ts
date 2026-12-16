@@ -4,6 +4,7 @@ import { connectDatabase, disconnectDatabase } from './database/connection.js';
 import { expirationService } from './services/expiration.service.js';
 import { boardWebSocketManager } from './websocket/board.socket.js';
 import { duelWebSocketManager } from './websocket/duel.socket.js';
+import { pairWebSocketManager } from './websocket/pair.socket.js';
 
 const app = createApp();
 
@@ -37,6 +38,10 @@ async function bootstrap() {
   duelWebSocketManager.init(server);
   console.log('[N1 API] Quably Duel WebSocket server mounted at /ws/duel');
 
+  // Attach real-time WebSocket signaling server for QR Device Pairing
+  pairWebSocketManager.init(server);
+  console.log('[N1 API] Pair Signaling WebSocket server mounted at /ws/pair');
+
   // Graceful shutdown handling
   const shutdown = async (signal: string) => {
     console.log(`\n[N1 API] Received ${signal}. Shutting down gracefully...`);
@@ -48,8 +53,11 @@ async function bootstrap() {
     }, 5000);
 
     try {
-      // Stop background expiration worker
+      // Stop background expiration worker and close WebSockets cleanly
       expirationService.stop();
+      pairWebSocketManager.closeAll();
+      duelWebSocketManager.closeAll();
+      await boardWebSocketManager.closeAll();
 
       server.close(async () => {
         console.log('[N1 API] HTTP server closed.');

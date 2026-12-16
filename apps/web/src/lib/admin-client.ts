@@ -9,22 +9,11 @@ import {
   StorageMetrics,
   TelemetryStatistics,
 } from '@n1/shared';
+import { resolvePublicApiUrl } from './env';
+import { ApiJsonEnvelope, executeApiFetch, safeReadJson } from './network-error';
 
 function getAdminApiBaseUrl(): string {
-  if (
-    process.env.NEXT_PUBLIC_API_URL &&
-    process.env.NEXT_PUBLIC_API_URL !== 'http://localhost:5000' &&
-    process.env.NEXT_PUBLIC_API_URL !== 'http://127.0.0.1:5000'
-  ) {
-    return process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, '');
-  }
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname;
-    if (host && host !== 'localhost' && host !== '127.0.0.1') {
-      return 'https://n1-api.onrender.com';
-    }
-  }
-  return (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+  return resolvePublicApiUrl();
 }
 
 const ADMIN_TOKEN_KEY = 'n1_admin_token';
@@ -32,12 +21,19 @@ const ADMIN_USER_KEY = 'n1_admin_username';
 
 export class AdminApiError extends Error {
   code: string;
+  statusCode?: number;
   details?: Array<{ field?: string; issue: string }>;
 
-  constructor(message: string, code = 'ADMIN_ERROR', details?: Array<{ field?: string; issue: string }>) {
+  constructor(
+    message: string,
+    code = 'ADMIN_ERROR',
+    details?: Array<{ field?: string; issue: string }>,
+    statusCode?: number
+  ) {
     super(message);
     this.name = 'AdminApiError';
     this.code = code;
+    this.statusCode = statusCode;
     this.details = details;
   }
 }
@@ -80,19 +76,28 @@ async function adminRequest<T>(
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
+  const response = await executeApiFetch(
+    url,
+    {
+      ...options,
+      headers,
+    },
+    'N1 Admin API',
+    (msg, code) => new AdminApiError(msg, code, undefined, 0)
+  );
 
-  const json = await response.json().catch(() => null);
+  const json = await safeReadJson<ApiJsonEnvelope<T>>(response);
 
   if (!response.ok || !json?.success) {
+    if (response.status === 401 && !endpoint.includes('/auth/login')) {
+      clearAdminSession();
+    }
     const error = json?.error;
     throw new AdminApiError(
       error?.message || `HTTP ${response.status} - Request failed`,
       error?.code || `HTTP_${response.status}`,
-      error?.details
+      error?.details,
+      response.status
     );
   }
 
@@ -201,21 +206,28 @@ export async function submitAbuseReport(
   data: { reason: string; description?: string }
 ): Promise<{ message: string }> {
   const url = `${getAdminApiBaseUrl()}/api/drop/${encodeURIComponent(dropCode)}/report`;
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
+  const response = await executeApiFetch(
+    url,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(data),
     },
-    body: JSON.stringify(data),
-  });
+    'N1 Abuse Report API',
+    (msg, code) => new AdminApiError(msg, code, undefined, 0)
+  );
 
-  const json = await response.json().catch(() => null);
-  if (!response.ok || !json?.success) {
+  const json = await safeReadJson<ApiJsonEnvelope<{ message: string }>>(response);
+  if (!response.ok || !json?.success || !json.data) {
     const error = json?.error;
     throw new AdminApiError(
       error?.message || 'Failed to submit abuse report',
-      error?.code || 'REPORT_ERROR'
+      error?.code || 'REPORT_ERROR',
+      undefined,
+      response.status
     );
   }
   return json.data;

@@ -4,7 +4,7 @@ import React from 'react';
 import { cn } from '../../lib/utils';
 
 export type SpinnerSize = 'sm' | 'md' | 'lg' | 'xl';
-export type SpinnerColor = 'purple' | 'gold' | 'white' | 'muted';
+export type SpinnerColor = 'purple' | 'gold' | 'white' | 'muted' | 'current';
 
 export interface SpinnerProps extends React.SVGAttributes<SVGSVGElement> {
   size?: SpinnerSize;
@@ -20,10 +20,11 @@ export function Spinner({ size = 'md', color = 'purple', className, ...props }: 
   };
 
   const colorStyles: Record<SpinnerColor, string> = {
-    purple: 'text-n1-purple',
+    purple: 'text-n1-accent',
     gold: 'text-n1-gold',
     white: 'text-white',
     muted: 'text-n1-text-muted',
+    current: 'text-current',
   };
 
   return (
@@ -64,8 +65,8 @@ export function Skeleton({
     <div
       aria-hidden="true"
       className={cn(
-        'bg-n1-surface-raised border border-n1-border-subtle animate-pulse',
-        circle ? 'rounded-full' : 'rounded-lg',
+        'bg-n1-surface-recessed border border-n1-border-subtle animate-pulse',
+        circle ? 'rounded-full' : 'rounded-md',
         className
       )}
       style={{
@@ -92,7 +93,7 @@ export function LoadingOverlay({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center p-12 text-center rounded-2xl bg-n1-surface/60 backdrop-blur-sm border border-n1-border-subtle',
+        'flex flex-col items-center justify-center p-12 text-center rounded-xl bg-n1-surface border border-n1-border shadow-sm',
         className
       )}
     >

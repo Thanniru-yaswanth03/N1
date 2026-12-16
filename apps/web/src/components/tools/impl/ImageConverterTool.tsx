@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '../../ui/Button';
 import { Badge } from '../../ui/Badge';
 import { ProgressBar } from '../../ui/ProgressBar';
@@ -19,7 +20,6 @@ import {
   mergeItemSettings,
 } from '../../../lib/image-converter/conversion-queue';
 import {
-  buildStreamingZipArchives,
   DiskCollisionPolicy,
   downloadSingleConvertedItem,
   getConvertedBlobForItem,
@@ -49,7 +49,27 @@ import {
   QueueItem,
 } from '../../../lib/image-converter/types';
 import { isConvertibleImageFormat } from '../../../lib/image-converter/validation';
-import { ImageWorkerPool } from '../../../lib/image-converter/worker-pool';
+import { disposeSharedImageWorkerPool } from '../../../lib/image-converter/worker-pool';
+import {
+  imageBatchConvertAdapter,
+  archiveZipBuildAdapter,
+  registerImageConverterAdapters,
+  type ImageConvertAdapterInput,
+  type ZipBuildAdapterInput,
+} from '../../../lib/image-converter/adapter';
+import { processingEngine } from '../../../lib/processing/engine';
+import { sharedAssetStore } from '../../../lib/processing/asset-store';
+import { setHeavyWorkload } from '../../../lib/graphics/workload-coordinator';
+import {
+  useWorkspaceInstanceMeta,
+  useWorkspaceScopedState,
+} from '../../../lib/workspace/instance-state';
+import {
+  handoffStore,
+  IMAGE_STUDIO_TARGET,
+  useIncomingToolHandoff,
+} from '../../../lib/handoff/handoff-store';
+import { workspaceStore } from '../../../lib/workspace/workspace-store';
 import { SettingsSidebar } from './image-converter/SettingsSidebar';
 import { QueueList, QueueViewMode } from './image-converter/QueueList';
 import {
@@ -74,27 +94,44 @@ type SortField = 'order' | 'name' | 'size' | 'format' | 'status';
 
 export function ImageConverterTool() {
   const { toast } = useToast();
+  const router = useRouter();
+  const workspaceMeta = useWorkspaceInstanceMeta();
+  const isWorkspaceManaged = Boolean(workspaceMeta?.isWorkspaceManaged);
+  const isCompactLayout = Boolean(workspaceMeta?.isNarrowPane);
 
-  // Stable OPFS temp session ID for this workspace mount
+  // Stable OPFS temp session ID keyed to workspace instance when hosted in /workspace
   const sessionIdRef = useRef<string>(
-    `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+    workspaceMeta?.instanceId ??
+      `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
   );
+  if (workspaceMeta?.instanceId) {
+    sessionIdRef.current = workspaceMeta.instanceId;
+  }
 
   const [capabilities, setCapabilities] = useState<BrowserCapabilities | null>(null);
   const [opfsActive, setOpfsActive] = useState<boolean>(false);
 
-  const [items, setItems] = useState<QueueItem[]>([]);
+  const [items, setItems] = useWorkspaceScopedState<QueueItem[]>('ic_items', []);
   const itemsRef = useRef<QueueItem[]>([]);
   itemsRef.current = items;
 
-  const [manualAaeLinks, setManualAaeLinks] = useState<Record<string, string>>({});
+  const [manualAaeLinks, setManualAaeLinks] = useWorkspaceScopedState<Record<string, string>>(
+    'ic_aae_links',
+    {}
+  );
   const manualAaeLinksRef = useRef<Record<string, string>>({});
   manualAaeLinksRef.current = manualAaeLinks;
 
-  const [settings, setSettings] = useState<ConversionSettings>(DEFAULT_CONVERSION_SETTINGS);
-  const [concurrency, setConcurrency] = useState<number>(2);
-  const [lowMemoryMode, setLowMemoryMode] = useState<boolean>(true);
-  const [preserveFolderStructure, setPreserveFolderStructure] = useState<boolean>(true);
+  const [settings, setSettings] = useWorkspaceScopedState<ConversionSettings>(
+    'ic_settings',
+    DEFAULT_CONVERSION_SETTINGS
+  );
+  const [concurrency, setConcurrency] = useWorkspaceScopedState<number>('ic_concurrency', 2);
+  const [lowMemoryMode, setLowMemoryMode] = useWorkspaceScopedState<boolean>('ic_low_memory', true);
+  const [preserveFolderStructure, setPreserveFolderStructure] = useWorkspaceScopedState<boolean>(
+    'ic_preserve_folders',
+    true
+  );
   const [deduplicateByContent, setDeduplicateByContent] = useState<boolean>(true);
   const [zipSplitMb, setZipSplitMb] = useState<number>(350);
 
@@ -133,17 +170,23 @@ export function ImageConverterTool() {
   const [summaryReport, setSummaryReport] = useState<ConversionSummaryReport | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
 
-  // Refs for inputs, worker pool & cancellation
+  // Refs for inputs & cancellation
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
-  const workerPoolRef = useRef<ImageWorkerPool | null>(null);
   const pauseRef = useRef(false);
   const cancelRef = useRef(false);
 
-  // Probe actual browser capabilities + OPFS on mount & clean up workers/OPFS on unmount
+  // Register adapters, probe actual browser capabilities + OPFS & sweep orphaned sessions on mount
   useEffect(() => {
     let mounted = true;
     const sessionId = sessionIdRef.current;
+    registerImageConverterAdapters();
+    void processingEngine.warmupCapabilities();
+    const activeIds = new Set<string>([
+      sessionId,
+      ...workspaceStore.getSnapshot().tabs.map(t => t.instanceId),
+    ]);
+    void sharedAssetStore.sweepOrphanedOpfsSessions(activeIds);
 
     async function init() {
       const [caps, opfsOk] = await Promise.all([
@@ -153,8 +196,14 @@ export function ImageConverterTool() {
       if (!mounted) return;
       setCapabilities(caps);
       setOpfsActive(opfsOk);
-      setConcurrency(caps.recommendedConcurrency);
-      setLowMemoryMode(caps.recommendedLowMemoryMode);
+      if (!isWorkspaceManaged) {
+        setConcurrency(caps.recommendedConcurrency);
+        setLowMemoryMode(caps.recommendedLowMemoryMode);
+        processingEngine.setPreferences({
+          lowMemoryMode: caps.recommendedLowMemoryMode,
+          concurrencyLimit: caps.recommendedConcurrency,
+        });
+      }
       // Adjust default ZIP chunk split safely on mobile/low-RAM devices
       if (caps.recommendedLowMemoryMode) {
         setZipSplitMb(150);
@@ -169,15 +218,33 @@ export function ImageConverterTool() {
 
     return () => {
       mounted = false;
-      cancelRef.current = true;
-      workerPoolRef.current?.dispose();
-      workerPoolRef.current = null;
-      revokeAllTrackedObjectUrls();
-      cleanupOpfsSession(sessionId);
+      // Standalone unmount cleans up completely; Workspace tab unmount preserves state & active jobs until tab close
+      if (!isWorkspaceManaged) {
+        cancelRef.current = true;
+        processingEngine.cancelOwnerJobs(sessionId, 'Image Converter unmounted');
+        disposeSharedImageWorkerPool();
+        revokeAllTrackedObjectUrls();
+        void sharedAssetStore.clearSession(sessionId);
+        void cleanupOpfsSession(sessionId);
+      }
     };
-  }, []);
+  }, [isWorkspaceManaged]);
+
+  useEffect(() => {
+    processingEngine.setPreferences({
+      lowMemoryMode,
+      concurrencyLimit: concurrency,
+    });
+  }, [lowMemoryMode, concurrency]);
 
   // Periodic UI timer while batch runs for live ETA/elapsed clock
+  useEffect(() => {
+    setHeavyWorkload('image-converter', isRunning);
+    return () => {
+      setHeavyWorkload('image-converter', false);
+    };
+  }, [isRunning]);
+
   useEffect(() => {
     if (!isRunning) return;
     const id = setInterval(() => setNowTick(Date.now()), 300);
@@ -242,6 +309,17 @@ export function ImageConverterTool() {
     },
     [deduplicateByContent, toast]
   );
+
+  useIncomingToolHandoff('image-converter', handoff => {
+    const incoming = [...handoff.files, ...handoff.companionFiles];
+    if (incoming.length === 0) return;
+    void handleIngestRawFiles(
+      incoming.map(file => ({
+        file,
+        relativePath: file.name,
+      }))
+    );
+  });
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -498,22 +576,19 @@ export function ImageConverterTool() {
     cancelRef.current = false;
     setIsPaused(false);
     setIsRunning(true);
+    registerImageConverterAdapters();
     const runStartMs = Date.now();
     setStartedAt(runStartMs);
 
     const activeConcurrency = lowMemoryMode ? 1 : Math.max(1, concurrency);
-    if (!workerPoolRef.current) {
-      workerPoolRef.current = new ImageWorkerPool(activeConcurrency);
-    } else {
-      workerPoolRef.current.setMaxWorkers(activeConcurrency);
-    }
-
-    const pool = workerPoolRef.current;
+    processingEngine.setPreferences({
+      lowMemoryMode,
+      concurrencyLimit: activeConcurrency,
+    });
     const totalConvertibleDigits = String(
       settings.sequentialStart + queuedJobs.length
     ).length;
 
-    let cursor = 0;
     const usedZipNames = new Set<string>();
 
     // Assign stable deterministic sequential indices upfront
@@ -522,62 +597,59 @@ export function ImageConverterTool() {
       seqIndexById.set(job.id, settings.sequentialStart + idx);
     });
 
-    const runNextWorkerLoop = async () => {
-      while (!cancelRef.current) {
-        while (pauseRef.current && !cancelRef.current) {
-          await new Promise(r => setTimeout(r, 150));
-        }
-        if (cancelRef.current) break;
+    const jobTasks = queuedJobs.map((jobStub, idx) => {
+      const liveItem = itemsRef.current.find(i => i.id === jobStub.id) || jobStub;
+      if (liveItem.status === 'skipped') {
+        return Promise.resolve();
+      }
 
-        const nextIdx = cursor++;
-        if (nextIdx >= queuedJobs.length) break;
+      const effectiveSettings = mergeItemSettings(settings, liveItem);
+      const linkedAae =
+        liveItem.linkedAaeIds && liveItem.linkedAaeIds.length > 0
+          ? itemsRef.current.find(i => i.id === liveItem.linkedAaeIds![0])
+          : undefined;
 
-        const jobStub = queuedJobs[nextIdx]!;
-        const liveItem = itemsRef.current.find(i => i.id === jobStub.id) || jobStub;
-        if (liveItem.status === 'skipped') continue;
+      const { job, promise } = processingEngine.submitJob<
+        { maxWorkers?: number },
+        ImageConvertAdapterInput,
+        Awaited<ReturnType<typeof imageBatchConvertAdapter.run>>
+      >({
+        operationId: 'image.batch.convert',
+        ownerId: sessionIdRef.current,
+        labelSafe: `Convert image -> ${effectiveSettings.outputFormat.toUpperCase()}`,
+        priority: queuedJobs.length === 1 ? 'foreground' : 'batch',
+        estimatedMemoryBytes: Math.max(8 * 1024 * 1024, liveItem.file.size * 6),
+        config: { maxWorkers: activeConcurrency },
+        input: {
+          jobId: liveItem.id,
+          file: liveItem.file,
+          sourceFormat: liveItem.detection.detectedFormat,
+          settings: effectiveSettings,
+          nativeHeicSupported: Boolean(capabilities?.nativeDecoders.heic),
+          aaeData: linkedAae?.aaeData,
+          knownDimensions: liveItem.dimensions,
+          onStageProgress: (stage, progress, sourceDims) => {
+            setItems(prev =>
+              prev.map(it =>
+                it.id === liveItem.id
+                  ? {
+                      ...it,
+                      status: stage,
+                      progress,
+                      dimensions: sourceDims || it.dimensions,
+                    }
+                  : it
+              )
+            );
+          },
+        },
+      });
 
-        const effectiveSettings = mergeItemSettings(settings, liveItem);
+      return promise
+        .then(async out => {
+          if (cancelRef.current) return;
 
-        // Find primary linked AAE sidecar if any
-        const linkedAae =
-          liveItem.linkedAaeIds && liveItem.linkedAaeIds.length > 0
-            ? itemsRef.current.find(i => i.id === liveItem.linkedAaeIds![0])
-            : undefined;
-
-        setItems(prev =>
-          prev.map(it =>
-            it.id === liveItem.id ? { ...it, status: 'decoding', progress: 20 } : it
-          )
-        );
-
-        try {
-          const out = await pool.runJob({
-            jobId: liveItem.id,
-            file: liveItem.file,
-            sourceFormat: liveItem.detection.detectedFormat,
-            settings: effectiveSettings,
-            lowMemoryMode,
-            nativeHeicSupported: Boolean(capabilities?.nativeDecoders.heic),
-            aaeData: linkedAae?.aaeData,
-            onProgress: (stage, progress, sourceDims) => {
-              setItems(prev =>
-                prev.map(it =>
-                  it.id === liveItem.id
-                    ? {
-                        ...it,
-                        status: stage,
-                        progress,
-                        dimensions: sourceDims || it.dimensions,
-                      }
-                    : it
-                )
-              );
-            },
-          });
-
-          if (cancelRef.current) break;
-
-          const seqNum = seqIndexById.get(liveItem.id) || nextIdx + 1;
+          const seqNum = seqIndexById.get(liveItem.id) || idx + 1;
           const { filename, relativeOutputPath } = buildOutputFilename({
             item: liveItem,
             settings: effectiveSettings,
@@ -595,7 +667,6 @@ export function ImageConverterTool() {
           let outputBlob: Blob | undefined;
           let writtenDirect = false;
 
-          // If Direct Folder Write is attached, stream straight to disk and discard memory immediately!
           if (directDiskDirHandle) {
             const diskRes = await writeBlobToDirectoryHandle({
               rootDir: directDiskDirHandle,
@@ -607,7 +678,6 @@ export function ImageConverterTool() {
             writtenDirect = !diskRes.skipped;
           }
 
-          // Store in OPFS disk cache if available, otherwise keep Blob reference cleanly
           if (opfsActive) {
             const key = `${liveItem.id}.${effectiveSettings.outputFormat}`;
             const saved = await writeBlobToOpfs(sessionIdRef.current, key, out.blob);
@@ -618,11 +688,23 @@ export function ImageConverterTool() {
             }
           } else if (!writtenDirect) {
             outputBlob = out.blob;
-          } else {
-            // Even when streamed to disk, keep OPFS or light fallback for small batches only if not lowMemoryMode
-            if (!lowMemoryMode) {
-              outputBlob = out.blob;
-            }
+          } else if (!lowMemoryMode) {
+            outputBlob = out.blob;
+          }
+
+          // Register lightweight shared asset reference so N1 Activity / Lens / Clipboard can inspect outputs without re-uploading
+          try {
+            const ref = await sharedAssetStore.acquireFromBlob({
+              blob: out.blob,
+              filename: uniqueFileName,
+              mimeType: out.outputMime,
+              ownerId: job.ownerId,
+              sessionId: sessionIdRef.current,
+              retention: 'temporary',
+            });
+            processingEngine.attachOutputAssets(job.id, [ref.id], job.attemptId);
+          } catch {
+            // Non-fatal output asset indexing failure
           }
 
           setItems(prev =>
@@ -650,7 +732,9 @@ export function ImageConverterTool() {
                 : it
             )
           );
-        } catch (err) {
+        })
+        .catch(err => {
+          if (cancelRef.current) return;
           const errorMessage =
             err instanceof Error ? err.message : 'Unexpected conversion error.';
           setItems(prev =>
@@ -665,12 +749,10 @@ export function ImageConverterTool() {
                 : it
             )
           );
-        }
-      }
-    };
+        });
+    });
 
-    const workers = Array.from({ length: activeConcurrency }, () => runNextWorkerLoop());
-    await Promise.all(workers);
+    await Promise.all(jobTasks);
 
     const totalMs = Math.max(1, Date.now() - runStartMs);
     setLastBatchDurationMs(totalMs);
@@ -721,16 +803,19 @@ export function ImageConverterTool() {
   const handleTogglePause = () => {
     pauseRef.current = !pauseRef.current;
     setIsPaused(pauseRef.current);
+    if (pauseRef.current) {
+      processingEngine.pauseOwner(sessionIdRef.current);
+    } else {
+      processingEngine.resumeOwner(sessionIdRef.current);
+    }
   };
 
   const handleCancelBatch = () => {
     cancelRef.current = true;
     pauseRef.current = false;
     setIsPaused(false);
-    if (workerPoolRef.current) {
-      workerPoolRef.current.dispose();
-      workerPoolRef.current = null;
-    }
+    processingEngine.cancelOwnerJobs(sessionIdRef.current, 'Cancelled by user');
+    disposeSharedImageWorkerPool();
     setIsRunning(false);
     setItems(prev =>
       prev.map(it =>
@@ -780,15 +865,26 @@ export function ImageConverterTool() {
         storageBackend: directDiskDirHandle ? 'direct-disk' : opfsActive ? 'opfs' : 'memory',
       });
 
-      const archives = await buildStreamingZipArchives({
-        items: targets,
-        sessionId: sessionIdRef.current,
-        preserveFolderStructure,
-        splitThresholdBytes: zipSplitMb * 1024 * 1024,
-        summaryReport: report,
-        onProgress: (current, total, partIndex) =>
-          setZipProgress({ current, total, partIndex }),
+      const { promise: zipPromise } = processingEngine.submitJob<
+        Record<string, never>,
+        ZipBuildAdapterInput,
+        Awaited<ReturnType<typeof archiveZipBuildAdapter.run>>
+      >({
+        operationId: 'archive.zip.build',
+        ownerId: sessionIdRef.current,
+        priority: 'foreground',
+        config: {},
+        input: {
+          items: targets,
+          sessionId: sessionIdRef.current,
+          preserveFolderStructure,
+          splitThresholdBytes: zipSplitMb * 1024 * 1024,
+          summaryReport: report,
+          onArchiveProgress: (current, total, partIndex) =>
+            setZipProgress({ current, total, partIndex }),
+        },
       });
+      const archives = await zipPromise;
 
       for (let i = 0; i < archives.length; i++) {
         const arc = archives[i]!;
@@ -895,7 +991,7 @@ export function ImageConverterTool() {
       : 0;
 
   return (
-    <div className="space-y-5 pb-20 lg:pb-6">
+    <div className={`space-y-5 ${items.length > 0 ? 'pb-24 lg:pb-6' : 'pb-4'}`}>
       {/* Hidden native pickers */}
       <input
         ref={fileInputRef}
@@ -934,7 +1030,7 @@ export function ImageConverterTool() {
                 key={fmt}
                 className={`px-1.5 py-0.5 rounded font-mono border ${
                   ok
-                    ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
+                    ? 'bg-n1-success-soft border-n1-success-border text-n1-success-text'
                     : 'bg-n1-surface-raised border-n1-border-subtle text-n1-text-muted'
                 }`}
               >
@@ -942,7 +1038,7 @@ export function ImageConverterTool() {
               </span>
             );
           })}
-          <span className="px-1.5 py-0.5 rounded font-mono bg-n1-purple/10 border border-n1-purple/25 text-n1-purple-light">
+          <span className="px-1.5 py-0.5 rounded font-mono bg-n1-accent-soft border border-n1-accent-border text-n1-accent-text">
             HEIC/HEIF · {capabilities?.nativeDecoders.heic ? 'Native' : 'libheif WASM/JS'}
           </span>
           <span className="px-1.5 py-0.5 rounded font-mono bg-n1-surface-raised border border-n1-border-subtle text-n1-text-secondary">
@@ -950,13 +1046,39 @@ export function ImageConverterTool() {
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setGuideOpen(true)}
-          className="text-xs font-semibold text-n1-purple-light hover:underline"
-        >
-          Usage &amp; Apple AAE Guide →
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={async () => {
+              const filesToSend = items.map(i => i.file).filter(Boolean);
+              if (filesToSend.length > 0) {
+                const res = await handoffStore.dispatchToTool({
+                  sourceOwner: 'image-converter',
+                  targetSlug: IMAGE_STUDIO_TARGET,
+                  kind: filesToSend.length === 1 ? 'file' : 'files',
+                  title: 'Image Converter Batch',
+                  files: filesToSend,
+                  mode: 'standalone',
+                });
+                if (res.ok) {
+                  router.push('/studio/image');
+                  return;
+                }
+              }
+              router.push('/studio/image');
+            }}
+            className="text-xs font-semibold text-n1-tools hover:underline cursor-pointer"
+          >
+            Open Full Image Studio →
+          </button>
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            className="text-xs font-semibold text-n1-accent-text hover:underline"
+          >
+            Usage &amp; Apple AAE Guide →
+          </button>
+        </div>
       </div>
 
       {/* ── Drag & Drop / Folder Ingestion Zone ── */}
@@ -1012,7 +1134,7 @@ export function ImageConverterTool() {
               </Button>
               {capabilities?.fileSystemAccessSupported && (
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   size="md"
                   onClick={handlePickDirectoryNative}
                   disabled={isRunning}
@@ -1104,7 +1226,7 @@ export function ImageConverterTool() {
                 onClick={() =>
                   setActiveFilter(prev => (prev === 'aae-unmatched' ? 'all' : 'aae-unmatched'))
                 }
-                className="px-2.5 py-1 rounded-lg border border-amber-500/30 text-amber-300 hover:bg-amber-500/10 font-medium"
+                className="px-2.5 py-1 rounded-lg border border-n1-warning-border text-n1-warning-text hover:bg-n1-warning-soft font-medium"
               >
                 {activeFilter === 'aae-unmatched'
                   ? 'Show All Files'
@@ -1122,9 +1244,13 @@ export function ImageConverterTool() {
         </div>
       )}
 
-      {/* Mobile View Switcher (Queue vs Settings) */}
+      {/* Mobile / Narrow-Pane View Switcher (Queue vs Settings) */}
       {items.length > 0 && (
-        <div className="lg:hidden grid grid-cols-2 gap-1 p-1 rounded-xl border border-n1-border bg-n1-surface">
+        <div
+          className={`${
+            isCompactLayout ? 'grid' : 'lg:hidden grid'
+          } grid-cols-2 gap-1 p-1 rounded-xl border border-n1-border bg-n1-surface`}
+        >
           <button
             type="button"
             onClick={() => setMobilePanel('queue')}
@@ -1150,14 +1276,22 @@ export function ImageConverterTool() {
         </div>
       )}
 
-      {/* ── Main Two-Column Studio Workbench ── */}
+      {/* ── Main Two-Column Studio Workbench (Stacks cleanly inside narrow split panes) ── */}
       {items.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div
+          className={
+            isCompactLayout
+              ? 'grid grid-cols-1 gap-4 items-start'
+              : 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start'
+          }
+        >
           {/* Left 8 Cols: Queue Filters + Virtualized File List + Progress + Actions */}
           <div
-            className={`lg:col-span-8 space-y-3 min-w-0 ${
-              mobilePanel === 'settings' ? 'hidden lg:block' : 'block'
-            }`}
+            className={
+              isCompactLayout
+                ? `space-y-3 min-w-0 ${mobilePanel === 'settings' ? 'hidden' : 'block'}`
+                : `lg:col-span-8 space-y-3 min-w-0 ${mobilePanel === 'settings' ? 'hidden lg:block' : 'block'}`
+            }
           >
             {/* Queue Controls Bar */}
             <div className="rounded-xl border border-n1-border bg-n1-surface p-3 space-y-2.5">
@@ -1463,9 +1597,11 @@ export function ImageConverterTool() {
 
           {/* Right 4 Cols: Sticky Settings Rail */}
           <div
-            className={`lg:col-span-4 lg:sticky lg:top-24 min-w-0 ${
-              mobilePanel === 'queue' ? 'hidden lg:block' : 'block'
-            }`}
+            className={
+              isCompactLayout
+                ? `min-w-0 ${mobilePanel === 'queue' ? 'hidden' : 'block'}`
+                : `lg:col-span-4 lg:sticky lg:top-24 min-w-0 ${mobilePanel === 'queue' ? 'hidden lg:block' : 'block'}`
+            }
           >
             <SettingsSidebar
               settings={settings}

@@ -500,7 +500,7 @@ export function SettingsSidebar({
           </select>
 
           {settings.metadataMode !== 'strip-all' && !metaSupport.supported && (
-            <p className="mt-1.5 p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300 leading-snug">
+            <p className="mt-1.5 p-2 rounded-lg bg-n1-warning-soft border border-n1-warning-border text-[11px] text-n1-warning-text leading-snug">
               {metaSupport.reason}
             </p>
           )}

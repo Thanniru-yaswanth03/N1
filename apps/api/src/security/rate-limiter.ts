@@ -149,3 +149,39 @@ export const abuseReportRateLimiter = rateLimit({
   ),
 });
 
+/**
+ * Pairing session creation rate limiter: 20 sessions per 5 minutes per IP.
+ */
+export const pairCreateRateLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: shouldSkipRateLimit,
+  handler: createRateLimitHandler(
+    'PAIR_CREATE_RATE_LIMITED',
+    'Too many pairing sessions created. Please wait before generating another QR code.'
+  ),
+});
+
+/**
+ * Pairing credential redemption limiter: 5 attempts per 5 minutes per IP + code.
+ */
+export const pairRedeemRateLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: shouldSkipRateLimit,
+  keyGenerator: (req: Request) => {
+    const rawIp = req.ip || req.socket.remoteAddress || '127.0.0.1';
+    const ip = ipKeyGenerator(rawIp);
+    const code = typeof req.body?.code === 'string' ? req.body.code.toUpperCase().trim() : '';
+    return `${ip}:pair:${code}`;
+  },
+  handler: createRateLimitHandler(
+    'PAIR_REDEEM_RATE_LIMITED',
+    'Too many pairing attempts. Please generate a fresh pairing code.'
+  ),
+});
+

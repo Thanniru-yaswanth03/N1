@@ -1,4 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import { Types } from 'mongoose';
 import {
   adminLoginSchema,
   updateAbuseReportSchema,
@@ -110,11 +111,16 @@ adminRouter.post(
   '/auth/logout',
   requireAdminAuth,
   async (req: Request, res: Response): Promise<void> => {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      await adminService.revokeAdminTokenAsync(authHeader.slice(7).trim());
+    }
+
     await auditLogger.log({
       eventType: 'ADMIN_LOGOUT',
       severity: 'info',
       adminUser: req.adminUser,
-      action: 'Admin logged out',
+      action: 'Admin logged out and session token revoked',
     });
 
     res.status(200).json({
@@ -309,10 +315,10 @@ adminRouter.patch(
       }
 
       const reportId = req.params.id;
-      if (!reportId) {
+      if (!reportId || !Types.ObjectId.isValid(reportId)) {
         res.status(400).json({
           success: false,
-          error: { code: 'INVALID_ID', message: 'Report ID is required' },
+          error: { code: 'INVALID_ID', message: 'Valid Report ID is required' },
           timestamp: new Date().toISOString(),
         });
         return;

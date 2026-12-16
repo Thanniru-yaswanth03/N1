@@ -1,275 +1,73 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import QRCode from 'qrcode';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from '../../ui/Button';
-
-// ── 1. JPG to PDF Converter ─────────────────────────────────────────────────
-export function JpgToPdfTool() {
-  const [images, setImages] = useState<Array<{ name: string; url: string; file: File; width: number; height: number }>>([]);
-  const [pageSize, setPageSize] = useState<'fit' | 'a4'>('fit');
-  const [isGenerating, setIsGenerating] = useState(false);
-
-  const handleFiles = (files: FileList | null) => {
-    if (!files) return;
-    Array.from(files).forEach(file => {
-      if (!file.type.startsWith('image/')) return;
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        setImages(prev => [
-          ...prev,
-          { name: file.name, url, file, width: img.naturalWidth, height: img.naturalHeight },
-        ]);
-      };
-      img.src = url;
-    });
-  };
-
-  const removeImage = (index: number) => {
-    setImages(prev => prev.filter((_, i) => i !== index));
-  };
-
-  const generatePdf = async () => {
-    if (images.length === 0) return;
-    setIsGenerating(true);
-
-    try {
-      // Build PDF in-memory using pure Client-Side Canvas & PDF writer
-      const pdfParts: Uint8Array[] = [];
-      const encoder = new TextEncoder();
-
-      // For each image, draw on canvas and encode to JPEG bytes
-      const processedPages: Array<{ width: number; height: number; jpegBytes: Uint8Array }> = [];
-
-      for (const item of images) {
-        const canvas = document.createElement('canvas');
-        const img = new Image();
-        img.src = item.url;
-        await new Promise(r => { img.onload = r; });
-
-        let w = img.naturalWidth || 800;
-        let h = img.naturalHeight || 600;
-
-        if (pageSize === 'a4') {
-          // Standard A4 aspect: 595 x 842 pt
-          w = 595;
-          h = 842;
-        }
-
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0);
-        }
-
-        const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/jpeg', 0.9));
-        if (blob) {
-          const buf = await blob.arrayBuffer();
-          processedPages.push({
-            width: w,
-            height: h,
-            jpegBytes: new Uint8Array(buf),
-          });
-        }
-      }
-
-      // Construct Minimal Valid Multi-page PDF
-      const objects: Array<{ offset: number; data: Uint8Array }> = [];
-      let currentOffset = 0;
-
-      const append = (str: string) => {
-        const bytes = encoder.encode(str);
-        pdfParts.push(bytes);
-        currentOffset += bytes.length;
-      };
-
-      const appendBytes = (bytes: Uint8Array) => {
-        pdfParts.push(bytes);
-        currentOffset += bytes.length;
-      };
-
-      append('%PDF-1.4\n');
-
-      const pageCount = processedPages.length;
-      const catalogObjNum = 1;
-      const pagesObjNum = 2;
-      const firstPageObjNum = 3;
-
-      // 1 0 obj: Catalog
-      objects.push({ offset: currentOffset, data: new Uint8Array() });
-      append(`${catalogObjNum} 0 obj\n<< /Type /Catalog /Pages ${pagesObjNum} 0 R >>\nendobj\n`);
-
-      // 2 0 obj: Pages
-      const pageRefs = processedPages.map((_, i) => `${firstPageObjNum + i * 3} 0 R`).join(' ');
-      objects.push({ offset: currentOffset, data: new Uint8Array() });
-      append(`${pagesObjNum} 0 obj\n<< /Type /Pages /Kids [ ${pageRefs} ] /Count ${pageCount} >>\nendobj\n`);
-
-      for (let i = 0; i < pageCount; i++) {
-        const p = processedPages[i];
-        if (!p) continue;
-        const pageObjNum = firstPageObjNum + i * 3;
-        const contentObjNum = pageObjNum + 1;
-        const imageObjNum = pageObjNum + 2;
-
-        // Page Object
-        objects.push({ offset: currentOffset, data: new Uint8Array() });
-        append(
-          `${pageObjNum} 0 obj\n<< /Type /Page /Parent ${pagesObjNum} 0 R /MediaBox [0 0 ${p.width} ${p.height}] ` +
-          `/Resources << /XObject << /Im${i} ${imageObjNum} 0 R >> >> /Contents ${contentObjNum} 0 R >>\nendobj\n`
-        );
-
-        // Content Stream
-        const contentStream = `q ${p.width} 0 0 ${p.height} 0 0 cm /Im${i} Do Q`;
-        objects.push({ offset: currentOffset, data: new Uint8Array() });
-        append(
-          `${contentObjNum} 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}\nendstream\nendobj\n`
-        );
-
-        // Image Object
-        objects.push({ offset: currentOffset, data: new Uint8Array() });
-        append(
-          `${imageObjNum} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} ` +
-          `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpegBytes.length} >>\nstream\n`
-        );
-        appendBytes(p.jpegBytes);
-        append('\nendstream\nendobj\n');
-      }
-
-      // XRef Table
-      const xrefOffset = currentOffset;
-      const totalObjs = objects.length + 1;
-      append(`xref\n0 ${totalObjs}\n0000000000 65535 f \n`);
-      for (const obj of objects) {
-        append(`${String(obj.offset).padStart(10, '0')} 00000 n \n`);
-      }
-
-      append(`trailer\n<< /Size ${totalObjs} /Root ${catalogObjNum} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
-
-      // Combine parts into Blob and download
-      const finalPdfBlob = new Blob(pdfParts as BlobPart[], { type: 'application/pdf' });
-      const downloadUrl = URL.createObjectURL(finalPdfBlob);
-      const a = document.createElement('a');
-      a.href = downloadUrl;
-      a.download = `n1_document_${Date.now()}.pdf`;
-      a.click();
-      URL.revokeObjectURL(downloadUrl);
-    } finally {
-      setIsGenerating(false);
-    }
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* Upload zone */}
-      <div className="p-8 rounded-2xl border-2 border-dashed border-[var(--color-border-subtle)] hover:border-purple-500/50 bg-[var(--color-surface)] text-center transition-colors">
-        <input
-          type="file"
-          id="jpg-upload"
-          multiple
-          accept="image/jpeg,image/png,image/webp"
-          onChange={e => handleFiles(e.target.files)}
-          className="hidden"
-        />
-        <label htmlFor="jpg-upload" className="cursor-pointer block">
-          <div className="w-12 h-12 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center mx-auto mb-3">
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </div>
-          <span className="text-sm font-semibold text-[var(--color-text-primary)] block">
-            Click or drag JPG / PNG images here
-          </span>
-          <span className="text-xs text-[var(--color-text-muted)] mt-1 block">
-            Images will be assembled into a single multi-page PDF document client-side.
-          </span>
-        </label>
-      </div>
-
-      {images.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)]">
-            <div className="flex items-center gap-3">
-              <span className="text-xs text-[var(--color-text-secondary)] font-medium">Page Size:</span>
-              <button
-                onClick={() => setPageSize('fit')}
-                className={`px-3 py-1 text-xs rounded-lg border font-mono transition-colors ${
-                  pageSize === 'fit'
-                    ? 'border-purple-500 bg-purple-500/20 text-purple-300'
-                    : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]'
-                }`}
-              >
-                Fit to Image
-              </button>
-              <button
-                onClick={() => setPageSize('a4')}
-                className={`px-3 py-1 text-xs rounded-lg border font-mono transition-colors ${
-                  pageSize === 'a4'
-                    ? 'border-purple-500 bg-purple-500/20 text-purple-300'
-                    : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]'
-                }`}
-              >
-                Standard A4
-              </button>
-            </div>
-
-            <Button variant="primary" size="sm" onClick={generatePdf} disabled={isGenerating}>
-              {isGenerating ? 'Building PDF...' : `Generate & Download PDF (${images.length} pages)`}
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {images.map((img, idx) => (
-              <div
-                key={idx}
-                className="relative rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden group"
-              >
-                <img src={img.url} alt={img.name} className="w-full h-36 object-cover" />
-                <div className="p-2.5 flex items-center justify-between text-xs">
-                  <span className="truncate text-[11px] font-mono text-[var(--color-text-secondary)] max-w-[100px]">
-                    Page {idx + 1}
-                  </span>
-                  <button
-                    onClick={() => removeImage(idx)}
-                    className="text-rose-400 hover:text-rose-300 text-xs px-1.5 py-0.5 rounded bg-rose-500/10"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+import { useWorkspaceScopedState } from '../../../lib/workspace/instance-state';
+import { useIncomingToolHandoff } from '../../../lib/handoff/handoff-store';
+import { clipboardStore } from '../../../lib/clipboard/clipboard-store';
 
 // ── 2. Image Compressor ─────────────────────────────────────────────────────
 export function ImageCompressorTool() {
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useWorkspaceScopedState<File | null>('compress_file', null);
   const [preview, setPreview] = useState<string>('');
-  const [quality, setQuality] = useState<number>(0.75);
-  const [compressedBlob, setCompressedBlob] = useState<Blob | null>(null);
+  const [quality, setQuality] = useWorkspaceScopedState<number>('compress_quality', 0.75);
+  const [compressedBlob, setCompressedBlob] = useWorkspaceScopedState<Blob | null>('compress_blob', null);
   const [compressedUrl, setCompressedUrl] = useState<string>('');
+  const previewRef = useRef<string>('');
+  const compressedUrlRef = useRef<string>('');
+  previewRef.current = preview;
+  compressedUrlRef.current = compressedUrl;
+
+  useEffect(() => {
+    if (!file) {
+      setPreview('');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [file]);
+
+  useEffect(() => {
+    if (!compressedBlob) {
+      setCompressedUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(compressedBlob);
+    setCompressedUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [compressedBlob]);
+
+  const acceptIncomingFile = useCallback(
+    (f: File) => {
+      setCompressedBlob(null);
+      setFile(f);
+    },
+    [setCompressedBlob, setFile]
+  );
+
+  useIncomingToolHandoff('image-compressor', handoff => {
+    const f = handoff.files[0];
+    if (f) acceptIncomingFile(f);
+  });
 
   const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
-    if (f) {
-      setFile(f);
-      setPreview(URL.createObjectURL(f));
-    }
+    if (f) acceptIncomingFile(f);
   };
 
   useEffect(() => {
     if (!file || !preview) return;
+    let cancelled = false;
 
     const img = new Image();
     img.src = preview;
     img.onload = () => {
+      if (cancelled) return;
       const canvas = document.createElement('canvas');
       canvas.width = img.naturalWidth;
       canvas.height = img.naturalHeight;
@@ -278,17 +76,24 @@ export function ImageCompressorTool() {
         ctx.drawImage(img, 0, 0);
         canvas.toBlob(
           blob => {
-            if (blob) {
-              setCompressedBlob(blob);
-              setCompressedUrl(URL.createObjectURL(blob));
-            }
+            canvas.width = 0;
+            canvas.height = 0;
+            if (cancelled || !blob) return;
+            setCompressedBlob(blob);
           },
           'image/jpeg',
           quality
         );
+      } else {
+        canvas.width = 0;
+        canvas.height = 0;
       }
     };
-  }, [file, preview, quality]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [file, preview, quality, setCompressedBlob]);
 
   const downloadCompressed = () => {
     if (!compressedUrl || !file) return;
@@ -296,6 +101,17 @@ export function ImageCompressorTool() {
     a.href = compressedUrl;
     a.download = `compressed_${file.name.replace(/\.[^.]+$/, '')}.jpg`;
     a.click();
+  };
+
+  const sendToClipboard = () => {
+    if (!compressedBlob || !file) return;
+    void clipboardStore.addAssetItem({
+      blob: compressedBlob,
+      filename: `compressed_${file.name.replace(/\.[^.]+$/, '')}.jpg`,
+      mimeType: 'image/jpeg',
+      source: 'tool-output',
+      sourceLabel: 'Image Compressor',
+    });
   };
 
   const originalSize = file ? (file.size / 1024).toFixed(1) : '0';
@@ -317,7 +133,7 @@ export function ImageCompressorTool() {
             className="hidden"
           />
           <label htmlFor="compress-upload" className="cursor-pointer block">
-            <div className="w-12 h-12 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center mx-auto mb-3">
+            <div className="w-12 h-12 rounded-xl bg-n1-accent-soft text-n1-accent-text border border-n1-accent-border flex items-center justify-center mx-auto mb-3">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
               </svg>
@@ -334,13 +150,18 @@ export function ImageCompressorTool() {
         <div className="space-y-6">
           {/* Controls Bar */}
           <div className="p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider">
                 Compression Quality: {Math.round(quality * 100)}%
               </span>
-              <Button variant="primary" size="sm" onClick={downloadCompressed}>
-                Download Compressed Image
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="secondary" size="sm" onClick={sendToClipboard} disabled={!compressedBlob}>
+                  + Shelf
+                </Button>
+                <Button variant="primary" size="sm" onClick={downloadCompressed}>
+                  Download Compressed Image
+                </Button>
+              </div>
             </div>
 
             <input
@@ -350,34 +171,34 @@ export function ImageCompressorTool() {
               step="0.05"
               value={quality}
               onChange={e => setQuality(Number(e.target.value))}
-              className="w-full accent-purple-500 cursor-pointer"
+              className="w-full accent-n1-accent cursor-pointer"
             />
 
             <div className="grid grid-cols-3 gap-3 pt-2 text-center text-xs font-mono">
-              <div className="p-3 rounded-lg bg-[var(--color-surface-raised)]">
-                <span className="text-[var(--color-text-muted)] block text-[10px]">Original Size</span>
-                <span className="text-white font-bold">{originalSize} KB</span>
+              <div className="p-3 rounded-lg bg-n1-surface-raised">
+                <span className="text-n1-text-muted block text-[10px]">Original Size</span>
+                <span className="text-n1-text-primary font-bold">{originalSize} KB</span>
               </div>
-              <div className="p-3 rounded-lg bg-[var(--color-surface-raised)]">
-                <span className="text-[var(--color-text-muted)] block text-[10px]">Compressed Size</span>
-                <span className="text-emerald-400 font-bold">{compressedSize} KB</span>
+              <div className="p-3 rounded-lg bg-n1-surface-raised">
+                <span className="text-n1-text-muted block text-[10px]">Compressed Size</span>
+                <span className="text-n1-tools font-bold">{compressedSize} KB</span>
               </div>
-              <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
-                <span className="text-emerald-300 block text-[10px]">Reduction</span>
-                <span className="text-emerald-400 font-bold">{savedPercent}% Smaller</span>
+              <div className="p-3 rounded-lg bg-n1-success-soft border border-n1-success-border">
+                <span className="text-n1-success-text block text-[10px]">Reduction</span>
+                <span className="text-n1-success-text font-bold">{savedPercent}% Smaller</span>
               </div>
             </div>
           </div>
 
           {/* Side-by-side preview */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-2">
-              <span className="text-xs font-semibold text-[var(--color-text-secondary)]">ORIGINAL</span>
-              <img src={preview} alt="Original" className="w-full h-64 object-contain rounded-lg bg-black/40" />
+            <div className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface space-y-2">
+              <span className="text-xs font-semibold text-n1-text-secondary">ORIGINAL</span>
+              <img src={preview} alt="Original" className="w-full h-64 object-contain rounded-lg bg-n1-surface-recessed" />
             </div>
-            <div className="p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-2">
-              <span className="text-xs font-semibold text-emerald-400">COMPRESSED PREVIEW</span>
-              <img src={compressedUrl} alt="Compressed" className="w-full h-64 object-contain rounded-lg bg-black/40" />
+            <div className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface space-y-2">
+              <span className="text-xs font-semibold text-n1-tools">COMPRESSED PREVIEW</span>
+              <img src={compressedUrl} alt="Compressed" className="w-full h-64 object-contain rounded-lg bg-n1-surface-recessed" />
             </div>
           </div>
         </div>
@@ -388,27 +209,50 @@ export function ImageCompressorTool() {
 
 // ── 3. Image Resizer ────────────────────────────────────────────────────────
 export function ImageResizerTool() {
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useWorkspaceScopedState<File | null>('resize_file', null);
   const [preview, setPreview] = useState<string>('');
-  const [width, setWidth] = useState<number>(0);
-  const [height, setHeight] = useState<number>(0);
-  const [aspectRatio, setAspectRatio] = useState<number>(1);
-  const [lockAspect, setLockAspect] = useState<boolean>(true);
+  const [width, setWidth] = useWorkspaceScopedState<number>('resize_w', 0);
+  const [height, setHeight] = useWorkspaceScopedState<number>('resize_h', 0);
+  const [aspectRatio, setAspectRatio] = useWorkspaceScopedState<number>('resize_ar', 1);
+  const [lockAspect, setLockAspect] = useWorkspaceScopedState<boolean>('resize_lock', true);
 
-  const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (f) {
+  useEffect(() => {
+    if (!file) {
+      setPreview('');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [file]);
+
+  const applyIncomingResizeFile = useCallback(
+    (f: File) => {
       setFile(f);
-      const url = URL.createObjectURL(f);
-      setPreview(url);
+      const tempUrl = URL.createObjectURL(f);
       const img = new Image();
       img.onload = () => {
         setWidth(img.naturalWidth);
         setHeight(img.naturalHeight);
-        setAspectRatio(img.naturalWidth / img.naturalHeight);
+        setAspectRatio(img.naturalWidth / Math.max(1, img.naturalHeight));
+        URL.revokeObjectURL(tempUrl);
       };
-      img.src = url;
-    }
+      img.onerror = () => URL.revokeObjectURL(tempUrl);
+      img.src = tempUrl;
+    },
+    [setAspectRatio, setFile, setHeight, setWidth]
+  );
+
+  useIncomingToolHandoff('image-resizer', handoff => {
+    const f = handoff.files[0];
+    if (f) applyIncomingResizeFile(f);
+  });
+
+  const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f) applyIncomingResizeFile(f);
   };
 
   const handleWidthChange = (w: number) => {
@@ -478,35 +322,35 @@ export function ImageResizerTool() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div>
-                <label className="block text-[11px] font-semibold text-[var(--color-text-muted)] mb-1">
+                <label className="block text-[11px] font-semibold text-n1-text-muted mb-1">
                   Width (px)
                 </label>
                 <input
                   type="number"
                   value={width}
                   onChange={e => handleWidthChange(Number(e.target.value))}
-                  className="w-28 p-2 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] text-xs font-mono text-white"
+                  className="w-28 p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[var(--color-text-muted)] mb-1">
+                <label className="block text-[11px] font-semibold text-n1-text-muted mb-1">
                   Height (px)
                 </label>
                 <input
                   type="number"
                   value={height}
                   onChange={e => handleHeightChange(Number(e.target.value))}
-                  className="w-28 p-2 rounded-lg bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] text-xs font-mono text-white"
+                  className="w-28 p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
                 />
               </div>
 
-              <label className="flex items-center gap-2 text-xs text-[var(--color-text-secondary)] mt-4 cursor-pointer select-none">
+              <label className="flex items-center gap-2 text-xs text-n1-text-secondary mt-4 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={lockAspect}
                   onChange={e => setLockAspect(e.target.checked)}
-                  className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
+                  className="rounded border-n1-border text-n1-accent focus:ring-n1-accent"
                 />
                 <span>Lock Aspect Ratio</span>
               </label>
@@ -517,7 +361,7 @@ export function ImageResizerTool() {
                 <button
                   key={p}
                   onClick={() => setScale(p)}
-                  className="px-2.5 py-1 text-xs font-mono rounded bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)] hover:bg-purple-500/20"
+                  className="px-2.5 py-1 text-xs font-mono rounded bg-n1-surface-raised border border-n1-border-subtle hover:bg-n1-accent-soft hover:text-n1-accent-text"
                 >
                   {p}%
                 </button>
@@ -529,7 +373,7 @@ export function ImageResizerTool() {
             </Button>
           </div>
 
-          <div className="flex justify-center p-4 rounded-xl bg-black/30 border border-[var(--color-border-subtle)]">
+          <div className="flex justify-center p-4 rounded-xl bg-n1-surface-recessed border border-n1-border-subtle">
             <img src={preview} alt="Preview" className="max-h-72 object-contain" />
           </div>
         </div>
@@ -540,12 +384,24 @@ export function ImageResizerTool() {
 
 // ── 4. JPG to PNG Converter ─────────────────────────────────────────────────
 export function JpgToPngTool() {
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useWorkspaceScopedState<File | null>('jpgpng_file', null);
+  const [pngBlob, setPngBlob] = useWorkspaceScopedState<Blob | null>('jpgpng_blob', null);
   const [pngUrl, setPngUrl] = useState<string>('');
 
-  const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (f) {
+  useEffect(() => {
+    if (!pngBlob) {
+      setPngUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(pngBlob);
+    setPngUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [pngBlob]);
+
+  const convertJpgToPng = useCallback(
+    (f: File) => {
       setFile(f);
       const url = URL.createObjectURL(f);
       const img = new Image();
@@ -557,14 +413,33 @@ export function JpgToPngTool() {
         if (ctx) {
           ctx.drawImage(img, 0, 0);
           canvas.toBlob(blob => {
+            canvas.width = 0;
+            canvas.height = 0;
+            URL.revokeObjectURL(url);
             if (blob) {
-              setPngUrl(URL.createObjectURL(blob));
+              setPngBlob(blob);
             }
           }, 'image/png');
+        } else {
+          canvas.width = 0;
+          canvas.height = 0;
+          URL.revokeObjectURL(url);
         }
       };
+      img.onerror = () => URL.revokeObjectURL(url);
       img.src = url;
-    }
+    },
+    [setFile, setPngBlob]
+  );
+
+  useIncomingToolHandoff('jpg-to-png', handoff => {
+    const f = handoff.files[0];
+    if (f) convertJpgToPng(f);
+  });
+
+  const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f) convertJpgToPng(f);
   };
 
   const download = () => {
@@ -601,515 +476,83 @@ export function JpgToPngTool() {
   );
 }
 
-// ── 5. QR Code Generator ────────────────────────────────────────────────────
-export function QrGeneratorTool() {
-  const [text, setText] = useState('https://n1.io');
-  const [size, setSize] = useState<number>(320);
-  const [fgColor, setFgColor] = useState('#F0F0F8');
-  const [bgColor, setBgColor] = useState('#111118');
-  const [ecc, setEcc] = useState<'L' | 'M' | 'Q' | 'H'>('M');
-  const [frameStyle, setFrameStyle] = useState<'none' | 'badge' | 'card' | 'border'>('none');
-  const [frameText, setFrameText] = useState('SCAN ME');
-  const [qrUrl, setQrUrl] = useState('');
-  const [svgString, setSvgString] = useState('');
-  const [copiedType, setCopiedType] = useState<'svg' | 'url' | 'png' | null>(null);
-  const [renderError, setRenderError] = useState<string | null>(null);
-
-  const COLOR_PRESETS = [
-    { name: 'Dark Theme', fg: '#F0F0F8', bg: '#111118' },
-    { name: 'Pure White', fg: '#111118', bg: '#FFFFFF' },
-    { name: 'N1 Purple', fg: '#C084FC', bg: '#0F091E' },
-    { name: 'Cyber Cyan', fg: '#22D3EE', bg: '#061318' },
-    { name: 'Emerald', fg: '#34D399', bg: '#061611' },
-    { name: 'Amber Gold', fg: '#FBBF24', bg: '#191204' },
-  ];
-
-  const PAYLOAD_TEMPLATES = [
-    { label: 'URL', example: 'https://n1.io/drop' },
-    { label: 'Wi-Fi', example: 'WIFI:S:MyNetwork;T:WPA;P:SecretPassword;;' },
-    { label: 'Email', example: 'mailto:contact@n1.io?subject=Inquiry' },
-    { label: 'Plain Text', example: 'Welcome to N1 anonymous drop platform.' },
-  ];
-
-  // Re-generate QR whenever parameters change
-  useEffect(() => {
-    if (!text.trim()) {
-      setQrUrl('');
-      setSvgString('');
-      setRenderError(null);
-      return;
-    }
-
-    setRenderError(null);
-
-    // Generate PNG Data URL
-    QRCode.toDataURL(text, {
-      errorCorrectionLevel: ecc,
-      margin: frameStyle === 'border' ? 3 : 2,
-      width: size,
-      color: {
-        dark: fgColor,
-        light: bgColor,
-      },
-    })
-      .then(url => {
-        setQrUrl(url);
-      })
-      .catch(err => {
-        setRenderError(err?.message || 'Failed to render QR Code. Payload may be too large for chosen error correction.');
-      });
-
-    // Generate SVG string
-    QRCode.toString(text, {
-      type: 'svg',
-      errorCorrectionLevel: ecc,
-      margin: frameStyle === 'border' ? 3 : 2,
-      color: {
-        dark: fgColor,
-        light: bgColor,
-      },
-    })
-      .then(svg => {
-        setSvgString(svg);
-      })
-      .catch(() => {});
-  }, [text, size, fgColor, bgColor, ecc, frameStyle]);
-
-  const handleDownloadPng = () => {
-    if (!qrUrl) return;
-    const a = document.createElement('a');
-    a.href = qrUrl;
-    a.download = `n1_qr_${size}px_${Date.now()}.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  };
-
-  const handleDownloadSvg = () => {
-    if (!svgString) return;
-    const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `n1_qr_vector_${Date.now()}.svg`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-
-  const handleCopySvg = async () => {
-    if (!svgString) return;
-    try {
-      await navigator.clipboard.writeText(svgString);
-      setCopiedType('svg');
-      setTimeout(() => setCopiedType(null), 2500);
-    } catch {
-      // Clipboard write fallback
-    }
-  };
-
-  const handleCopyUrl = async () => {
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedType('url');
-      setTimeout(() => setCopiedType(null), 2500);
-    } catch {
-      // Fallback
-    }
-  };
-
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      {/* ── Left Configuration Column (7 cols) ── */}
-      <div className="lg:col-span-7 space-y-6">
-        {/* Payload Section */}
-        <div className="p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
-              Payload & Content
-            </label>
-            <div className="flex gap-2">
-              {PAYLOAD_TEMPLATES.map(tpl => (
-                <button
-                  key={tpl.label}
-                  type="button"
-                  onClick={() => setText(tpl.example)}
-                  className="px-2 py-0.5 text-[11px] rounded bg-[var(--color-surface-raised)] hover:bg-[var(--color-purple)]/20 hover:text-purple-300 border border-[var(--color-border-subtle)] text-[var(--color-text-muted)] transition-colors"
-                >
-                  {tpl.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="relative">
-            <textarea
-              value={text}
-              onChange={e => setText(e.target.value)}
-              placeholder="Enter URL, Wi-Fi credentials, contact card, or plain text..."
-              rows={4}
-              maxLength={2048}
-              className="w-full p-3.5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 font-mono transition-all"
-            />
-            {text && (
-              <button
-                type="button"
-                onClick={() => setText('')}
-                className="absolute top-2 right-2 p-1 text-xs text-[var(--color-text-muted)] hover:text-white rounded bg-[var(--color-surface)]/80"
-                title="Clear input"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-
-          <div className="flex justify-between text-xs text-[var(--color-text-muted)]">
-            <span>{text.length} / 2048 characters</span>
-            {text.startsWith('http://') || text.startsWith('https://') ? (
-              <span className="text-emerald-400 flex items-center gap-1">✓ Valid URL structure</span>
-            ) : text.startsWith('WIFI:') ? (
-              <span className="text-amber-400">Wi-Fi configuration code</span>
-            ) : (
-              <span>Plain text payload</span>
-            )}
-          </div>
-        </div>
-
-        {/* Style & Frame Options */}
-        <div className="p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-5 shadow-sm">
-          <label className="block text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
-            Presentation Frame & Labels
-          </label>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[
-              { id: 'none', label: 'Clean / None', desc: 'Raw QR code' },
-              { id: 'badge', label: 'Top Badge', desc: 'Scan Me banner' },
-              { id: 'card', label: 'Card Frame', desc: 'Elevated border' },
-              { id: 'border', label: 'Minimalist', desc: 'Clean outline' },
-            ].map(f => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setFrameStyle(f.id as any)}
-                className={`p-3 rounded-xl border text-left transition-all ${
-                  frameStyle === f.id
-                    ? 'border-purple-500 bg-purple-500/10 text-white ring-1 ring-purple-500'
-                    : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] hover:border-white/20'
-                }`}
-              >
-                <div className="text-xs font-semibold">{f.label}</div>
-                <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5">{f.desc}</div>
-              </button>
-            ))}
-          </div>
-
-          {frameStyle === 'badge' && (
-            <div className="pt-2">
-              <label className="block text-xs font-semibold text-[var(--color-text-muted)] mb-1">
-                Badge Header Text
-              </label>
-              <input
-                type="text"
-                value={frameText}
-                onChange={e => setFrameText(e.target.value)}
-                maxLength={30}
-                className="w-full sm:w-64 px-3 py-1.5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-xs text-white focus:outline-none focus:border-purple-500"
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Color Palette Controls */}
-        <div className="p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
-              Color Customization
-            </label>
-            <div className="flex gap-1.5">
-              {COLOR_PRESETS.map(preset => (
-                <button
-                  key={preset.name}
-                  type="button"
-                  onClick={() => {
-                    setFgColor(preset.fg);
-                    setBgColor(preset.bg);
-                  }}
-                  className="w-5 h-5 rounded-full border border-white/20 shadow-sm transition-transform hover:scale-110"
-                  style={{ background: `linear-gradient(135deg, ${preset.fg} 50%, ${preset.bg} 50%)` }}
-                  title={preset.name}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] flex items-center justify-between">
-              <div>
-                <span className="block text-xs font-semibold text-[var(--color-text-primary)]">Foreground Color</span>
-                <span className="text-[11px] font-mono text-[var(--color-text-muted)] uppercase">{fgColor}</span>
-              </div>
-              <input
-                type="color"
-                value={fgColor}
-                onChange={e => setFgColor(e.target.value)}
-                className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0"
-              />
-            </div>
-
-            <div className="p-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] flex items-center justify-between">
-              <div>
-                <span className="block text-xs font-semibold text-[var(--color-text-primary)]">Background Color</span>
-                <span className="text-[11px] font-mono text-[var(--color-text-muted)] uppercase">{bgColor}</span>
-              </div>
-              <input
-                type="color"
-                value={bgColor}
-                onChange={e => setBgColor(e.target.value)}
-                className="w-8 h-8 rounded-lg cursor-pointer bg-transparent border-0"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Resolution & Error Correction */}
-        <div className="p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4 shadow-sm">
-          <label className="block text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
-            Resolution & Error Correction
-          </label>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <div className="flex justify-between text-xs mb-1.5 font-semibold text-[var(--color-text-muted)]">
-                <span>Output Resolution</span>
-                <span className="font-mono text-purple-400">{size} × {size} px</span>
-              </div>
-              <div className="flex gap-2">
-                {[160, 256, 320, 512, 1024].map(s => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setSize(s)}
-                    className={`flex-1 py-1.5 text-xs font-bold rounded-lg border transition-all ${
-                      size === s
-                        ? 'border-purple-500 bg-purple-500/20 text-purple-300'
-                        : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)]'
-                    }`}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between text-xs mb-1.5 font-semibold text-[var(--color-text-muted)]">
-                <span>Error Correction</span>
-                <span className="text-[11px] text-[var(--color-text-muted)]">
-                  {ecc === 'L' ? '~7% recovery' : ecc === 'M' ? '~15% recovery' : ecc === 'Q' ? '~25% recovery' : '~30% high'}
-                </span>
-              </div>
-              <div className="flex gap-2">
-                {(['L', 'M', 'Q', 'H'] as const).map(lvl => (
-                  <button
-                    key={lvl}
-                    type="button"
-                    onClick={() => setEcc(lvl)}
-                    className={`flex-1 py-1.5 text-xs font-bold rounded-lg border transition-all ${
-                      ecc === lvl
-                        ? 'border-purple-500 bg-purple-500/20 text-purple-300'
-                        : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)]'
-                    }`}
-                  >
-                    {lvl}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Right Interactive Output Column (5 cols) ── */}
-      <div className="lg:col-span-5 sticky top-24 space-y-6">
-        <div className="p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] shadow-lg flex flex-col items-center justify-center">
-          <div className="w-full flex items-center justify-between mb-4 pb-3 border-b border-[var(--color-border-subtle)]">
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Live Preview</span>
-            <span className="text-[11px] px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-300 font-mono border border-purple-500/20">
-              {size}px · {ecc} Level
-            </span>
-          </div>
-
-          {/* Render Error State */}
-          {renderError && (
-            <div className="w-full p-4 mb-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
-              <div className="font-bold mb-1">QR Generation Error</div>
-              <div>{renderError}</div>
-            </div>
-          )}
-
-          {/* QR Display with Frame */}
-          {qrUrl ? (
-            <div className="flex flex-col items-center my-2">
-              {frameStyle === 'badge' && (
-                <div
-                  className="px-4 py-1 mb-2 rounded-full text-xs font-black tracking-wider uppercase shadow-sm"
-                  style={{ backgroundColor: fgColor, color: bgColor }}
-                >
-                  {frameText || 'SCAN ME'}
-                </div>
-              )}
-
-              <div
-                className={`p-3 rounded-2xl transition-all ${
-                  frameStyle === 'card'
-                    ? 'border-2 border-purple-500/40 shadow-xl shadow-purple-500/5'
-                    : frameStyle === 'border'
-                    ? 'border border-white/20'
-                    : ''
-                }`}
-                style={{ backgroundColor: bgColor }}
-              >
-                <img
-                  src={qrUrl}
-                  alt="Generated QR Code Preview"
-                  className="w-56 h-56 sm:w-64 sm:h-64 object-contain rounded-xl select-none"
-                />
-              </div>
-
-              {frameStyle === 'card' && (
-                <span className="text-[11px] text-[var(--color-text-muted)] mt-2 font-mono">
-                  Scan with any camera
-                </span>
-              )}
-            </div>
-          ) : (
-            <div className="w-64 h-64 rounded-2xl border-2 border-dashed border-[var(--color-border-subtle)] flex flex-col items-center justify-center p-6 text-center text-[var(--color-text-muted)]">
-              <svg className="w-10 h-10 mb-2 text-white/20" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4v16m8-8H4" />
-              </svg>
-              <span className="text-xs font-semibold text-white/50">Awaiting Payload</span>
-              <span className="text-[11px] mt-1">Enter a URL or text to generate your QR code</span>
-            </div>
-          )}
-
-          {/* Export Action Buttons */}
-          <div className="w-full mt-6 space-y-2.5">
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                variant="primary"
-                size="md"
-                onClick={handleDownloadPng}
-                disabled={!qrUrl}
-                className="w-full justify-center"
-              >
-                <svg className="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                PNG Image
-              </Button>
-
-              <Button
-                variant="secondary"
-                size="md"
-                onClick={handleDownloadSvg}
-                disabled={!svgString}
-                className="w-full justify-center"
-              >
-                <svg className="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                SVG Vector
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleCopySvg}
-                disabled={!svgString}
-                className="w-full justify-center text-xs"
-              >
-                {copiedType === 'svg' ? '✓ Copied SVG!' : 'Copy SVG Code'}
-              </Button>
-
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleCopyUrl}
-                disabled={!text}
-                className="w-full justify-center text-xs"
-              >
-                {copiedType === 'url' ? '✓ Copied URL!' : 'Copy Payload'}
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {/* Security / Privacy Guarantee Callout */}
-        <div className="p-4 rounded-xl border border-white/5 bg-[var(--color-surface-raised)]/50 text-xs text-[var(--color-text-muted)] space-y-1">
-          <div className="flex items-center gap-1.5 font-semibold text-white/80">
-            <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-            </svg>
-            <span>100% Client-Side Generation</span>
-          </div>
-          <p className="text-[11px] leading-relaxed">
-            Your QR code payload is rendered entirely in your browser canvas. No URLs, Wi-Fi credentials, or text are ever transmitted to any external server.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ── 6. WebP Converter ───────────────────────────────────────────────────────
 export function WebpConverterTool() {
-  const [file, setFile] = useState<File | null>(null);
-  const [targetFormat, setTargetFormat] = useState<'image/webp' | 'image/png' | 'image/jpeg'>('image/webp');
-  const [quality, setQuality] = useState(0.85);
+  const [file, setFile] = useWorkspaceScopedState<File | null>('webp_file', null);
+  const [targetFormat, setTargetFormat] = useWorkspaceScopedState<'image/webp' | 'image/png' | 'image/jpeg'>(
+    'webp_target',
+    'image/webp'
+  );
+  const [quality, setQuality] = useWorkspaceScopedState<number>('webp_quality', 0.85);
+  const [outputBlob, setOutputBlob] = useWorkspaceScopedState<Blob | null>('webp_blob', null);
   const [outputUrl, setOutputUrl] = useState('');
+
+  useEffect(() => {
+    if (!outputBlob) {
+      setOutputUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(outputBlob);
+    setOutputUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [outputBlob]);
+
+  const convert = useCallback(
+    (f: File, format: string, q: number) => {
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0);
+          canvas.toBlob(
+            blob => {
+              canvas.width = 0;
+              canvas.height = 0;
+              URL.revokeObjectURL(url);
+              if (blob) {
+                setOutputBlob(blob);
+              }
+            },
+            format,
+            q
+          );
+        } else {
+          canvas.width = 0;
+          canvas.height = 0;
+          URL.revokeObjectURL(url);
+        }
+      };
+      img.onerror = () => URL.revokeObjectURL(url);
+      img.src = url;
+    },
+    [setOutputBlob]
+  );
+
+  useIncomingToolHandoff('webp-converter', handoff => {
+    const f = handoff.files[0];
+    if (f) {
+      setFile(f);
+    }
+  });
 
   const handleSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (f) {
       setFile(f);
-      convert(f, targetFormat, quality);
     }
-  };
-
-  const convert = (f: File, format: string, q: number) => {
-    const url = URL.createObjectURL(f);
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(img, 0, 0);
-        canvas.toBlob(
-          blob => {
-            if (blob) {
-              setOutputUrl(URL.createObjectURL(blob));
-            }
-          },
-          format,
-          q
-        );
-      }
-    };
-    img.src = url;
   };
 
   useEffect(() => {
     if (file) {
       convert(file, targetFormat, quality);
     }
-  }, [targetFormat, quality]);
+  }, [file, targetFormat, quality, convert]);
 
   const download = () => {
     if (!outputUrl || !file) return;
@@ -1143,8 +586,8 @@ export function WebpConverterTool() {
                 onClick={() => setTargetFormat('image/webp')}
                 className={`px-3 py-1 text-xs rounded-lg border font-mono ${
                   targetFormat === 'image/webp'
-                    ? 'border-purple-500 bg-purple-500/20 text-purple-300 font-bold'
-                    : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]'
+                    ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-bold'
+                    : 'border-n1-border-subtle text-n1-text-secondary'
                 }`}
               >
                 WebP
@@ -1153,8 +596,8 @@ export function WebpConverterTool() {
                 onClick={() => setTargetFormat('image/png')}
                 className={`px-3 py-1 text-xs rounded-lg border font-mono ${
                   targetFormat === 'image/png'
-                    ? 'border-purple-500 bg-purple-500/20 text-purple-300 font-bold'
-                    : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]'
+                    ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-bold'
+                    : 'border-n1-border-subtle text-n1-text-secondary'
                 }`}
               >
                 PNG
@@ -1163,8 +606,8 @@ export function WebpConverterTool() {
                 onClick={() => setTargetFormat('image/jpeg')}
                 className={`px-3 py-1 text-xs rounded-lg border font-mono ${
                   targetFormat === 'image/jpeg'
-                    ? 'border-purple-500 bg-purple-500/20 text-purple-300 font-bold'
-                    : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)]'
+                    ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-bold'
+                    : 'border-n1-border-subtle text-n1-text-secondary'
                 }`}
               >
                 JPG
@@ -1173,7 +616,7 @@ export function WebpConverterTool() {
 
             {targetFormat !== 'image/png' && (
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-[var(--color-text-secondary)]">Quality:</span>
+                <span className="text-n1-text-secondary">Quality:</span>
                 <input
                   type="range"
                   min="0.1"
@@ -1181,9 +624,9 @@ export function WebpConverterTool() {
                   step="0.05"
                   value={quality}
                   onChange={e => setQuality(parseFloat(e.target.value))}
-                  className="w-24 accent-purple-500"
+                  className="w-24 accent-n1-accent"
                 />
-                <span className="font-mono text-purple-300">{Math.round(quality * 100)}%</span>
+                <span className="font-mono text-n1-accent-text">{Math.round(quality * 100)}%</span>
               </div>
             )}
 
@@ -1193,115 +636,10 @@ export function WebpConverterTool() {
           </div>
 
           {outputUrl && (
-            <div className="flex justify-center p-4 rounded-xl bg-black/40">
+            <div className="flex justify-center p-4 rounded-xl bg-n1-surface-recessed border border-n1-border-subtle">
               <img src={outputUrl} alt="Converted" className="max-h-72 object-contain rounded-lg" />
             </div>
           )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ── 7. Image Metadata & EXIF Viewer ─────────────────────────────────────────
-export function ImageMetadataTool() {
-  const [metadata, setMetadata] = useState<{
-    name: string;
-    size: string;
-    type: string;
-    width: number;
-    height: number;
-    aspectRatio: string;
-    lastModified: string;
-    exif: Record<string, string>;
-  } | null>(null);
-
-  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.src = url;
-    await new Promise(r => { img.onload = r; });
-
-    // Read ArrayBuffer for EXIF
-    const buf = await file.arrayBuffer();
-    const view = new DataView(buf);
-    const exifTags: Record<string, string> = {};
-
-    try {
-      // Simple EXIF tag scanner for JPEG
-      if (view.getUint16(0, false) === 0xFFD8) {
-        let offset = 2;
-        while (offset < view.byteLength) {
-          const marker = view.getUint16(offset, false);
-          offset += 2;
-          if (marker === 0xFFE1) {
-            // APP1 marker (EXIF)
-            view.getUint16(offset, false);
-            const exifHeader = view.getUint32(offset + 2, false);
-            if (exifHeader === 0x45786966) { // "Exif"
-              exifTags['EXIF Status'] = 'EXIF Block Detected';
-            }
-            break;
-          } else if ((marker & 0xFF00) !== 0xFF00) {
-            break;
-          } else {
-            offset += view.getUint16(offset, false);
-          }
-        }
-      }
-    } catch {
-      // EXIF parsing failure is non-fatal
-    }
-
-    setMetadata({
-      name: file.name,
-      size: `${(file.size / 1024).toFixed(1)} KB (${file.size.toLocaleString()} bytes)`,
-      type: file.type || 'Unknown',
-      width: img.naturalWidth,
-      height: img.naturalHeight,
-      aspectRatio: `${(img.naturalWidth / img.naturalHeight).toFixed(2)} : 1`,
-      lastModified: new Date(file.lastModified).toUTCString(),
-      exif: exifTags,
-    });
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="p-8 rounded-2xl border-2 border-dashed border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-center">
-        <input type="file" id="meta-upload" accept="image/*" onChange={handleFile} className="hidden" />
-        <label htmlFor="meta-upload" className="cursor-pointer block">
-          <span className="text-sm font-semibold text-[var(--color-text-primary)] block">
-            Upload an image to inspect technical metadata
-          </span>
-          <span className="text-xs text-[var(--color-text-muted)] mt-1 block">
-            Inspect dimensions, MIME type, aspect ratio, byte size, and EXIF flags
-          </span>
-        </label>
-      </div>
-
-      {metadata && (
-        <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-          <div className="px-5 py-3 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-purple-300">
-            TECHNICAL IMAGE METRICS
-          </div>
-          <div className="p-5 font-mono text-xs divide-y divide-[var(--color-border-subtle)]/40">
-            {[
-              ['File Name', metadata.name],
-              ['MIME Type', metadata.type],
-              ['File Size', metadata.size],
-              ['Resolution', `${metadata.width} × ${metadata.height} pixels`],
-              ['Aspect Ratio', metadata.aspectRatio],
-              ['Last Modified', metadata.lastModified],
-            ].map(([k, v]) => (
-              <div key={k} className="py-2.5 flex items-center justify-between">
-                <span className="text-[var(--color-text-muted)]">{k}</span>
-                <span className="text-white font-medium">{v}</span>
-              </div>
-            ))}
-          </div>
         </div>
       )}
     </div>

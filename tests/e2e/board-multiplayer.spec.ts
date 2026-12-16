@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('N1 Study Board Multi-Client Synchronization & Classroom Mode E2E Suite', () => {
-  test('Collaborative Classroom: Teacher & Student roles, live synchronization, and permission locking', async ({
+test.describe('N1 Study Board Multi-Client Synchronization & Host Controls E2E Suite', () => {
+  test('Collaborative Board: Host & User roles, presentation mode, permission locking, and mobile layout', async ({
     browser,
   }) => {
-    // 1. Browser Context A: Teacher creates a new Study Board
+    // 1. Browser Context A: Host creates a new Study Board
     const contextA = await browser.newContext();
     await contextA.grantPermissions(['clipboard-read', 'clipboard-write']);
     const pageA = await contextA.newPage();
@@ -15,51 +15,60 @@ test.describe('N1 Study Board Multi-Client Synchronization & Classroom Mode E2E 
     await pageA.waitForURL(/\/board\/[A-Z0-9]{6}/);
     const roomCode = pageA.url().match(/\/board\/([A-Z0-9]{6})/)![1];
 
-    // Verify room code badge and connected status on Teacher browser
+    // Verify room code badge and connected status on Host browser
     await expect(pageA.locator(`text=${roomCode}`).first()).toBeVisible();
     await expect(pageA.locator('text=CONNECTED').first()).toBeVisible();
 
-    // Verify Teacher role indicator is visible on Creator screen
-    await expect(pageA.locator('text=Teacher').first()).toBeVisible();
-    await expect(pageA.locator('button', { hasText: 'Broadcast' }).or(pageA.locator('button', { hasText: 'Live View' }))).toBeVisible();
+    // Verify Host role indicator and Host Controls trigger are visible on Creator screen
+    await expect(pageA.getByRole('button', { name: 'Host Controls' }).first()).toBeVisible();
+    await expect(pageA.locator('header button', { hasText: 'Host Controls' })).toBeVisible();
 
-    // 2. Browser Context B: Student joins the same board room via shared link
+    // 2. Browser Context B: Guest joins the same board room via shared link
     const contextB = await browser.newContext();
     const pageB = await contextB.newPage();
     await pageB.goto(`/board/${roomCode}`);
 
-    // Verify Student joins and connects successfully
+    // Verify Guest joins and connects successfully
     await expect(pageB.locator(`text=${roomCode}`).first()).toBeVisible();
     await expect(pageB.locator('text=CONNECTED').first()).toBeVisible();
 
-    // Verify Student role indicator on Participant screen
-    await expect(pageB.locator('text=Student').first()).toBeVisible();
-    await expect(pageB.locator('text=Follow Teacher').or(pageB.locator('text=Snap to Teacher'))).toBeVisible();
+    // Verify User role indicator and viewport sync indicator on Participant screen
+    await expect(pageB.locator('header').locator('text=User').first()).toBeVisible();
+    await expect(
+      pageB.locator('text=Focusing on Admin').or(pageB.locator('text=Follow Admin'))
+    ).toBeVisible();
 
-    // 3. Test Viewport / Presentation Mode Broadcast Toggle on Teacher
-    const broadcastBtn = pageA.locator('button', { hasText: 'Broadcast' });
-    if (await broadcastBtn.isVisible()) {
-      await broadcastBtn.click();
-      await expect(pageA.locator('button', { hasText: 'Live View' })).toBeVisible();
-    }
+    // 3. Test Broadcast Screen Toggle inside Host Controls on Host
+    const hostControlsBtn = pageA.locator('header button', { hasText: 'Host Controls' });
+    await hostControlsBtn.click();
+    await pageA.getByRole('button', { name: /Broadcast Screen to All/i }).click();
+    await expect(pageA.locator('header').locator('text=Live').first()).toBeVisible();
 
-    // 4. Test Teacher toggling Student Editing lock
-    const editToggleBtn = pageA.locator('button', { hasText: 'Student Edits: ON' });
-    if (await editToggleBtn.isVisible()) {
-      await editToggleBtn.click();
-      // Teacher sees LOCKED state
-      await expect(pageA.locator('text=Student Edits: LOCKED')).toBeVisible();
+    // Stop broadcast cleanly
+    await hostControlsBtn.click();
+    await pageA.getByRole('button', { name: /Stop Broadcast/i }).click();
 
-      // Student screen immediately shows "View Only" lock badge without refresh
-      await expect(pageB.locator('text=View Only').first()).toBeVisible();
-      await expect(pageB.locator('text=Teacher has locked participant editing')).toBeVisible();
+    // 4. Test Host locking and unlocking Participant editing via Host Controls
+    await hostControlsBtn.click();
+    const lockBtn = pageA.getByRole('button', { name: /Lock Board Editing/i });
+    await expect(lockBtn).toBeVisible();
+    await lockBtn.click();
 
-      // Unlock back
-      await pageA.locator('button', { hasText: 'Student Edits: LOCKED' }).click();
-      await expect(pageA.locator('text=Student Edits: ON')).toBeVisible();
-    }
+    // Host sees Locked state in dropdown
+    await expect(pageA.getByRole('button', { name: /Unlock Board Editing/i })).toBeVisible();
 
-    // 5. Test Share Modal on Teacher
+    // Guest screen immediately switches to "View Only" without refresh
+    await expect(pageB.locator('text=View Only').first()).toBeVisible();
+
+    // Unlock back from Host Controls
+    await pageA.getByRole('button', { name: /Unlock Board Editing/i }).click();
+    await expect(pageA.getByRole('button', { name: /Lock Board Editing/i })).toBeVisible();
+    await expect(pageB.locator('text=View Only')).toHaveCount(0);
+
+    // Close Host Controls dropdown cleanly via Escape
+    await pageA.keyboard.press('Escape');
+
+    // 5. Test Share Modal on Host
     const shareBtn = pageA.locator('header button', { hasText: 'Share' });
     await expect(shareBtn).toBeVisible();
     await shareBtn.click();
@@ -74,7 +83,7 @@ test.describe('N1 Study Board Multi-Client Synchronization & Classroom Mode E2E 
     // Close Share Modal
     await pageA.keyboard.press('Escape');
 
-    // 6. Test Export dropdown on Teacher
+    // 6. Test Export dropdown on Host
     const exportBtn = pageA.locator('header button', { hasText: 'Export' });
     await expect(exportBtn).toBeVisible();
     await exportBtn.click();
@@ -87,10 +96,15 @@ test.describe('N1 Study Board Multi-Client Synchronization & Classroom Mode E2E 
     // Close Export menu
     await pageA.keyboard.press('Escape');
 
-    // 7. Test Mobile Viewport Layout
+    // 7. Test Mobile Viewport Layout (no overflow and primary actions remain visible)
     await pageB.setViewportSize({ width: 375, height: 667 });
     await expect(pageB.locator(`text=${roomCode}`).first()).toBeVisible();
+    await expect(pageB.locator('header button', { hasText: 'Share' })).toBeVisible();
     await expect(pageB.locator('canvas').first()).toBeVisible();
+    const mobileOverflow = await pageB.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+    );
+    expect(mobileOverflow).toBe(false);
 
     // Cleanup contexts
     await pageA.close();

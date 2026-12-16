@@ -2,6 +2,48 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { createBoardRoomSchema, updateBoardElementsSchema } from '@n1/validation';
 import { boardRoomService } from '../services/board-room.service.js';
 import { boardCreationRateLimiter } from '../security/rate-limiter.js';
+import { boardWebSocketManager } from '../websocket/board.socket.js';
+import { env } from '../config/env.js';
+import { buildBoardIpKickMarker, verifyBoardParticipantToken } from '../security/tokens.js';
+
+function extractCreatorToken(req: Request, res?: Response): string | undefined {
+  const headerToken = (req.headers['x-creator-token'] as string | undefined) ||
+    (req.body?.creatorToken as string | undefined);
+  const queryToken =
+    (req.query.token as string | undefined) ||
+    (req.query.creatorToken as string | undefined) ||
+    (req.query.host as string | undefined);
+
+  if (!headerToken && queryToken && res && !res.headersSent) {
+    res.setHeader('X-N1-Deprecated-Auth', 'query-token');
+  }
+
+  return (headerToken || queryToken)?.trim() || undefined;
+}
+
+function collectKickedCheckIdentifiers(
+  req: Request,
+  roomCode: string,
+  hasValidCreator: boolean
+): string[] {
+  const identifiers: string[] = [];
+  const clientId = ((req.headers['x-client-id'] as string) || (req.query.clientId as string))?.trim();
+  if (clientId) identifiers.push(clientId);
+
+  const rawParticipantToken = req.headers['x-board-participant-token'] as string | undefined;
+  const verifiedParticipant = verifyBoardParticipantToken(
+    rawParticipantToken,
+    roomCode,
+    env.JWT_SECRET
+  );
+  if (verifiedParticipant.valid && verifiedParticipant.participantId) {
+    identifiers.push(verifiedParticipant.participantId);
+  } else if (!hasValidCreator) {
+    const ipMarker = buildBoardIpKickMarker(req.headers['x-forwarded-for'], req.ip || req.socket?.remoteAddress);
+    if (ipMarker) identifiers.push(ipMarker);
+  }
+  return identifiers;
+}
 
 export const boardRouter = Router();
 
@@ -67,11 +109,7 @@ boardRouter.get(
         return;
       }
 
-      const token =
-        (req.headers['x-creator-token'] as string) ||
-        (req.query.token as string) ||
-        (req.query.creatorToken as string) ||
-        (req.query.host as string);
+      const token = extractCreatorToken(req, res);
 
       const room = await boardRoomService.getRoom(code, token);
       if (!room) {
@@ -86,9 +124,13 @@ boardRouter.get(
         return;
       }
 
-      // Authoritative kicked check for REST retrieval
-      const clientId = (req.headers['x-client-id'] as string) || (req.query.clientId as string);
-      if (clientId && room.kickedUserIds && room.kickedUserIds.includes(clientId)) {
+      // SEC-10: Authoritative kicked check across signed participantId, clientId, and salted IP marker
+      const kickIds = collectKickedCheckIdentifiers(req, code, Boolean(room.isCreator));
+      if (
+        kickIds.length > 0 &&
+        room.kickedUserIds &&
+        kickIds.some(id => room.kickedUserIds.includes(id))
+      ) {
         res.status(403).json({
           success: false,
           error: {
@@ -197,8 +239,22 @@ boardRouter.put(
         return;
       }
 
-      const clientId = (req.headers['x-client-id'] as string) || (req.query.clientId as string);
-      if (clientId && (await boardRoomService.isUserKicked(code, [clientId]))) {
+      const token = extractCreatorToken(req, res);
+      const room = await boardRoomService.getRoom(code, token);
+      if (!room) {
+        res.status(404).json({
+          success: false,
+          error: {
+            code: 'ROOM_NOT_FOUND',
+            message: 'Study room not found or expired',
+          },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      const kickIds = collectKickedCheckIdentifiers(req, code, Boolean(room.isCreator));
+      if (kickIds.length > 0 && (await boardRoomService.isUserKicked(code, kickIds))) {
         res.status(403).json({
           success: false,
           error: {
@@ -210,13 +266,37 @@ boardRouter.put(
         return;
       }
 
+      if (room.isExpired) {
+        res.status(410).json({
+          success: false,
+          error: {
+            code: 'ROOM_EXPIRED',
+            message: 'This Study Board room has expired and its content was permanently deleted.',
+          },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      if (!room.allowParticipantEditing && !room.isCreator) {
+        res.status(403).json({
+          success: false,
+          error: {
+            code: 'EDITING_LOCKED',
+            message: 'Editing is currently locked by the Room Host.',
+          },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
       const parseResult = updateBoardElementsSchema.safeParse(req.body);
-      if (!parseResult.success) {
+      if (!parseResult.success || parseResult.data.elements.length > 5000) {
         res.status(400).json({
           success: false,
           error: {
             code: 'VALIDATION_ERROR',
-            message: 'Invalid canvas elements payload',
+            message: 'Invalid or oversized canvas elements payload (max 5000 elements)',
           },
           timestamp: new Date().toISOString(),
         });
@@ -235,6 +315,8 @@ boardRouter.put(
         });
         return;
       }
+
+      boardWebSocketManager.syncElementsFromRest(code, parseResult.data.elements);
 
       res.status(200).json({
         success: true,
@@ -270,13 +352,51 @@ boardRouter.post(
         return;
       }
 
-      const clientId = (req.headers['x-client-id'] as string) || (req.query.clientId as string);
-      if (clientId && (await boardRoomService.isUserKicked(code, [clientId]))) {
+      const token = extractCreatorToken(req, res);
+      const room = await boardRoomService.getRoom(code, token);
+      if (!room) {
+        res.status(404).json({
+          success: false,
+          error: {
+            code: 'ROOM_NOT_FOUND',
+            message: 'Study room not found or expired',
+          },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      const kickIds = collectKickedCheckIdentifiers(req, code, Boolean(room.isCreator));
+      if (kickIds.length > 0 && (await boardRoomService.isUserKicked(code, kickIds))) {
         res.status(403).json({
           success: false,
           error: {
             code: 'USER_KICKED',
             message: 'You have been removed from this room by an admin.',
+          },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      if (room.isExpired) {
+        res.status(410).json({
+          success: false,
+          error: {
+            code: 'ROOM_EXPIRED',
+            message: 'This Study Board room has expired and its content was permanently deleted.',
+          },
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      if (!room.allowParticipantEditing && !room.isCreator) {
+        res.status(403).json({
+          success: false,
+          error: {
+            code: 'EDITING_LOCKED',
+            message: 'Only authorized Room Host can clear a locked board.',
           },
           timestamp: new Date().toISOString(),
         });
@@ -295,6 +415,8 @@ boardRouter.post(
         });
         return;
       }
+
+      boardWebSocketManager.syncClearFromRest(code);
 
       res.status(200).json({
         success: true,

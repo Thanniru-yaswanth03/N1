@@ -27,7 +27,7 @@ export function ReactionOverlay({ reactions }: ReactionOverlayProps) {
           <span className="text-3xl sm:text-4xl filter drop-shadow-md select-none transform transition-transform hover:scale-125">
             {rx.emoji}
           </span>
-          <span className="mt-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-black/60 backdrop-blur-xs text-white/90 border border-white/10 shadow-sm truncate max-w-[100px]">
+          <span className="mt-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-n1-surface-overlay/90 backdrop-blur-xs text-n1-text-primary border border-n1-border shadow-sm truncate max-w-[100px]">
             {rx.userName}
           </span>
         </div>

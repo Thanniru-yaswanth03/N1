@@ -70,7 +70,7 @@ export default function HelpPage() {
         <section id="pillar-drop">
           <Card variant="raised" className="p-6 sm:p-8 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-n1-purple/15 text-n1-purple-light flex items-center justify-center text-lg font-bold">
+              <div className="w-10 h-10 rounded-xl bg-n1-accent-soft text-n1-accent-text flex items-center justify-center text-lg font-bold">
                 📦
               </div>
               <div>
@@ -92,7 +92,7 @@ export default function HelpPage() {
                   <strong className="text-n1-text-primary">Auto-Destruct Timers:</strong> Configure drops to self-destruct in 15 minutes, 1 hour, 6 hours, 24 hours, or 7 days. Once the timer expires, files are permanently deleted.
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Argon2id Passphrase Protection:</strong> Optionally lock drops with a password. Passphrases are verified using server-side Argon2id key derivation.
+                  <strong className="text-n1-text-primary">Salted bcryptjs Passphrase Protection:</strong> Optionally lock drops with a password. Passphrases are verified using server-side salted bcryptjs hashing and scoped HMAC unlock tokens.
                 </li>
                 <li>
                   <strong className="text-n1-text-primary">Burn-After-Reading:</strong> Enable to purge the content immediately after the recipient opens or downloads it once.

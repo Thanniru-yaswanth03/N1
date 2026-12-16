@@ -24,9 +24,9 @@
     "express": "^4.21.2",
     "express-rate-limit": "^8.7.0",
     "helmet": "^8.0.0",
-    "mongoose": "^9.10.2",
-    "multer": "^2.4.0",
-    "ws": "^8.22.0",
+    "mongoose": "^9.13.6",
+    "multer": "^2.5.0",
+    "ws": "^8.23.3",
     "zod": "^3.24.2"
   },
   "devDependencies": {

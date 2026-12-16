@@ -25,7 +25,7 @@ test.describe('N1 Homepage, Navigation & Onboarding E2E Suite', () => {
   });
 
   test('Primary navigation links route correctly across all pillars and docs', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'networkidle' });
 
     // Navigate to Drop
     await page.locator('nav a', { hasText: 'Drop' }).click();

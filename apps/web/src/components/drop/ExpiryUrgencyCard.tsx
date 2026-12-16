@@ -185,12 +185,12 @@ export function ExpiryUrgencyCard({
         <div className="flex items-center gap-1.5 font-mono">
           <span className="text-n1-text-secondary font-semibold">Remaining:</span>
           {isExpired ? (
-            <span className="text-rose-400 font-bold">00:00:00 (Expunged from Server)</span>
+            <span className="text-n1-error-text font-bold">00:00:00 (Expunged from Server)</span>
           ) : (
             <span
               className={cn(
                 'font-bold text-sm tracking-wide',
-                isUrgent ? 'text-rose-400' : isWarning ? 'text-amber-400' : 'text-n1-purple-light'
+                isUrgent ? 'text-n1-error-text' : isWarning ? 'text-n1-warning-text' : 'text-n1-drop'
               )}
             >
               ⏱️ {formattedTimeText}

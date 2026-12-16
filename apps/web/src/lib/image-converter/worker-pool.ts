@@ -1,5 +1,8 @@
 import { decodeImageFile } from './decoder';
 import { transformAndEncodeImage } from './encoder';
+import { processingEngine } from '../processing/engine';
+import { ProcessingException } from '../processing/errors';
+import { SharedWorkerPool } from '../processing/worker-pool';
 import {
   AaeParsedData,
   ConversionSettings,
@@ -15,7 +18,12 @@ export interface ConversionJobInput {
   lowMemoryMode: boolean;
   nativeHeicSupported: boolean;
   aaeData?: AaeParsedData | null;
-  onProgress?: (stage: 'decoding' | 'converting', progress: number, sourceDims?: ImageDimensions) => void;
+  signal?: AbortSignal;
+  onProgress?: (
+    stage: 'decoding' | 'converting',
+    progress: number,
+    sourceDims?: ImageDimensions
+  ) => void;
 }
 
 export interface ConversionJobOutput {
@@ -28,12 +36,6 @@ export interface ConversionJobOutput {
   experimentalAaeApplied: boolean;
   experimentalAaeNote?: string;
   processingMs: number;
-}
-
-interface ManagedWorker {
-  id: number;
-  worker: Worker;
-  busy: boolean;
 }
 
 type WorkerInboundMessage =
@@ -69,186 +71,142 @@ type WorkerInboundMessage =
     };
 
 /**
- * Adaptive Web Worker Pool with Main-Thread Fallback & Crash Recovery.
- * Lazy-loads workers only when a batch starts and cleanly terminates all workers on dispose().
+ * Image Converter Worker Pool built directly atop N1's shared Web Worker pool
+ * with cooperative + worker-termination cancellation, idle worker reaping,
+ * main-thread fallback, and HEIC bitmap RPC bridging.
  */
 export class ImageWorkerPool {
-  private workers: ManagedWorker[] = [];
-  private activeJobHandlers = new Map<
-    string,
-    {
-      workerId: number;
-      onProgress?: ConversionJobInput['onProgress'];
-      resolve: (out: ConversionJobOutput) => void;
-      reject: (err: Error) => void;
-    }
-  >();
-  private maxWorkers: number;
-  private disposed = false;
+  private sharedPool: SharedWorkerPool;
   private useMainThreadFallback = false;
+  private disposed = false;
 
   constructor(maxWorkers = 2) {
-    this.maxWorkers = Math.max(1, Math.min(8, maxWorkers));
+    this.sharedPool = new SharedWorkerPool(
+      () =>
+        new Worker(new URL('./image-converter.worker.ts', import.meta.url), {
+          type: 'module',
+        }),
+      { maxWorkers, idleTimeoutMs: 20_000 }
+    );
+    processingEngine.setWorkerMetricsProvider(() => ({
+      active: this.sharedPool.getActiveWorkerCount(),
+      initMs: this.sharedPool.getInitDurationMs(),
+    }));
   }
 
   setMaxWorkers(nextCount: number): void {
-    this.maxWorkers = Math.max(1, Math.min(8, nextCount));
-    // Trim excess idle workers immediately
-    while (this.workers.length > this.maxWorkers) {
-      const idleIdx = this.workers.findIndex(w => !w.busy);
-      if (idleIdx === -1) break;
-      const [removed] = this.workers.splice(idleIdx, 1);
-      removed?.worker.terminate();
-    }
+    this.sharedPool.setMaxWorkers(nextCount);
   }
 
-  private spawnWorker(id: number): ManagedWorker | null {
-    if (
-      this.disposed ||
-      this.useMainThreadFallback ||
-      typeof Worker === 'undefined' ||
-      typeof OffscreenCanvas === 'undefined'
-    ) {
-      this.useMainThreadFallback = true;
-      return null;
-    }
-
-    try {
-      const worker = new Worker(
-        new URL('./image-converter.worker.ts', import.meta.url),
-        { type: 'module' }
-      );
-
-      const managed: ManagedWorker = { id, worker, busy: false };
-
-      worker.onmessage = async (event: MessageEvent<WorkerInboundMessage>) => {
-        const msg = event.data;
-        if (!msg) return;
-
-        if (msg.type === 'REQUEST_HEIC_BITMAP') {
-          try {
-            const { heicTo } = await import('heic-to/csp');
-            const bitmap = await heicTo({
-              blob: msg.blob,
-              type: 'bitmap',
-              options: { imageOrientation: 'from-image' },
-            });
-            worker.postMessage(
-              { type: 'HEIC_BITMAP_RESULT', requestId: msg.requestId, bitmap },
-              [bitmap]
-            );
-          } catch (err) {
-            worker.postMessage({
-              type: 'HEIC_BITMAP_RESULT',
-              requestId: msg.requestId,
-              error: err instanceof Error ? err.message : 'HEIC decoder failed',
-            });
-          }
-          return;
-        }
-
-        const handler = this.activeJobHandlers.get(msg.jobId);
-        if (!handler) return;
-
-        if (msg.type === 'JOB_PROGRESS') {
-          handler.onProgress?.(msg.stage, msg.progress, msg.sourceDimensions);
-          return;
-        }
-
-        if (msg.type === 'JOB_COMPLETE') {
-          this.activeJobHandlers.delete(msg.jobId);
-          managed.busy = false;
-          const blob = new Blob([msg.buffer], { type: msg.outputMime });
-          handler.resolve({
-            blob,
-            outputMime: msg.outputMime,
-            outputDimensions: msg.outputDimensions,
-            sourceDimensions: msg.sourceDimensions,
-            metadataPreserved: msg.metadataPreserved,
-            gpsStripped: msg.gpsStripped,
-            experimentalAaeApplied: msg.experimentalAaeApplied,
-            experimentalAaeNote: msg.experimentalAaeNote,
-            processingMs: msg.processingMs,
-          });
-          return;
-        }
-
-        if (msg.type === 'JOB_ERROR') {
-          this.activeJobHandlers.delete(msg.jobId);
-          managed.busy = false;
-          handler.reject(new Error(msg.error));
-        }
-      };
-
-      worker.onerror = ev => {
-        // Fail active job running on crashed worker and remove worker cleanly
-        for (const [jobId, handler] of this.activeJobHandlers.entries()) {
-          if (handler.workerId === id) {
-            this.activeJobHandlers.delete(jobId);
-            handler.reject(new Error(ev.message || 'Worker thread terminated unexpectedly'));
-          }
-        }
-        const idx = this.workers.findIndex(w => w.id === id);
-        if (idx !== -1) {
-          this.workers.splice(idx, 1);
-        }
-        try {
-          worker.terminate();
-        } catch {
-          // ignore
-        }
-      };
-
-      return managed;
-    } catch {
-      this.useMainThreadFallback = true;
-      return null;
-    }
+  getActiveWorkerCount(): number {
+    return this.sharedPool.getActiveWorkerCount();
   }
 
-  private acquireIdleWorker(): ManagedWorker | null {
-    const idle = this.workers.find(w => !w.busy);
-    if (idle) return idle;
-    if (this.workers.length < this.maxWorkers) {
-      const next = this.spawnWorker(Date.now() + this.workers.length + Math.random());
-      if (next) {
-        this.workers.push(next);
-        return next;
-      }
-    }
-    return null;
+  getInitDurationMs(): number | null {
+    return this.sharedPool.getInitDurationMs();
   }
 
   async runJob(input: ConversionJobInput): Promise<ConversionJobOutput> {
     if (this.disposed) {
-      throw new Error('Conversion worker pool has been terminated.');
+      throw new ProcessingException('CANCELLED', 'Conversion worker pool has been terminated.');
+    }
+    if (input.signal?.aborted) {
+      throw new ProcessingException('CANCELLED', 'Conversion cancelled before start.');
     }
 
-    const managed = this.acquireIdleWorker();
-    if (!managed || this.useMainThreadFallback) {
+    const canSpawnWorker =
+      !this.useMainThreadFallback &&
+      typeof Worker !== 'undefined' &&
+      typeof OffscreenCanvas !== 'undefined';
+
+    if (!canSpawnWorker) {
       return this.runOnMainThread(input);
     }
 
-    managed.busy = true;
-    return await new Promise<ConversionJobOutput>((resolve, reject) => {
-      this.activeJobHandlers.set(input.jobId, {
-        workerId: managed.id,
-        onProgress: input.onProgress,
-        resolve,
-        reject,
-      });
-
-      managed.worker.postMessage({
-        type: 'CONVERT_JOB',
+    try {
+      return await this.sharedPool.runWithWorker<ConversionJobOutput>({
         jobId: input.jobId,
-        file: input.file,
-        sourceFormat: input.sourceFormat,
-        settings: input.settings,
-        lowMemoryMode: input.lowMemoryMode,
-        nativeHeicSupported: input.nativeHeicSupported,
-        aaeData: input.aaeData,
+        attemptId: `img_${input.jobId}`,
+        timeoutMs: 120_000,
+        signal: input.signal,
+        message: {
+          type: 'CONVERT_JOB',
+          jobId: input.jobId,
+          file: input.file,
+          sourceFormat: input.sourceFormat,
+          settings: input.settings,
+          lowMemoryMode: input.lowMemoryMode,
+          nativeHeicSupported: input.nativeHeicSupported,
+          aaeData: input.aaeData,
+        },
+        onMessage: async (event: MessageEvent<WorkerInboundMessage>, helpers) => {
+          const msg = event.data;
+          if (!msg) return;
+
+          if (msg.type === 'REQUEST_HEIC_BITMAP') {
+            try {
+              const { heicTo } = await import('heic-to/csp');
+              const bitmap = await heicTo({
+                blob: msg.blob,
+                type: 'bitmap',
+                options: { imageOrientation: 'from-image' },
+              });
+              helpers.worker.postMessage(
+                { type: 'HEIC_BITMAP_RESULT', requestId: msg.requestId, bitmap },
+                [bitmap]
+              );
+            } catch (err) {
+              helpers.worker.postMessage({
+                type: 'HEIC_BITMAP_RESULT',
+                requestId: msg.requestId,
+                error: err instanceof Error ? err.message : 'HEIC decoder failed',
+              });
+            }
+            return;
+          }
+
+          if (msg.jobId !== input.jobId) return;
+
+          if (msg.type === 'JOB_PROGRESS') {
+            input.onProgress?.(msg.stage, msg.progress, msg.sourceDimensions);
+            return;
+          }
+
+          if (msg.type === 'JOB_COMPLETE') {
+            const blob = new Blob([msg.buffer], { type: msg.outputMime });
+            helpers.resolve({
+              blob,
+              outputMime: msg.outputMime,
+              outputDimensions: msg.outputDimensions,
+              sourceDimensions: msg.sourceDimensions,
+              metadataPreserved: msg.metadataPreserved,
+              gpsStripped: msg.gpsStripped,
+              experimentalAaeApplied: msg.experimentalAaeApplied,
+              experimentalAaeNote: msg.experimentalAaeNote,
+              processingMs: msg.processingMs,
+            });
+            return;
+          }
+
+          if (msg.type === 'JOB_ERROR') {
+            helpers.reject(new ProcessingException('ENCODE_FAILED', msg.error));
+          }
+        },
       });
-    });
+    } catch (err) {
+      if (err instanceof ProcessingException && err.code === 'CANCELLED') {
+        throw err;
+      }
+      // If browser failed to bootstrap module worker cleanly, transparently degrade once
+      if (
+        this.sharedPool.getTotalWorkerCount() === 0 &&
+        !(err instanceof ProcessingException && err.code === 'ENCODE_FAILED')
+      ) {
+        this.useMainThreadFallback = true;
+        return this.runOnMainThread(input);
+      }
+      throw err;
+    }
   }
 
   private async runOnMainThread(input: ConversionJobInput): Promise<ConversionJobOutput> {
@@ -260,8 +218,13 @@ export class ImageWorkerPool {
       lowMemoryMode,
       nativeHeicSupported,
       aaeData,
+      signal,
       onProgress,
     } = input;
+
+    if (signal?.aborted) {
+      throw new ProcessingException('CANCELLED', 'Conversion cancelled.');
+    }
 
     const needsSourceBytes =
       settings.metadataMode !== 'strip-all' &&
@@ -279,6 +242,10 @@ export class ImageWorkerPool {
       format: sourceFormat,
       nativeHeicSupported,
     });
+
+    if (signal?.aborted) {
+      throw new ProcessingException('CANCELLED', 'Conversion cancelled after decode.');
+    }
 
     const sourceDimensions = { width: decoded.width, height: decoded.height };
     onProgress?.('converting', 65, sourceDimensions);
@@ -305,19 +272,30 @@ export class ImageWorkerPool {
     };
   }
 
+  cancelJob(jobId: string): boolean {
+    return this.sharedPool.cancelJob(jobId);
+  }
+
   dispose(): void {
     this.disposed = true;
-    for (const [, handler] of this.activeJobHandlers.entries()) {
-      handler.reject(new Error('Conversion cancelled cleanly.'));
-    }
-    this.activeJobHandlers.clear();
-    for (const w of this.workers) {
-      try {
-        w.worker.terminate();
-      } catch {
-        // ignore
-      }
-    }
-    this.workers = [];
+    this.sharedPool.dispose();
+  }
+}
+
+let singletonImagePool: ImageWorkerPool | null = null;
+
+export function getSharedImageWorkerPool(maxWorkers = 2): ImageWorkerPool {
+  if (!singletonImagePool) {
+    singletonImagePool = new ImageWorkerPool(maxWorkers);
+  } else {
+    singletonImagePool.setMaxWorkers(maxWorkers);
+  }
+  return singletonImagePool;
+}
+
+export function disposeSharedImageWorkerPool(): void {
+  if (singletonImagePool) {
+    singletonImagePool.dispose();
+    singletonImagePool = null;
   }
 }

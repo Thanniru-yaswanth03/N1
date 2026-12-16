@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import {
   Card,
   Button,
@@ -20,6 +20,16 @@ import { formatBytes } from '../../../lib/utils';
 import { submitAbuseReport } from '../../../lib/admin-client';
 import { ExpiryUrgencyCard } from '../../../components/drop/ExpiryUrgencyCard';
 import { apiClient } from '../../../lib/api-client';
+import {
+  FILE_STUDIO_TARGET,
+  IMAGE_STUDIO_TARGET,
+  LENS_INSPECTOR_TARGET,
+  MEDIA_STUDIO_TARGET,
+  OCR_STUDIO_TARGET,
+  PAIR_TARGET,
+  PDF_STUDIO_TARGET,
+  handoffStore,
+} from '../../../lib/handoff/handoff-store';
 
 interface PublicFileMeta {
   id: string;
@@ -58,11 +68,15 @@ interface PreviewState {
 
 export default function ViewDropPage() {
   const params = useParams();
+  const router = useRouter();
   const rawCode = (params?.['code'] as string) || '';
   const code = rawCode.toUpperCase().trim();
 
   const [isLoading, setIsLoading] = useState(true);
   const [drop, setDrop] = useState<DropData | null>(null);
+  const sessionBlobCacheRef = useRef<Map<string, Blob>>(new Map());
+  const [burnCacheNotice, setBurnCacheNotice] = useState<string | null>(null);
+  const [studioHandoffError, setStudioHandoffError] = useState<string | null>(null);
 
   // Authentication & Passphrase
   const [unlockPassword, setUnlockPassword] = useState('');
@@ -488,6 +502,77 @@ export default function ViewDropPage() {
     }
   };
 
+  const handleSendDropFileToStudio = (
+    file: PublicFileMeta,
+    targetSlug: string,
+    routePath: string
+  ) => {
+    setStudioHandoffError(null);
+    const dispatchCachedBlob = async (blob: Blob) => {
+      const f = new File([blob], file.name, {
+        type: file.mimeType || blob.type || 'application/octet-stream',
+      });
+      const res = await handoffStore.dispatchToTool({
+        sourceOwner: `drop:${code}`,
+        targetSlug,
+        kind: 'file',
+        title: file.name,
+        files: [f],
+        mode: 'standalone',
+      });
+      if (!res.ok) {
+        setStudioHandoffError(res.message || 'Target module rejected file type.');
+        return;
+      }
+      router.push(routePath);
+    };
+
+    const cached = sessionBlobCacheRef.current.get(file.id);
+    if (cached) {
+      void dispatchCachedBlob(cached);
+      return;
+    }
+
+    const fetchAndDispatch = async () => {
+      try {
+        const res = await fetch(getDownloadUrl(file, true));
+        if (res.status === 410 || res.status === 404) {
+          setStudioHandoffError('This Drop expired or was already consumed by a burn-after-reading request.');
+          return;
+        }
+        if (!res.ok) {
+          setStudioHandoffError(`Authorized fetch failed (HTTP ${res.status}).`);
+          return;
+        }
+        const blob = await res.blob();
+        sessionBlobCacheRef.current.set(file.id, blob);
+        if (drop?.burnAfterReading) {
+          setBurnCacheNotice(
+            `Cached "${file.name}" in local session RAM after single authorized read — reuse in Studios without re-consuming this burn Drop.`
+          );
+        }
+        await dispatchCachedBlob(blob);
+      } catch {
+        setStudioHandoffError('Network error retrieving file for local Studio handoff.');
+      }
+    };
+
+    if (drop?.burnAfterReading) {
+      setBurnPrompt({
+        isOpen: true,
+        title: `Open "${file.name}" in Local Studio?`,
+        description:
+          'Fetching this file for local processing will consume and destroy this burn-after-reading Drop on the server once. N1 caches it locally for your session so subsequent local studio switches never re-consume it.',
+        action: () => {
+          setBurnPrompt(prev => ({ ...prev, isOpen: false }));
+          void fetchAndDispatch();
+        },
+      });
+    } else {
+      void fetchAndDispatch();
+    }
+  };
+
   // Compute text statistics
   const textStats = useMemo(() => {
     if (!drop?.textContent) return null;
@@ -646,7 +731,7 @@ export default function ViewDropPage() {
         <Breadcrumbs items={[{ label: 'Drop', href: '/drop' }, { label: 'Unlock', active: true }]} className="mb-6" />
         <Card variant="raised" className="p-7 sm:p-9 border-n1-border shadow-2xl relative">
           <form onSubmit={handleUnlock} className="space-y-6 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-n1-purple/15 text-n1-purple-light flex items-center justify-center mx-auto border border-n1-purple/30 shadow-[0_0_20px_rgba(124,58,237,0.2)]">
+            <div className="w-14 h-14 rounded-2xl bg-n1-drop-soft text-n1-drop flex items-center justify-center mx-auto border border-n1-drop-border shadow-n1-sm">
               <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
                   strokeLinecap="round"
@@ -676,7 +761,7 @@ export default function ViewDropPage() {
             </div>
 
             {unlockError && (
-              <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs text-left animate-fadeIn">
+              <div className="p-3.5 rounded-xl bg-n1-error-soft border border-n1-error-border text-n1-error-text text-xs text-left animate-fadeIn">
                 {unlockError}
               </div>
             )}
@@ -755,7 +840,7 @@ export default function ViewDropPage() {
     if (type === 'image') {
       return (
         <svg
-          className="w-5 h-5 text-purple-400"
+          className="w-5 h-5 text-n1-drop"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -840,7 +925,7 @@ export default function ViewDropPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-n1-border-subtle">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-2xl font-black font-mono tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-n1-purple-light via-purple-300 to-n1-gold">
+              <span className="text-2xl font-black font-mono tracking-wider text-n1-drop">
                 DROP #{code}
               </span>
 
@@ -916,13 +1001,13 @@ export default function ViewDropPage() {
 
         {/* Burn-After-Reading Alert Banner */}
         {drop?.burnAfterReading && (
-          <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3 text-left">
+          <div className="p-4 rounded-xl bg-n1-warning-soft border border-n1-warning-border flex items-start gap-3 text-left">
             <span className="text-xl shrink-0 mt-0.5">🔥</span>
             <div className="space-y-1 text-xs">
-              <p className="font-bold text-amber-300 uppercase tracking-wide">
+              <p className="font-bold text-n1-warning-text uppercase tracking-wide">
                 Burn-After-Reading Active
               </p>
-              <p className="text-amber-200/90 leading-relaxed">
+              <p className="text-n1-text-secondary leading-relaxed">
                 {drop.dropType === 'text'
                   ? 'This confidential text drop has self-destructed on the server. Copy or save your text now; once you close or reload this window, it cannot be retrieved again.'
                   : 'Downloading files from this drop will permanently destroy them on the server immediately. Make sure to download or save your files now.'}
@@ -933,9 +1018,9 @@ export default function ViewDropPage() {
 
         {/* View Limit Warning */}
         {drop?.maxViews && drop.viewCount && drop.viewCount >= drop.maxViews && (
-          <div className="p-3.5 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center gap-2.5 text-xs text-purple-300 text-left">
+          <div className="p-3.5 rounded-xl bg-n1-drop-soft border border-n1-drop-border flex items-center gap-2.5 text-xs text-n1-drop text-left">
             <svg
-              className="w-4 h-4 shrink-0 text-purple-400"
+              className="w-4 h-4 shrink-0 text-n1-drop"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -1011,7 +1096,7 @@ export default function ViewDropPage() {
             </div>
 
             {/* Monospace scrollable container with word wrapping */}
-            <div className="relative rounded-2xl border border-n1-border bg-[#0a0a12] p-5 shadow-inner">
+            <div className="relative rounded-2xl border border-n1-border bg-n1-surface-recessed p-5 shadow-inner">
               <pre className="font-mono text-sm text-n1-text-primary whitespace-pre-wrap break-words leading-relaxed select-all max-h-[500px] overflow-y-auto">
                 {drop.textContent}
               </pre>
@@ -1091,8 +1176,86 @@ export default function ViewDropPage() {
                       </div>
                     </div>
 
-                    {/* Action Buttons: Preview & Download */}
-                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                    {/* Action Buttons: Preview, Studio Handoffs & Download */}
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0 self-end sm:self-auto">
+                      {getFileType(file.extension) === 'image' && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            handleSendDropFileToStudio(file, IMAGE_STUDIO_TARGET, '/studio/image')
+                          }
+                          className="text-xs"
+                        >
+                          Image Studio
+                        </Button>
+                      )}
+                      {getFileType(file.extension) === 'pdf' && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            handleSendDropFileToStudio(file, PDF_STUDIO_TARGET, '/studio/pdf')
+                          }
+                          className="text-xs"
+                        >
+                          PDF Studio
+                        </Button>
+                      )}
+                      {(getFileType(file.extension) === 'image' ||
+                        getFileType(file.extension) === 'pdf') && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            handleSendDropFileToStudio(file, OCR_STUDIO_TARGET, '/studio/ocr')
+                          }
+                          className="text-xs"
+                        >
+                          OCR
+                        </Button>
+                      )}
+                      {(file.mimeType.startsWith('audio/') ||
+                        file.mimeType.startsWith('video/')) && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            handleSendDropFileToStudio(file, MEDIA_STUDIO_TARGET, '/studio/media')
+                          }
+                          className="text-xs"
+                        >
+                          Media Studio
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          handleSendDropFileToStudio(file, LENS_INSPECTOR_TARGET, '/inspect')
+                        }
+                        className="text-xs"
+                      >
+                        Lens
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          handleSendDropFileToStudio(file, FILE_STUDIO_TARGET, '/studio/file')
+                        }
+                        className="text-xs"
+                      >
+                        File Studio
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleSendDropFileToStudio(file, PAIR_TARGET, '/pair')}
+                        className="text-xs"
+                      >
+                        Pair Device
+                      </Button>
                       {supportsPreview && (
                         <Button
                           variant="secondary"
@@ -1102,7 +1265,7 @@ export default function ViewDropPage() {
                           aria-label={`Preview ${file.name}`}
                         >
                           <svg
-                            className="w-3.5 h-3.5 text-n1-purple-light"
+                            className="w-3.5 h-3.5 text-n1-drop"
                             fill="none"
                             viewBox="0 0 24 24"
                             stroke="currentColor"
@@ -1155,6 +1318,19 @@ export default function ViewDropPage() {
         )}
       </Card>
 
+      {(burnCacheNotice || studioHandoffError) && (
+        <div
+          role="status"
+          className={`rounded-xl border px-3.5 py-2 text-xs ${
+            studioHandoffError
+              ? 'border-n1-error-border bg-n1-error-soft text-n1-error-text'
+              : 'border-n1-accent-border bg-n1-accent-soft text-n1-accent-text'
+          }`}
+        >
+          {studioHandoffError || burnCacheNotice}
+        </div>
+      )}
+
       {/* Subtle Privacy & Report Footer */}
       <div className="flex items-center justify-between text-xs text-n1-text-muted px-2 py-1">
         <span className="flex items-center gap-1.5 font-mono text-[11px]">
@@ -1193,7 +1369,7 @@ export default function ViewDropPage() {
         <div className="space-y-4">
           {/* Image Preview */}
           {previewState.type === 'image' && previewState.file && (
-            <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-[#08080d] border border-n1-border overflow-hidden">
+            <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-n1-surface-recessed border border-n1-border overflow-hidden">
               <img
                 src={getDownloadUrl(previewState.file, true)}
                 alt={previewState.file.name}
@@ -1204,7 +1380,7 @@ export default function ViewDropPage() {
 
           {/* PDF Preview */}
           {previewState.type === 'pdf' && previewState.file && (
-            <div className="rounded-xl border border-n1-border overflow-hidden bg-[#08080d]">
+            <div className="rounded-xl border border-n1-border overflow-hidden bg-n1-surface-recessed">
               <iframe
                 src={getDownloadUrl(previewState.file, true)}
                 title={previewState.file.name}
@@ -1222,7 +1398,7 @@ export default function ViewDropPage() {
                   <span className="text-xs text-n1-text-secondary">Loading text contents...</span>
                 </div>
               ) : previewState.textError ? (
-                <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+                <div className="p-4 rounded-xl bg-n1-error-soft border border-n1-error-border text-n1-error-text text-xs">
                   {previewState.textError}
                 </div>
               ) : (
@@ -1286,8 +1462,8 @@ export default function ViewDropPage() {
         size="sm"
       >
         <div className="space-y-4 text-left">
-          <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs space-y-2">
-            <p className="font-bold text-amber-300">⚠️ Permanent Self-Destruction Warning</p>
+          <div className="p-4 rounded-xl bg-n1-warning-soft border border-n1-warning-border text-n1-text-secondary text-xs space-y-2">
+            <p className="font-bold text-n1-warning-text">⚠️ Permanent Self-Destruction Warning</p>
             <p className="leading-relaxed">{burnPrompt.description}</p>
           </div>
 
@@ -1315,8 +1491,8 @@ export default function ViewDropPage() {
       >
         {reportSuccessMessage ? (
           <div className="space-y-4 text-left">
-            <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs space-y-1">
-              <p className="font-bold text-emerald-400">✓ Report Received</p>
+            <div className="p-4 rounded-xl bg-n1-success-soft border border-n1-success-border text-n1-success-text text-xs space-y-1">
+              <p className="font-bold text-n1-success-text">✓ Report Received</p>
               <p>{reportSuccessMessage}</p>
             </div>
             <div className="flex justify-end pt-2">
@@ -1339,7 +1515,7 @@ export default function ViewDropPage() {
             </p>
 
             {reportErrorMessage && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+              <div className="p-3 rounded-xl bg-n1-error-soft border border-n1-error-border text-n1-error-text text-xs">
                 {reportErrorMessage}
               </div>
             )}

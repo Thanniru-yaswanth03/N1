@@ -30,12 +30,10 @@ export function ProgressBar({
   const percentage = Math.min(100, Math.max(0, (value / max) * 100));
 
   const variantStyles: Record<ProgressVariant, string> = {
-    primary:
-      'bg-gradient-to-r from-n1-purple to-n1-purple-light shadow-[0_0_12px_rgba(124,58,237,0.35)]',
-    gold: 'bg-gradient-to-r from-amber-500 to-n1-gold shadow-[0_0_12px_rgba(245,197,24,0.3)]',
-    success:
-      'bg-gradient-to-r from-emerald-600 to-emerald-400 shadow-[0_0_12px_rgba(34,197,94,0.3)]',
-    error: 'bg-gradient-to-r from-red-600 to-red-400 shadow-[0_0_12px_rgba(239,68,68,0.3)]',
+    primary: 'bg-n1-accent',
+    gold: 'bg-n1-gold',
+    success: 'bg-n1-success',
+    error: 'bg-n1-error',
   };
 
   const sizeStyles: Record<ProgressSize, string> = {
@@ -49,7 +47,7 @@ export function ProgressBar({
       {(showLabel || label) && (
         <div className="flex items-center justify-between text-xs font-medium text-n1-text-secondary">
           <span>{label || 'Progress'}</span>
-          <span>{indeterminate ? 'Processing...' : `${Math.round(percentage)}%`}</span>
+          <span className="type-stat">{indeterminate ? 'Processing...' : `${Math.round(percentage)}%`}</span>
         </div>
       )}
 
@@ -59,26 +57,20 @@ export function ProgressBar({
         aria-valuemin={0}
         aria-valuemax={max}
         className={cn(
-          'w-full bg-n1-surface-raised border border-n1-border-subtle rounded-full overflow-hidden relative',
+          'w-full bg-n1-surface-recessed border border-n1-border-subtle rounded-full overflow-hidden relative',
           sizeStyles[size]
         )}
       >
         {indeterminate ? (
           <div
-            className={cn(
-              'h-full w-1/3 rounded-full animate-[indeterminate_1.5s_infinite_ease-in-out]',
-              variantStyles[variant]
-            )}
+            className={cn('h-full w-1/3 rounded-full', variantStyles[variant])}
             style={{
               animation: 'indeterminate 1.5s infinite ease-in-out',
             }}
           />
         ) : (
           <div
-            className={cn(
-              'h-full rounded-full transition-all duration-300 ease-out',
-              variantStyles[variant]
-            )}
+            className={cn('h-full rounded-full transition-all duration-300 ease-out', variantStyles[variant])}
             style={{ width: `${percentage}%` }}
           />
         )}

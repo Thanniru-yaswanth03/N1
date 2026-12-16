@@ -15,10 +15,28 @@ import { Drop } from '../models/drop.model.js';
 import { DropFile } from '../models/drop-file.model.js';
 import { AbuseReport as AbuseReportModel } from '../models/abuse-report.model.js';
 import { BlockedSource } from '../models/blocked-source.model.js';
+import { RevokedToken } from '../models/revoked-token.model.js';
 import { storageService } from './storage.service.js';
 import { auditLogger } from './audit-logger.service.js';
 
 export class AdminService {
+  private readonly revokedTokenKeys = new Map<string, number>();
+
+  private sweepExpiredRevocations(now = Date.now()): void {
+    for (const [key, exp] of this.revokedTokenKeys.entries()) {
+      if (exp <= now) {
+        this.revokedTokenKeys.delete(key);
+      }
+    }
+  }
+
+  private getTokenRevocationKey(token: string, jti?: unknown): string {
+    if (typeof jti === 'string' && jti.length > 0) {
+      return `jti:${jti}`;
+    }
+    return `sha256:${crypto.createHash('sha256').update(token).digest('hex')}`;
+  }
+
   /**
    * Constant-time comparison of admin credentials.
    */
@@ -50,6 +68,7 @@ export class AdminService {
     const payload = JSON.stringify({
       sub: username,
       role: 'admin',
+      jti: crypto.randomUUID(),
       exp,
     });
 
@@ -91,10 +110,87 @@ export class AdminService {
         return { valid: false };
       }
 
+      const now = Date.now();
+      this.sweepExpiredRevocations(now);
+      const revKey = this.getTokenRevocationKey(token, payload.jti);
+      if (this.revokedTokenKeys.has(revKey)) {
+        return { valid: false };
+      }
+
       return { valid: true, username: payload.sub };
     } catch {
       return { valid: false };
     }
+  }
+
+  /**
+   * Server-side SEC-09 revocation on explicit logout (effective until natural token exp).
+   */
+  revokeAdminToken(token: string): boolean {
+    if (!token || typeof token !== 'string') return false;
+    const parts = token.split('.');
+    if (parts.length !== 2 || !parts[0]) return false;
+    try {
+      const payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+      const exp = typeof payload.exp === 'number' && Number.isFinite(payload.exp)
+        ? payload.exp
+        : Date.now() + 2 * 60 * 60 * 1000;
+      const revKey = this.getTokenRevocationKey(token, payload.jti);
+      this.revokedTokenKeys.set(revKey, exp);
+      if (this.revokedTokenKeys.size > 500) {
+        this.sweepExpiredRevocations();
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async verifyAdminTokenAsync(token: string): Promise<{ valid: boolean; username?: string }> {
+    const syncRes = this.verifyAdminToken(token);
+    if (!syncRes.valid) return { valid: false };
+
+    if (mongoose.connection.readyState === 1) {
+      const parts = token.split('.');
+      try {
+        const payload = JSON.parse(Buffer.from(parts[0]!, 'base64url').toString('utf8'));
+        const revKey = this.getTokenRevocationKey(token, payload.jti);
+        const found = await RevokedToken.exists({
+          tokenKey: revKey,
+          expiresAt: { $gt: new Date() },
+        });
+        if (found) {
+          this.revokedTokenKeys.set(revKey, Number(payload.exp) || Date.now() + 3600_000);
+          return { valid: false };
+        }
+      } catch {
+        return { valid: false };
+      }
+    }
+    return syncRes;
+  }
+
+  async revokeAdminTokenAsync(token: string): Promise<boolean> {
+    const ok = this.revokeAdminToken(token);
+    if (!ok) return false;
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const parts = token.split('.');
+        const payload = JSON.parse(Buffer.from(parts[0]!, 'base64url').toString('utf8'));
+        const exp = typeof payload.exp === 'number' && Number.isFinite(payload.exp)
+          ? payload.exp
+          : Date.now() + 2 * 60 * 60 * 1000;
+        const revKey = this.getTokenRevocationKey(token, payload.jti);
+        await RevokedToken.updateOne(
+          { tokenKey: revKey },
+          { $set: { tokenKey: revKey, expiresAt: new Date(exp) } },
+          { upsert: true }
+        );
+      } catch {
+        // Non-fatal fallback: in-memory revocation remains enforced for active process
+      }
+    }
+    return true;
   }
 
   /**
@@ -127,8 +223,9 @@ export class AdminService {
       filter['type'] = options.type;
     }
     if (options.search) {
-      const clean = options.search.toUpperCase().trim();
-      filter['code'] = { $regex: clean };
+      const clean = options.search.toUpperCase().trim().slice(0, 16);
+      const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter['code'] = { $regex: escaped };
     }
 
     const [docs, total] = await Promise.all([
@@ -217,9 +314,11 @@ export class AdminService {
     // Delete file records
     await DropFile.deleteMany({ dropId: drop._id.toString() }).exec();
 
-    // Mark drop as deleted
+    // Mark drop as deleted and clear byte counters so telemetry reflects purged state
     drop.status = 'deleted';
     drop.textContent = null;
+    drop.fileCount = 0;
+    drop.totalSizeBytes = 0;
     drop.isExpired = true;
     await drop.save();
 
@@ -247,6 +346,7 @@ export class AdminService {
 
     const docs = await AbuseReportModel.find(filter)
       .sort({ createdAt: -1 })
+      .limit(500)
       .lean()
       .exec();
 
@@ -368,6 +468,8 @@ export class AdminService {
 
     const mem = process.memoryUsage();
 
+    const { expirationService } = await import('./expiration.service.js');
+
     return {
       status: dbStatus === 'connected' ? 'healthy' : 'degraded',
       uptimeSeconds: Math.floor(process.uptime()),
@@ -382,7 +484,7 @@ export class AdminService {
         latencyMs,
       },
       worker: {
-        active: true,
+        active: expirationService.isRunning(),
         intervalSeconds: env.CLEANUP_INTERVAL_SECONDS,
       },
     };

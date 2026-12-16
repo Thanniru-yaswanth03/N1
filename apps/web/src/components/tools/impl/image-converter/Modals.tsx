@@ -6,7 +6,11 @@ import { Button } from '../../../ui/Button';
 import { Badge } from '../../../ui/Badge';
 import { formatBytes } from '../../../../lib/utils';
 import { buildAaeMetadataExportJson } from '../../../../lib/image-converter/aae-matcher';
-import { decodeImageFile } from '../../../../lib/image-converter/decoder';
+import { getSharedImageWorkerPool } from '../../../../lib/image-converter/worker-pool';
+import {
+  createTrackedObjectUrl,
+  revokeTrackedObjectUrl,
+} from '../../../../lib/image-converter/memory-manager';
 import {
   exportConversionReportFile,
   getConvertedBlobForItem,
@@ -40,6 +44,8 @@ export function BeforeAfterModal({
     if (!item) return;
     let cancelled = false;
     const urlsToRevoke: string[] = [];
+    const previewAbort = new AbortController();
+    const previewWorkerPool = getSharedImageWorkerPool();
 
     async function loadPreviews() {
       if (!item) return;
@@ -49,15 +55,13 @@ export function BeforeAfterModal({
       setAfterUrl(null);
 
       try {
-        // Load converted output URL if complete
         const outBlob = await getConvertedBlobForItem(item, sessionId);
         if (!cancelled && outBlob) {
-          const outUrl = URL.createObjectURL(outBlob);
+          const outUrl = createTrackedObjectUrl(outBlob);
           urlsToRevoke.push(outUrl);
           setAfterUrl(outUrl);
         }
 
-        // Load original image URL (decoding HEIC/TIFF cleanly for Chrome/Firefox preview if needed)
         const fmt = item.detection.detectedFormat;
         if (
           fmt === 'jpg' ||
@@ -69,46 +73,48 @@ export function BeforeAfterModal({
           fmt === 'avif' ||
           ((fmt === 'heic' || fmt === 'heif') && nativeHeicSupported)
         ) {
-          const srcUrl = URL.createObjectURL(item.file);
+          const srcUrl = createTrackedObjectUrl(item.file);
           urlsToRevoke.push(srcUrl);
           if (!cancelled) setBeforeUrl(srcUrl);
         } else {
-          const decoded = await decodeImageFile({
-            blob: item.file,
-            format: fmt,
+          const previewResult = await previewWorkerPool.runJob({
+            jobId: `preview_${item.id}_${Date.now()}`,
+            file: item.file,
+            sourceFormat: fmt,
+            lowMemoryMode: true,
             nativeHeicSupported,
+            signal: previewAbort.signal,
+            settings: {
+              outputFormat: 'png',
+              quality: 90,
+              resizeMode: 'custom',
+              targetWidth: 1400,
+              targetHeight: 1400,
+              scalePercent: 100,
+              maintainAspectRatio: true,
+              fitMode: 'fit-within',
+              rotation: 0,
+              flipHorizontal: false,
+              flipVertical: false,
+              preserveTransparency: true,
+              backgroundColor: '#ffffff',
+              preserveOriginalFilename: true,
+              filenamePrefix: '',
+              filenameSuffix: '',
+              sequentialNaming: false,
+              sequentialStart: 1,
+              metadataMode: 'strip-all',
+              applyExperimentalAaeAdjustments: false,
+            },
           });
-          const canvas = document.createElement('canvas');
-          const maxPreview = 1400;
-          const scale = Math.min(1, maxPreview / Math.max(decoded.width, decoded.height));
-          canvas.width = Math.max(1, Math.round(decoded.width * scale));
-          canvas.height = Math.max(1, Math.round(decoded.height * scale));
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            if (decoded.bitmap) {
-              ctx.drawImage(decoded.bitmap, 0, 0, canvas.width, canvas.height);
-              decoded.bitmap.close();
-            } else if (decoded.imageData) {
-              const tmp = document.createElement('canvas');
-              tmp.width = decoded.width;
-              tmp.height = decoded.height;
-              tmp.getContext('2d')?.putImageData(decoded.imageData, 0, 0);
-              ctx.drawImage(tmp, 0, 0, canvas.width, canvas.height);
-              tmp.width = 0;
-              tmp.height = 0;
-            }
-            const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/png'));
-            canvas.width = 0;
-            canvas.height = 0;
-            if (blob && !cancelled) {
-              const srcUrl = URL.createObjectURL(blob);
-              urlsToRevoke.push(srcUrl);
-              setBeforeUrl(srcUrl);
-            }
+          if (previewResult.blob && !cancelled) {
+            const srcUrl = createTrackedObjectUrl(previewResult.blob);
+            urlsToRevoke.push(srcUrl);
+            setBeforeUrl(srcUrl);
           }
         }
       } catch (err) {
-        if (!cancelled) {
+        if (!cancelled && !previewAbort.signal.aborted) {
           setPreviewError(
             err instanceof Error ? err.message : 'Unable to render comparison preview.'
           );
@@ -122,8 +128,9 @@ export function BeforeAfterModal({
 
     return () => {
       cancelled = true;
+      previewAbort.abort();
       for (const u of urlsToRevoke) {
-        URL.revokeObjectURL(u);
+        revokeTrackedObjectUrl(u);
       }
     };
   }, [item, sessionId, nativeHeicSupported]);
@@ -150,14 +157,14 @@ export function BeforeAfterModal({
         )}
 
         {previewError && (
-          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
+          <div className="p-4 rounded-xl bg-n1-error-soft border border-n1-error-border text-xs text-n1-error-text">
             {previewError}
           </div>
         )}
 
         {!loading && beforeUrl && (
           <div className="space-y-3">
-            <div className="relative w-full h-[340px] sm:h-[440px] rounded-xl overflow-hidden border border-n1-border bg-[#0b0b11] select-none">
+            <div className="relative w-full h-[340px] sm:h-[440px] rounded-xl overflow-hidden border border-n1-border bg-n1-surface-recessed select-none">
               {/* Checkerboard for transparent comparison */}
               <div
                 className="absolute inset-0 opacity-20"
@@ -211,11 +218,11 @@ export function BeforeAfterModal({
               )}
 
               {/* Labels */}
-              <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-black/75 text-[11px] font-mono text-white pointer-events-none">
+              <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-n1-surface-overlay/90 border border-n1-border text-[11px] font-mono text-n1-text-primary pointer-events-none">
                 Before · {item.detection.detectedFormat.toUpperCase()} ({formatBytes(item.size)})
               </div>
               {afterUrl && (
-                <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-black/75 text-[11px] font-mono text-emerald-300 pointer-events-none">
+                <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-n1-surface-overlay/90 border border-n1-success-border text-[11px] font-mono text-n1-success-text pointer-events-none">
                   After · {item.outputFormat?.toUpperCase()} ({formatBytes(item.outputSize || 0)})
                 </div>
               )}
@@ -707,7 +714,7 @@ export function UsageGuideModal({
           <p>
             An <strong>.AAE file is an XML/binary property list recipe, NOT an image</strong>. This tool automatically detects AAE sidecars, links them to their matching original HEIC/JPG files in the same folder, flags missing or ambiguous pairs, and lets you manually link pairs or export the AAE metadata JSON.
           </p>
-          <p className="text-amber-300">
+          <p className="text-n1-warning-text font-medium">
             Why proprietary edits aren’t cloned pixel-for-pixel: Apple Photos’ Smart Tone, Depth/Portrait Lighting, and Brilliance rely on Apple-only CoreImage shaders. Rather than silently faking a reconstruction, N1 clearly discloses opaque edits and lets you convert the unedited original or enable the Experimental Renderer for basic crop/straighten/mono transforms.
           </p>
         </section>

@@ -12,6 +12,7 @@ import {
   getTemplateElements,
 } from '@n1/shared';
 import {
+  classifyBoardLoadError,
   fetchBoardRoom,
   connectBoardSocket,
   syncBoardElements,
@@ -28,7 +29,18 @@ import {
   exportBoardAsPng,
   exportBoardAsSvg,
   exportBoardAsJson,
+  renderBoardToPngBlob,
 } from '../../../lib/board-export';
+import { fileToBoundedBoardImageElement } from '../../../lib/board-image';
+import {
+  BOARD_TARGET,
+  IMAGE_STUDIO_TARGET,
+  PDF_STUDIO_TARGET,
+  handoffStore,
+  useIncomingToolHandoff,
+} from '../../../lib/handoff/handoff-store';
+import type { ResolvedToolHandoff } from '../../../lib/handoff/types';
+import { dispatchFilesToDropStaging } from '../../../lib/handoff/cross-pillar';
 import { BoardCanvas, RemoteLiveStroke } from '../../../components/board/BoardCanvas';
 import { BoardToolbar, CanvasTool } from '../../../components/board/BoardToolbar';
 import { BoardHeader } from '../../../components/board/BoardHeader';
@@ -57,7 +69,10 @@ export default function StudyBoardRoomPage() {
   // Room metadata & Role state
   const [room, setRoom] = useState<BoardRoomDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<{
+    title: string;
+    message: string;
+  } | null>(null);
   const [isExpired, setIsExpired] = useState(false);
   const [isCreator, setIsCreator] = useState<boolean>(false);
   const [userRole, setUserRole] = useState<'admin' | 'participant'>('participant');
@@ -77,6 +92,15 @@ export default function StudyBoardRoomPage() {
     timestamp: number;
   } | null>(null);
   const activityTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const reactionTimersRef = useRef<Set<NodeJS.Timeout>>(new Set());
+  const [boardToast, setBoardToast] = useState<string | null>(null);
+
+  const showBoardToast = useCallback((message: string) => {
+    setBoardToast(message);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setBoardToast(null), 3500);
+  }, []);
 
   // Active canvas state
   const [elements, setElements] = useState<BoardElement[]>([]);
@@ -115,6 +139,11 @@ export default function StudyBoardRoomPage() {
 
   // Kicked modal notification
   const [kickedModalReason, setKickedModalReason] = useState<string | null>(null);
+  const [pendingBoardHandoff, setPendingBoardHandoff] = useState<ResolvedToolHandoff | null>(null);
+
+  useIncomingToolHandoff(BOARD_TARGET, handoff => {
+    setPendingBoardHandoff(handoff);
+  });
 
   // Auto-focus on Admin activity (drawings, notes, edits)
   const [autoFocusEnabled, setAutoFocusEnabled] = useState<boolean>(true);
@@ -193,14 +222,15 @@ export default function StudyBoardRoomPage() {
         historyRef.current = [initElems];
         setLoading(false);
       })
-      .catch(err => {
+      .catch((err: unknown) => {
         if (!mounted) return;
-        if (err.code === 'USER_KICKED' || isUserKickedLocally(roomCode)) {
-          setKickedModalReason(err.message || 'You have been removed from this study room by an admin.');
+        const apiErr = err as { code?: string; message?: string };
+        if (apiErr?.code === 'USER_KICKED' || isUserKickedLocally(roomCode)) {
+          setKickedModalReason(apiErr.message || 'You have been removed from this study room by an admin.');
           setLoading(false);
           return;
         }
-        setLoadError((err as Error).message || 'Failed to load study room');
+        setLoadError(classifyBoardLoadError(err));
         setLoading(false);
       });
 
@@ -445,9 +475,11 @@ export default function StudyBoardRoomPage() {
           xPercent,
         };
         setFloatingReactions(prev => [...prev, item]);
-        setTimeout(() => {
+        const reactionTimer = setTimeout(() => {
+          reactionTimersRef.current.delete(reactionTimer);
           setFloatingReactions(prev => prev.filter(r => r.id !== rx.id));
         }, 2700);
+        reactionTimersRef.current.add(reactionTimer);
       },
       onUserKicked: evt => {
         setPeerUsers(prev => prev.filter(u => u.id !== evt.userId));
@@ -493,7 +525,7 @@ export default function StudyBoardRoomPage() {
       onError: msg => {
         // Only treat as fatal loadError if the room itself is not found and hasn't been loaded via REST
         if (msg === 'Study room not found' && !room) {
-          setLoadError(msg);
+          setLoadError({ title: 'Room Not Found', message: msg });
         } else {
           console.warn('[BoardSocket] Non-fatal socket error:', msg);
         }
@@ -516,8 +548,11 @@ export default function StudyBoardRoomPage() {
       socket.disconnect();
       if (activityTimerRef.current) clearTimeout(activityTimerRef.current);
       if (userExploringTimerRef.current) clearTimeout(userExploringTimerRef.current);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      reactionTimersRef.current.forEach(t => clearTimeout(t));
+      reactionTimersRef.current.clear();
     };
-  }, [roomCode, isExpired, loading]);
+  }, [roomCode, isExpired]);
 
   // Push history state with deduplication to prevent dead undo clicks
   const handleHistoryPush = useCallback(
@@ -548,6 +583,79 @@ export default function StudyBoardRoomPage() {
     },
     []
   );
+
+  useEffect(() => {
+    if (!pendingBoardHandoff || loading || !isConnected) return;
+    const handoff = pendingBoardHandoff;
+    setPendingBoardHandoff(null);
+
+    if (!room || kickedModalReason || (!isAdmin && !allowParticipantEditing)) {
+      showBoardToast('Permission denied: board editing is restricted by host permissions.');
+      return;
+    }
+
+    if (handoff.meta?.targetRoomCode && handoff.meta.targetRoomCode !== roomCode) {
+      showBoardToast('Blocked cross-room asset insertion for another Study Board room.');
+      return;
+    }
+
+    const applyIncomingAsset = async () => {
+      try {
+        let newEl: BoardElement | null = null;
+        if (handoff.files.length > 0) {
+          newEl = await fileToBoundedBoardImageElement(
+            handoff.files[0]!,
+            { x: 140, y: 120 },
+            elements.length + 1,
+            { id: currentUser?.id, name: currentUser?.name }
+          );
+        } else if (handoff.textPayload) {
+          newEl = {
+            id: `el_hoff_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+            type: 'sticky',
+            x: 160,
+            y: 140,
+            width: 300,
+            height: 200,
+            color: '#a855f7',
+            fillColor: 'rgba(168, 85, 247, 0.16)',
+            strokeWidth: 2,
+            content: handoff.textPayload.slice(0, 480),
+            fontSize: 12,
+            zIndex: elements.length + 1,
+            authorId: currentUser?.id,
+            authorName: currentUser?.name,
+            updatedAt: Date.now(),
+          };
+        }
+
+        if (!newEl) return;
+        const nextElements = [...elements, newEl];
+        setElements(nextElements);
+        handleHistoryPush(nextElements);
+        syncBoardElements(roomCode, nextElements);
+        socketRef.current?.sendElementsUpdate(nextElements);
+        showBoardToast(`Inserted "${handoff.title || 'asset'}" onto Study Board.`);
+      } catch (err) {
+        showBoardToast(err instanceof Error ? err.message : 'Rejected unsupported board asset.');
+      }
+    };
+
+    void applyIncomingAsset();
+  }, [
+    pendingBoardHandoff,
+    loading,
+    isConnected,
+    room,
+    kickedModalReason,
+    isAdmin,
+    allowParticipantEditing,
+    roomCode,
+    elements,
+    currentUser,
+    showBoardToast,
+    handleHistoryPush,
+  ]);
 
   // Undo
   const handleUndo = useCallback(() => {
@@ -852,31 +960,31 @@ export default function StudyBoardRoomPage() {
   // ── Render Kicked / Removed State ──
   if (kickedModalReason) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-[#09090f]">
-        <div className="w-full max-w-md p-8 rounded-3xl border border-rose-500/30 bg-[#12121e] text-center space-y-6 shadow-2xl animate-in zoom-in-95 duration-200">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400 text-3xl">
+      <div className="min-h-screen flex items-center justify-center p-4 bg-n1-bg text-n1-text-primary">
+        <div className="w-full max-w-md p-8 rounded-panel border border-n1-error-border bg-n1-surface text-center space-y-6 shadow-2xl animate-in zoom-in-95 duration-200">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-n1-error-soft border border-n1-error-border flex items-center justify-center text-n1-error-text text-3xl">
             🚫
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-white">Access Denied</h1>
-            <p className="text-xs text-rose-200/90 leading-relaxed font-semibold">
+            <h1 className="text-xl font-bold text-n1-text-primary">Access Denied</h1>
+            <p className="text-xs text-n1-error-text leading-relaxed font-semibold">
               {kickedModalReason}
             </p>
-            <p className="text-xs text-[var(--color-text-muted)]">
+            <p className="text-xs text-n1-text-muted">
               You were removed from this room by an admin and cannot re-enter.
             </p>
           </div>
 
-          <div className="p-3 rounded-xl border border-white/5 bg-white/[0.02] font-mono text-xs text-[var(--color-text-muted)]">
-            Room Code: <span className="text-white font-bold">{roomCode}</span>
+          <div className="p-3 rounded-xl border border-n1-border-subtle bg-n1-surface-recessed font-mono text-xs text-n1-text-muted">
+            Room Code: <span className="text-n1-text-primary font-bold">{roomCode}</span>
           </div>
 
           <Button
             variant="primary"
             size="lg"
             onClick={() => router.replace('/board')}
-            className="w-full justify-center bg-cyan-500 hover:bg-cyan-400 text-black font-bold"
+            className="w-full justify-center font-bold"
           >
             Return to Study Board Hub →
           </Button>
@@ -888,24 +996,24 @@ export default function StudyBoardRoomPage() {
   // ── Render Expired State ──
   if (isExpired) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-[#09090f]">
-        <div className="w-full max-w-md p-8 rounded-3xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-center space-y-6 shadow-2xl">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400">
+      <div className="min-h-screen flex items-center justify-center p-4 bg-n1-bg text-n1-text-primary">
+        <div className="w-full max-w-md p-8 rounded-panel border border-n1-border-subtle bg-n1-surface text-center space-y-6 shadow-2xl">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-n1-error-soft border border-n1-error-border flex items-center justify-center text-n1-error-text">
             <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-white">This Study Room Has Expired</h1>
-            <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
+            <h1 className="text-xl font-bold text-n1-text-primary">This Study Room Has Expired</h1>
+            <p className="text-xs text-n1-text-secondary leading-relaxed">
               All canvas content, diagrams, formulas, and sticky notes have been permanently purged
               according to N1&apos;s zero-retention automated self-destruct policy.
             </p>
           </div>
 
-          <div className="p-3.5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] font-mono text-xs text-[var(--color-text-muted)]">
-            Room Code: <span className="text-white font-bold">{roomCode}</span>
+          <div className="p-3.5 rounded-xl border border-n1-border-subtle bg-n1-surface-raised font-mono text-xs text-n1-text-muted">
+            Room Code: <span className="text-n1-text-primary font-bold">{roomCode}</span>
           </div>
 
           <Button
@@ -924,10 +1032,10 @@ export default function StudyBoardRoomPage() {
   // ── Render Loading State ──
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#09090f]">
+      <div className="min-h-screen flex items-center justify-center bg-n1-bg text-n1-text-primary">
         <div className="text-center space-y-3">
-          <div className="w-8 h-8 border-2 border-purple-500/20 border-t-purple-400 rounded-full animate-spin mx-auto" />
-          <p className="text-xs font-mono text-[var(--color-text-muted)]">
+          <div className="w-8 h-8 border-2 border-n1-board-border border-t-n1-board rounded-full animate-spin mx-auto" />
+          <p className="text-xs font-mono text-n1-text-muted">
             Connecting to Study Room {roomCode}...
           </p>
         </div>
@@ -938,10 +1046,10 @@ export default function StudyBoardRoomPage() {
   // ── Render Error State ──
   if (loadError && !room) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-[#09090f]">
-        <div className="w-full max-w-md p-8 rounded-3xl border border-red-500/20 bg-[var(--color-surface)] text-center space-y-4">
-          <h2 className="text-lg font-bold text-red-300">Room Not Found</h2>
-          <p className="text-xs text-[var(--color-text-secondary)]">{loadError}</p>
+      <div className="min-h-screen flex items-center justify-center p-4 bg-n1-bg text-n1-text-primary">
+        <div className="w-full max-w-md p-8 rounded-panel border border-n1-error-border bg-n1-surface text-center space-y-4">
+          <h2 className="text-lg font-bold text-n1-error-text">{loadError.title}</h2>
+          <p className="text-xs text-n1-text-secondary">{loadError.message}</p>
           <div className="flex items-center justify-center gap-3 pt-2">
             <Button
               variant="primary"
@@ -966,7 +1074,7 @@ export default function StudyBoardRoomPage() {
   }
 
   return (
-    <div className="fixed inset-0 z-40 w-full h-[100dvh] overflow-hidden bg-[#09090f] flex flex-col">
+    <div className="fixed inset-0 z-40 w-full h-[100dvh] overflow-hidden bg-n1-board-canvas text-n1-text-primary flex flex-col">
       {/* ── Top Header ── */}
       <BoardHeader
         roomCode={roomCode}
@@ -1003,8 +1111,14 @@ export default function StudyBoardRoomPage() {
         onToggleParticipantEditing={handleTogglePermissions}
         recentActivity={recentActivity}
         onShare={() => setShareModalOpen(true)}
-        onExportPng={() => exportBoardAsPng(elements, room?.title || roomCode)}
-        onExportSvg={() => exportBoardAsSvg(elements, room?.title || roomCode)}
+        onExportPng={async () => {
+          const exported = await exportBoardAsPng(elements, room?.title || roomCode);
+          if (!exported) showBoardToast('Canvas is empty. Add elements before exporting.');
+        }}
+        onExportSvg={() => {
+          const exported = exportBoardAsSvg(elements, room?.title || roomCode);
+          if (!exported) showBoardToast('Canvas is empty. Add elements before exporting.');
+        }}
         onExportJson={() =>
           exportBoardAsJson(elements, {
             code: roomCode,
@@ -1012,18 +1126,77 @@ export default function StudyBoardRoomPage() {
             template: room?.template || 'blank',
           })
         }
+        onSendPngToImageStudio={async () => {
+          const blob = await renderBoardToPngBlob(elements, room?.title || roomCode);
+          if (!blob) {
+            showBoardToast('Canvas is empty. Add elements before sending to Image Studio.');
+            return;
+          }
+          const file = new File([blob], `n1-board-${roomCode}.png`, { type: 'image/png' });
+          const res = await handoffStore.dispatchToTool({
+            sourceOwner: `board:${roomCode}`,
+            targetSlug: IMAGE_STUDIO_TARGET,
+            kind: 'file',
+            title: `Board ${roomCode}`,
+            files: [file],
+            mode: 'standalone',
+          });
+          if (res.ok) router.push('/studio/image');
+        }}
+        onSendPngToPdfStudio={async () => {
+          const blob = await renderBoardToPngBlob(elements, room?.title || roomCode);
+          if (!blob) {
+            showBoardToast('Canvas is empty. Add elements before sending to PDF Studio.');
+            return;
+          }
+          const file = new File([blob], `n1-board-${roomCode}.png`, { type: 'image/png' });
+          const res = await handoffStore.dispatchToTool({
+            sourceOwner: `board:${roomCode}`,
+            targetSlug: PDF_STUDIO_TARGET,
+            kind: 'file',
+            title: `Board ${roomCode}`,
+            files: [file],
+            mode: 'standalone',
+          });
+          if (res.ok) router.push('/studio/pdf');
+        }}
+        onSharePngViaDrop={async () => {
+          const blob = await renderBoardToPngBlob(elements, room?.title || roomCode);
+          if (!blob) {
+            showBoardToast('Canvas is empty. Add elements before sharing via Drop.');
+            return;
+          }
+          const file = new File([blob], `n1-board-${roomCode}.png`, { type: 'image/png' });
+          const res = await dispatchFilesToDropStaging({
+            sourceOwner: `board:${roomCode}`,
+            files: [file],
+            title: `Study Board ${roomCode}`,
+            router,
+          });
+          if (!res.ok && res.message) showBoardToast(res.message);
+        }}
         onClear={handleClear}
         onSelectTemplate={handleSelectTemplate}
       />
+
+      {boardToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-[calc(4.25rem+env(safe-area-inset-top,0px))] right-4 z-50 px-3.5 py-2 rounded-xl border border-n1-warning-border bg-n1-surface-overlay text-n1-warning-text text-xs font-medium shadow-2xl"
+        >
+          {boardToast}
+        </div>
+      )}
 
       {/* Non-synchronized Connection Warning Banner */}
       {connectionStatus !== 'CONNECTED' && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-[calc(4rem+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center gap-2 backdrop-blur-md shadow-xl animate-fadeIn max-w-[90vw] text-center"
+          className="fixed top-[calc(4rem+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full bg-n1-warning-soft border border-n1-warning-border text-n1-warning-text text-xs font-semibold flex items-center gap-2 backdrop-blur-md shadow-xl animate-fadeIn max-w-[90vw] text-center"
         >
-          <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-n1-warning animate-pulse" />
           <span>
             {connectionStatus === 'CONNECTING'
               ? 'Connecting to real-time session...'
@@ -1034,8 +1207,8 @@ export default function StudyBoardRoomPage() {
         </div>
       )}
 
-      {/* ── Main Canvas Engine ── */}
-      <main className="flex-1 w-full h-full pt-[calc(3.5rem+env(safe-area-inset-top,0px))]">
+      {/* ── Canvas Stage Container (outer RootLayout provides single <main> landmark) ── */}
+      <div className="flex-1 w-full h-full pt-[calc(3.5rem+env(safe-area-inset-top,0px))]">
         <BoardCanvas
           elements={elements}
           setElements={setElements}
@@ -1066,7 +1239,7 @@ export default function StudyBoardRoomPage() {
           isUserExploring={isUserExploring}
           onUserManualPan={handleUserManualPan}
         />
-      </main>
+      </div>
 
       {/* ── Participant Auto-Focus & Free Scroll Status Pill (Top HUD, Never Collides with Toolbar) ── */}
       {!isAdmin && (
@@ -1078,41 +1251,41 @@ export default function StudyBoardRoomPage() {
           } left-1/2 -translate-x-1/2 z-30 pointer-events-auto animate-in fade-in slide-in-from-top-2 duration-200 select-none max-w-[94vw]`}
         >
           {isUserExploring ? (
-            <div className="px-3.5 py-1.5 rounded-full bg-[#10101c]/95 border border-purple-500/40 text-purple-200 text-xs font-medium backdrop-blur-xl flex items-center gap-2 shadow-2xl">
-              <span className="flex items-center gap-1.5 text-zinc-300 shrink-0">
-                <span className="w-2 h-2 rounded-full bg-amber-400" />
+            <div className="px-3.5 py-1.5 rounded-full bg-n1-nav-bg border border-n1-accent-border text-n1-accent-text text-xs font-medium backdrop-blur-xl flex items-center gap-2 shadow-2xl">
+              <span className="flex items-center gap-1.5 text-n1-text-secondary shrink-0">
+                <span className="w-2 h-2 rounded-full bg-n1-warning" />
                 <span className="text-[11px] sm:text-xs">Free Scroll</span>
               </span>
-              <span className="text-zinc-600">|</span>
+              <span className="text-n1-border-strong">|</span>
               <button
                 type="button"
                 onClick={handleSnapToAdmin}
-                className="px-2.5 py-0.5 rounded-full bg-purple-500/25 hover:bg-purple-500/40 text-purple-200 hover:text-white text-[11px] sm:text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer shrink-0"
+                className="px-2.5 py-0.5 rounded-full bg-n1-accent-soft hover:bg-n1-accent/25 text-n1-accent-text hover:text-n1-text-primary text-[11px] sm:text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer shrink-0"
                 title="Snap back to Admin's active changes"
               >
                 <span>🎯 Snap to Admin</span>
               </button>
             </div>
           ) : autoFocusEnabled ? (
-            <div className="px-3.5 py-1 rounded-full bg-[#10101c]/90 border border-emerald-500/30 text-emerald-300 text-xs font-medium backdrop-blur-md flex items-center gap-2 shadow-lg">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <div className="px-3.5 py-1 rounded-full bg-n1-nav-bg border border-n1-success-border text-n1-success-text text-xs font-medium backdrop-blur-md flex items-center gap-2 shadow-lg">
+              <span className="w-2 h-2 rounded-full bg-n1-success animate-pulse" />
               <span className="text-[11px] sm:text-xs">🎯 Focusing on Admin</span>
               <button
                 type="button"
                 onClick={() => setIsUserExploring(true)}
-                className="text-zinc-400 hover:text-zinc-200 text-[10px] sm:text-[11px] underline ml-1 cursor-pointer"
+                className="text-n1-text-muted hover:text-n1-text-primary text-[10px] sm:text-[11px] underline ml-1 cursor-pointer"
                 title="Explore anywhere on canvas without auto-repositioning"
               >
                 Explore
               </button>
             </div>
           ) : (
-            <div className="px-3 py-1 rounded-full bg-[#10101c]/90 border border-zinc-700 text-zinc-400 text-xs font-medium backdrop-blur-md flex items-center gap-2 shadow-lg">
+            <div className="px-3 py-1 rounded-full bg-n1-nav-bg border border-n1-border text-n1-text-secondary text-xs font-medium backdrop-blur-md flex items-center gap-2 shadow-lg">
               <span className="text-[11px] sm:text-xs">👁️ Free View</span>
               <button
                 type="button"
                 onClick={handleSnapToAdmin}
-                className="text-cyan-400 hover:text-cyan-300 text-xs font-semibold ml-1 cursor-pointer"
+                className="text-n1-board hover:underline text-xs font-semibold ml-1 cursor-pointer"
               >
                 Follow Admin
               </button>

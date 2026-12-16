@@ -1,454 +1,126 @@
-# ⚡ N1 — Privacy-First Temporary Sharing & Anonymous Productivity Platform
+# N1 2.0 — Anonymous Temporary Sharing, Real-Time Studios & Browser-Local Suite
 
-<div align="center">
+**Zero Accounts. Zero Tracking. Local-First Processing. Free-Tier Deployable.**
 
-[![Live Demo](https://img.shields.io/badge/🚀_Live_Demo-n1--pi--eight.vercel.app-7928CA?style=for-the-badge&logo=vercel&logoColor=white)](https://n1-pi-eight.vercel.app)
-[![API Health](https://img.shields.io/badge/⚡_API_Status-Live_on_Render-46E3B7?style=for-the-badge&logo=render&logoColor=black)](https://n1-api.onrender.com/health)
-[![GitHub Repo](https://img.shields.io/badge/GitHub-Thanniru--yaswanth03%2FN1-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Thanniru-yaswanth03/N1)
+N1 is an anonymous privacy instrument and browser-local creative/developer workbench uniting four ephemeral network & utility pillars (**Drop**, **Study Board**, **Quably Duel**, **32 Developer Tools**), **six full processing studios** (**Image**, **PDF**, **Developer**, **File**, **Local OCR**, **Audio & Video**), the **N1 Flow** DAG visual automation engine, **QR Device Pairing**, an **installable offline PWA**, opt-in **Session Recovery**, and a transparent **Privacy Center**.
 
-<br/>
-
-![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-15.5-000000?style=flat-square&logo=next.js&logoColor=white)
-![React](https://img.shields.io/badge/React-19.0-61DAFB?style=flat-square&logo=react&logoColor=black)
-![Node.js](https://img.shields.io/badge/Node.js-22-339933?style=flat-square&logo=node.js&logoColor=white)
-![Express](https://img.shields.io/badge/Express-4.21-000000?style=flat-square&logo=express&logoColor=white)
-![MongoDB](https://img.shields.io/badge/MongoDB-Atlas_M0-47A248?style=flat-square&logo=mongodb&logoColor=white)
-![WebSockets](https://img.shields.io/badge/WebSockets-Native_ws-010101?style=flat-square&logo=socketdotio&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-273_Passed-success?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-blueviolet?style=flat-square)
-
-<br/>
-
-### **Zero Accounts. Zero Tracking. Zero Permanent Retention. ₹0 Budget Guaranteed.**
-
-A production-grade, privacy-first web ecosystem combining self-destructing file & text drops, real-time collaborative whiteboards, competitive technical duels, and 30+ client-side developer utilities.
-
-[Explore Live Web App](https://n1-pi-eight.vercel.app) • [API Endpoint](https://n1-api.onrender.com/health) • [Deployment Guide](#-zero-cost-production-deployment) • [Documentation](#-documentation-index)
-
-</div>
+> **Release Candidate Status (`n1-v2`):** All 20 planned phases (**Phases 00–19**) and all 22 N1 2.0 upgrade features are implemented and verified on branch `n1-v2` ([Phase 19 Report](docs/n1-v2/PHASE_19_REPORT.md), [Release Checklist](docs/n1-v2/RELEASE_CHECKLIST.md)).
+> Live Production (`main` @ `d559746`) remains untouched: **[Web App](https://n1-pi-eight.vercel.app)** • **[API Health](https://n1-api.onrender.com/health)**
 
 ---
 
-## 📸 Platform Showcase
+## Visual Showcase
 
-<div align="center">
-  <img src="docs/screenshots/home-desktop.png" alt="N1 Platform Homepage" width="95%" style="border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.5);" />
-  <p><em>The N1 cyber-minimalist portal — instantaneous access to Ephemeral Drops, Collaborative Whiteboards, 1v1 Duels, and Browser Utilities without creating an account.</em></p>
-</div>
+![N1 2.0 Portal & Spatial Core](docs/screenshots/n1-v2-phase18/portal-desktop-dark.png)
+*Portal Workspace (`Precision Obsidian Dark`) — Interactive WebGL `N1 Spatial Core` synchronized bidirectionally with the Quick Studio Dock and SVG fallback (`Warm Mineral Paper Light` also supported across all routes).*
 
-<br/>
-
-<div align="center">
-  <table width="100%">
-    <tr>
-      <td width="50%" align="center">
-        <img src="docs/screenshots/homepage-enter-drop-code.png" alt="Homepage Drop Code Input" width="100%" />
-        <br/><strong>Instant Drop Code Retrieval (`/d/{CODE}`)</strong>
-      </td>
-      <td width="50%" align="center">
-        <img src="docs/screenshots/home-mobile.png" alt="N1 Mobile Experience" width="70%" />
-        <br/><strong>Fully Responsive Mobile Layout</strong>
-      </td>
-    </tr>
-  </table>
-</div>
+| N1 Developer Studio (Obsidian Dark) | N1 Image Studio (Warm Mineral Paper Light) |
+|---|---|
+| ![Developer Studio Dark](docs/screenshots/n1-v2-phase18/developer-studio-desktop-dark.png) | ![Image Studio Light](docs/screenshots/n1-v2-phase18/image-studio-desktop-light.png) |
 
 ---
 
-## 🌟 Core Value Pillars
+## Four Core Pillars & Six Processing Studios
 
-| Pillar | How N1 Implements It |
-| :--- | :--- |
-| **🚫 Zero Accounts** | No email signups, no phone numbers, no Google OAuth, and zero persistent user profiles. Visitors use features immediately with 100% anonymity. |
-| **⏳ Strict Self-Destruction** | Every upload and room carries a mandatory lifecycle timer (15 mins to 7 days). An automated background worker irreversibly purges files from disk and wipes database metadata upon expiry. |
-| **🛡️ Deep-Defense Security** | Magic-byte binary verification, Argon2id + pepper password hashing, cryptographic owner deletion tokens, and salted SHA-256 IP hashing with zero plain-text IP logging. |
-| **💸 ₹0 / $0 Free Architecture** | Engineered from ground up to deploy 100% free forever on Vercel Hobby, Render Web Services, and MongoDB Atlas M0 without paid third-party dependencies. |
-| **⚡ 100% Client-Side Privacy Tools** | 30+ developer utilities run purely inside the browser using Web APIs (Canvas, Web Crypto, Web Workers). Not a single byte of your data is ever transmitted to a server. |
+| Area | Route | Key Capabilities |
+|---|---|---|
+| **N1 Drop** | `/drop`, `/d/[code]` | Anonymous ephemeral file (`<= 50 MB`/file, `200 MB` total) & text (`<= 10,000` chars) sharing, `15m–7d` expiry, salted `bcryptjs` passphrases, view limits, burn-after-reading, streaming ZIP, QR ShareSheet, atomic file cleanup |
+| **Study Board** | `/board`, `/board/[code]` | Real-time multiplayer HTML5 canvas via `/ws/board`, `9` academic templates, host role/kick (`SEC-10`), `allowParticipantEditing`, chat, PNG/SVG/JSON export |
+| **Quably Duel** | `/duel`, `/duel/[code]` | Authoritative server-timed 60s 1v1 technical quiz matches (`10` tracks, `53` questions) over `/ws/duel` + post-match Board review handoff |
+| **Developer Toolbox** | `/tools`, `/tools/[slug]` | `32` browser-local utilities (code-split via `ToolRunner`) including Universal Batch Image Converter (`HEIC`/`AAE`/`WebP`/`BMP`), Regex Worker, Cron Parser, JWT Inspector, Diff, Unit & GST Calculators |
+| **N1 Image Studio** | `/studio/image` | Non-destructive `30`-step `EditRecipe`, crop/rotate/adjustments, watermarks, permanent opaque redaction, EXIF GPS strip, target-KB compression, SVG XXE guard, `ICO`/`BMP`, `SHA-256`/`dHash` duplicates, collage, sanitized ZIP |
+| **N1 PDF Studio** | `/studio/pdf` | Lazy PDF.js local worker (`/workers/pdf.worker.min.mjs`, eval/scripting off) + `pdf-lib`: virtualized thumbnails, merge/split ZIP/reorder/rotate, Images↔PDF, embedded text extraction, annotations & visual signatures, metadata scrub |
+| **N1 Developer Studio** | `/studio/developer` | JSON/YAML (`CORE_SCHEMA`)/TOML/XML (XXE-blocked)/CSV (formula-safe)/TS generator, isolated opaque-origin (`allow-scripts`) HTML/CSS/JS Sandbox, browser API Client, self-hosted `sql.js` WASM SQLite 3 Worker, sanitized Mermaid |
+| **N1 File Studio** | `/studio/file` | Non-destructive batch rename + ZIP export, traversal/bomb-blocking ZIP inspector/extractor, folder analyzer, exact byte + `SHA-256` duplicates, `SHA-256`/`512` manifests, `AES-256-GCM` + `PBKDF2-SHA-256` (`600,000` iters, `N1ENC02` AAD header binding) encryption |
+| **N1 Local OCR Studio** | `/studio/ocr` | Self-hosted Tesseract LSTM WASM workers (`/workers/tesseract/`), on-demand cached `eng`/`hin`/`tel` packs, crop/threshold preprocessing, scanned PDF recognition, TXT/JSON + Latin Searchable PDF export |
+| **N1 Audio & Video Studio** | `/studio/media` | Native Web Audio, `WebCodecs` & `MediaRecorder` + `mp4-muxer`/`webm-muxer`/`gifenc`/`lamejs`: WAV/MP3/WebM/MP4/GIF transcode, trim, normalize, waveform, mic/screen capture, SRT↔VTT |
 
----
-
-## 📦 Comprehensive Feature Breakdown
-
-### 1. The Ephemeral Drop Engine (Secure Temporary Sharing)
-
-The flagship engine for exchanging sensitive files, credentials, logs, and code snippets with zero data footprint.
-
-<div align="center">
-  <img src="docs/screenshots/drop-create-desktop.png" alt="Drop Creation Interface" width="95%" style="border-radius: 10px;" />
-  <p><em>Drop Creation Engine supporting dual File & Text modes, password protection, and live expiration presets.</em></p>
-</div>
-
-#### Key Capabilities:
-- **Dual Sharing Modes:**
-  - **File Mode:** Upload up to 10 files per drop (up to 50 MB per file, 200 MB total) with real-time percentage progress indicators.
-  - **Text Mode:** Share sensitive code snippets, keys, or Markdown notes (up to 10,000 characters) with syntax formatting and one-click copy.
-- **Strict Expiration Presets:** Choose lifespans of `15 Minutes`, `1 Hour`, `6 Hours`, `24 Hours`, or `7 Days` with live second-by-second countdown urgency cards.
-- **Burn-After-Reading:** Automatically deletes the drop and purges disk storage immediately after the recipient's first successful view.
-- **Argon2id Password Protection:** Optional password locks protected by Argon2id key derivation + server-side peppers. Unlocking issues a short-lived, scoped JWT token (`x-unlock-token`) to prevent unauthorized hotlinking.
-- **Cryptographic Owner Deletion Token:** The drop creator receives a private secret token enabling instant voluntary purging from any device prior to scheduled expiration.
-- **Multi-File Streaming ZIP:** Recipients can download files individually or stream an on-the-fly multi-file `.zip` archive generated in memory via Node.js streams without consuming server disk.
-- **High-Contrast QR Code:** Instant scan-to-mobile QR codes for frictionless desktop-to-smartphone transfer.
-
-<div align="center">
-  <table width="100%">
-    <tr>
-      <td width="33%" align="center">
-        <img src="docs/screenshots/drop-success-desktop.png" alt="Drop Created Success Screen" width="100%" />
-        <br/><strong>Drop Created Screen</strong><br/><em>Share URL, 6-char code & QR</em>
-      </td>
-      <td width="33%" align="center">
-        <img src="docs/screenshots/drop-recipient-desktop.png" alt="Drop Recipient View" width="100%" />
-        <br/><strong>Recipient Download Portal</strong><br/><em>Single file & multi-file ZIP stream</em>
-      </td>
-      <td width="33%" align="center">
-        <img src="docs/screenshots/drop-expiry-urgency-card.png" alt="Drop Urgency Countdown" width="100%" />
-        <br/><strong>Live Urgency Card</strong><br/><em>Second-by-second TTL countdown</em>
-      </td>
-    </tr>
-  </table>
-</div>
+### All 22 Implemented N1 2.0 Capabilities
+1. Responsive adaptive shell (`320px–3840px`, Dark & Light themes)
+2. Remediation of legacy hydration, security, Sync & Worker defects
+3. Shared `N1ProcessingEngine`, `AdaptiveJobScheduler` & `SharedAssetStore` (OPFS/IDB/RAM)
+4. Lazy Global Command Center (`Ctrl+K`/`Cmd+K`) with offline gating & fuzzy aliases
+5. Multi-Tool Tabbed & Split Workspace (`/workspace`, `32/32` scoped tool states)
+6. **N1 Lens** (`/inspect`) magic-byte, metadata, archive & streaming SHA-256/512 inspector
+7. **N1 Clipboard** RAM-only Smart Shelf (`25` items / `120 MB`, secret masking)
+8. **N1 Activity** background job queue (pause/retry/cancel/detach/ETA)
+9. Opt-in versioned IndexedDB **Session Recovery** (`Restore Session` / `Start Fresh`, secret stripping)
+10. Installable **Offline PWA** (`/manifest.webmanifest`, `/sw.js` excluding live/private APIs, optional worker packs)
+11. Interactive **Privacy Center** (`/privacy`, genuine `navigator.storage.estimate()`, active-job-protected clears)
+12. Customizable **Personal Dashboard** (`/dashboard`) & tool collections
+13–17. **Image, PDF, Developer, File, and Local OCR Studios**
+18. **N1 Flow** (`/flow`) lazy React Flow DAG composer & mobile step editor (`23` verified headless nodes)
+19. **Workflow Library & Operation Presets** (`7` templates, `7` presets, explicit allowlist sanitization)
+20. **Cross-Pillar Handoffs** (Studio/Flow ↔ Lens ↔ Clipboard ↔ Drop ↔ Board ↔ Duel)
+21. **N1 Audio & Video Studio** (`/studio/media`)
+22. **QR Device Pairing** (`/pair`, single-use codes, mutual confirmation, WebRTC P2P + explicit Drop fallback)
 
 ---
 
-### 2. Study Board (Real-Time Collaborative Whiteboard)
+## Architecture Overview
 
-A zero-latency, anonymous collaborative canvas built on persistent WebSockets (`/ws/board`) for study groups, system design sessions, and technical brainstorming.
-
-<div align="center">
-  <img src="docs/screenshots/board-workspace-desktop.png" alt="Study Board Interactive Workspace" width="95%" style="border-radius: 10px;" />
-  <p><em>Active collaborative canvas loaded with the System Architecture Flowchart template, live peer count, 24h countdown clock, and full vector toolbar.</em></p>
-</div>
-
-#### Key Capabilities:
-- **Instant Rooms & Zero Logins:** Create or join via 6-character room codes (`/board/{CODE}`). Visitors are automatically assigned colorful anonymous animal handles (e.g. *Anonymous Falcon*, *Anonymous Lynx*).
-- **Multiplayer State Sync:** Low-latency WebSocket broadcasting synchronizes live cursor pointers, element creation, movement, editing, and deletion across all connected peers.
-- **Comprehensive Vector Drawing Tools:**
-  - Freehand Pen with smooth quadratic bezier curves and variable thickness.
-  - Rectangles, Circles, Ellipses, Arrows, and Dynamic Connection Lines.
-  - In-place canvas Text editing and colorful Sticky Notes.
-  - Element Eraser with visual hover highlights.
-- **Curated Architecture Templates:** One-click template loaders for **Flowcharts**, **System Design Blocks**, **Binary Trees**, and **Coordinate Grids**.
-- **Vector & Raster Exports:** Export the full board to **PNG Image**, **SVG Vector**, or **JSON Element Data** for local backup.
-- **24-Hour Automated Room Expiry:** Rooms persist across browser refreshes via MongoDB snapshots and automatically expunge 24 hours after creation.
-
-<div align="center">
-  <table width="100%">
-    <tr>
-      <td width="65%" align="center">
-        <img src="docs/screenshots/board-landing-desktop.png" alt="Study Board Hub" width="100%" />
-        <br/><strong>Study Board Hub & 9 Starter Templates</strong><br/><em>Flowchart, Mind Map, CS Architecture, and Math presets</em>
-      </td>
-      <td width="35%" align="center">
-        <img src="docs/screenshots/board-landing-mobile.png" alt="Mobile Study Board Hub" width="100%" />
-        <br/><strong>Responsive Mobile Hub</strong><br/><em>Frictionless touch-first board launching</em>
-      </td>
-    </tr>
-  </table>
-</div>
-
----
-
-### 3. Quably Duel (Real-Time 1v1 Technical Arena)
-
-A competitive, timed 1v1 quiz arena built over WebSockets (`/ws/duel`) to test technical skills in fast-paced head-to-head battles.
-
-<div align="center">
-  <img src="docs/screenshots/duel-workspace-desktop.png" alt="Quably Duel Arena" width="95%" style="border-radius: 10px;" />
-  <p><em>Real-time head-to-head technical battle with live synchronized 60-second clock, code snippets, and opponent progress streaming.</em></p>
-</div>
-
-#### Key Capabilities:
-- **Instant Matchmaking & Private Rooms:** Jump into a global matchmaking queue or create a private room code for direct peer invites.
-- **Authoritative Server Clock:** A synchronized 60-second countdown runs authoritatively on the backend server to eliminate client clock manipulation or score fraud.
-- **Live Opponent Progress:** Real-time WebSocket streaming of your opponent's question progress and current score bar.
-- **Dynamic Question Pool:** Randomized technical multiple-choice questions spanning **Data Structures**, **Algorithms**, **Web Fundamentals**, and **Logic Puzzles**.
-- **Speed Bonus Scoring:** Correct answers earn baseline points plus dynamic bonus points based on answering speed.
-- **Disconnection Handling & Rematch:** 15-second grace period for unexpected disconnections, followed by end-game result breakdown and one-click rematch requests.
-
-<div align="center">
-  <table width="100%">
-    <tr>
-      <td width="50%" align="center">
-        <img src="docs/screenshots/duel-landing-desktop.png" alt="Duel Competencies & Configuration" width="100%" />
-        <br/><strong>Competency Selection Hub</strong><br/><em>10 technical categories, difficulty, & challenge codes</em>
-      </td>
-      <td width="50%" align="center">
-        <img src="docs/screenshots/duel-client-a-queue.png" alt="Duel Matchmaking Queue" width="100%" />
-        <br/><strong>Matchmaking Queue</strong><br/><em>Live WebSocket matchmaking with queue position tracker</em>
-      </td>
-    </tr>
-  </table>
-</div>
-
----
-
-### 4. Developer & Productivity Toolbox (30+ Local Browser Tools)
-
-A complete offline-first suite of **31 utilities** located at `/tools`. **100% runs inside the browser via client-side Web APIs — zero server data transmission.**
-
-<div align="center">
-  <img src="docs/screenshots/tools-directory-desktop.png" alt="Developer Toolbox Directory" width="95%" style="border-radius: 10px;" />
-  <p><em>The full 30+ browser utilities suite — categorized, searchable, and running 100% locally on your machine.</em></p>
-</div>
-
-<div align="center">
-  <table width="100%">
-    <tr>
-      <td width="25%" align="center">
-        <img src="docs/screenshots/tool-json-desktop.png" alt="JSON Formatter" width="100%" />
-        <br/><strong>JSON Formatter & Validator</strong>
-      </td>
-      <td width="25%" align="center">
-        <img src="docs/screenshots/tool-qr-code-generator-working-desktop.png" alt="QR Code Tool" width="100%" />
-        <br/><strong>QR Code Generator & Scanner</strong>
-      </td>
-      <td width="25%" align="center">
-        <img src="docs/screenshots/tool-base64-desktop.png" alt="Base64 Tool" width="100%" />
-        <br/><strong>Base64 String & File Encoder</strong>
-      </td>
-      <td width="25%" align="center">
-        <img src="docs/screenshots/tool-gst-desktop.png" alt="GST Calculator" width="100%" />
-        <br/><strong>Indian GST Tax Calculator</strong>
-      </td>
-    </tr>
-  </table>
-</div>
-
-#### Available Tool Categories:
-- **Data & Code (8 Tools):** JSON Formatter/Validator, JSON ↔ CSV Converter, JSON ↔ YAML Converter, Base64 Encoder/Decoder, URL Encoder/Decoder, JWT Token Inspector, HTML Entity Encoder, SQL Formatter.
-- **Text & Content (7 Tools):** Regex Tester & Debugger, Live Markdown Editor & HTML Exporter, Word & Character Counter, Text Diff Comparator, Slug Generator, Case Converter (camelCase, snake_case, kebab-case), Lorem Ipsum Generator.
-- **Security & Cryptography (5 Tools):** Hash Generator (MD5, SHA-1, SHA-256, SHA-512), UUID v4 Generator, Cryptographic Password Generator, HMAC Signature Generator, Unix Timestamp Converter.
-- **Media & Images (6 Tools):** Image Compressor (lossy/lossless), Image Resizer & Scaler, Image Format Converter (PNG, JPEG, WebP), SVG to PNG Renderer, PDF Page Counter, Color Palette Generator.
-- **Calculators & Units (5 Tools):** Indian GST Calculator (CGST, SGST, IGST), Aspect Ratio Calculator, Color Code Converter (HEX, RGB, HSL), Unit Converter, High-Contrast QR Code Generator.
-
----
-
-### 5. Admin & Moderation Console
-
-Accessible at `/admin` for privacy-respecting platform observability and automated abuse mitigation.
-
-<div align="center">
-  <table width="100%">
-    <tr>
-      <td width="50%" align="center">
-        <img src="docs/screenshots/admin-login-desktop.png" alt="Admin Portal Login" width="100%" />
-        <br/><strong>Secure Admin Authentication</strong><br/><em>Scoped passphrase key entry & SHA-256 IP signing</em>
-      </td>
-      <td width="50%" align="center">
-        <img src="docs/screenshots/admin-authenticated-desktop.png" alt="Admin Metrics Dashboard" width="100%" />
-        <br/><strong>Live Operations & Drops Moderation</strong><br/><em>Active drop tracking, storage quotas, and 1-click purges</em>
-      </td>
-    </tr>
-  </table>
-</div>
-
-- **Anonymous Abuse Queue:** Visitors can flag malicious or infringing drops. Reports are queued for one-click admin review and purge.
-- **Instant Drop Expunging:** Instantly purges illegal content and deletes physical files from server storage.
-- **Salted SHA-256 IP Blocking:** Blocks repeat malicious actors without storing raw, identifiable IP addresses.
-- **Live Platform Telemetry:** Real-time server health, active WebSocket connections, memory utilization, disk consumption, and drop counts.
-
----
-
-### 6. Design System & Accessibility
-
-Built using a custom **Cyber-Minimalist Dark Theme** with violet-indigo fluorescent accents, high WCAG contrast ratios, and native responsiveness.
-
-<div align="center">
-  <img src="docs/screenshots/design-system-desktop.png" alt="N1 Design System Showcase" width="95%" style="border-radius: 10px;" />
-  <p><em>The N1 design system showcase (`/design-system`) demonstrating tokens, badges, typography, cards, and modal components.</em></p>
-</div>
-
----
-
-## 🔒 Deep Defense Security Architecture
-
-```
-Incoming Request
-      │
-      ▼
-┌────────────────────────────────────────────────────────┐
-│ 1. Helmet Security Headers (Strict CSP, HSTS, X-Frame) │
-└─────────────────────────┬──────────────────────────────┘
-                          │
-                          ▼
-┌────────────────────────────────────────────────────────┐
-│ 2. Salted SHA-256 IP Hasher & Tiered Rate Limiters     │
-└─────────────────────────┬──────────────────────────────┘
-                          │
-                          ▼
-┌────────────────────────────────────────────────────────┐
-│ 3. NoSQL Injection Stripper (Sanitizes Mongo operators)│
-└─────────────────────────┬──────────────────────────────┘
-                          │
-                          ▼
-┌────────────────────────────────────────────────────────┐
-│ 4. Magic Byte Binary Inspector (First 512 bytes on disk)│
-└─────────────────────────┬──────────────────────────────┘
-                          │
-                          ▼
-┌────────────────────────────────────────────────────────┐
-│ 5. Partitioned Storage Isolation (storage/drops/YYYY-MM)│
-└────────────────────────────────────────────────────────┘
+```mermaid
+flowchart LR
+  User["Browser (Next.js 15.5.31 / React 19 / Workers / SW)"] -->|HTTPS App Shell & Static| Vercel["Vercel (@n1/web)"]
+  User -->|REST API & Multipart| Render["Render API (@n1/api - Express 4.22 / Node 22)"]
+  User -->|WSS /ws/board, /ws/duel, /ws/pair| Render
+  User -.->|100% Local OPFS / Canvas / WebCrypto / WASM| Local["6 Studios + Flow + 32 Tools (Zero Upload)"]
+  Render -->|Mongoose 9| Mongo["MongoDB (Ephemeral TTL & Metadata)"]
+  Render -->|fs streams| Disk["Ephemeral Disk (storage/drops)"]
 ```
 
-- **Magic Byte Signature Inspection:** Validates binary file headers (first 512 bytes) on disk before allowing downloads, rejecting disguised executables (`.exe`, `.bat`, `.sh`, `.elf`) attempting to masquerade as innocent images or documents.
-- **MIME & Extension Whitelisting:** Strict two-stage check against dangerous file types.
-- **Path Traversal Guards:** File names are sanitized and forced into partitioned directories (`storage/drops/YYYY-MM/{uuid}.{ext}`). Absolute paths and directory traversal (`../`) are systematically rejected.
-- **NoSQL Injection Sanitizer:** Middleware recursively strips MongoDB query operators (`$gt`, `$ne`, `$where`, `$regex`) and dot notation from all incoming JSON payloads.
-- **Salted SHA-256 IP Hashing:** Platform rate-limiters and abuse tracking hash client IP addresses using a server-side salt. Raw user IP addresses are **never written to the database**.
-- **Hardened HTTP Headers:** Helmet configured with strict Content Security Policy (CSP), `X-Content-Type-Options: nosniff`, `frameguard: deny`, and strict CORS policies.
+- **Monorepo Packages:** `@n1/shared` -> `@n1/config`, `@n1/validation` -> `@n1/api` & `@n1/web`.
+- **Governance & Deep Architecture Docs:** [ARCHITECTURE.md](docs/n1-v2/ARCHITECTURE.md), [FLOW_ARCHITECTURE.md](docs/n1-v2/FLOW_ARCHITECTURE.md), [SECURITY_AUDIT_FINAL.md](docs/n1-v2/SECURITY_AUDIT_FINAL.md), [PROCESSING_ENGINE.md](docs/n1-v2/PROCESSING_ENGINE.md).
 
 ---
 
-## 🛠️ Technology Stack
+## Technology Stack
 
-```
-Frontend:    Next.js 15.5 (App Router) + React 19 + TypeScript 5.8 + Tailwind CSS 3.4
-Backend:     Node.js 22 + Express 4.21 + TypeScript + WebSockets (ws 8.18)
-Database:    MongoDB Atlas (Mongoose 8.10) with automatic TTL indexing
-Storage:     Abstracted StorageService (Local container disk / S3 & R2 compatible)
-Validation:  Zod 3.24 (Unified monorepo validation schemas)
-Security:    Argon2id + Helmet + Crypto + Magic Byte Signature Inspection
-Testing:     Vitest 3 + Supertest + Playwright (273 Automated Tests Passed)
-Deployment:  Vercel (Frontend) + Render.com (Backend API & WS) + MongoDB Atlas (Database)
-```
+- **Frontend:** Next.js `15.5.31` (App Router), React `19`, TypeScript `5.8`, Tailwind CSS `3.4`, Three.js / `@react-three/fiber` (lazy), `motion` (`LazyMotion`), `@xyflow/react` (lazy), Web Workers, Service Worker API, Web Crypto API.
+- **Backend:** Node.js `22`, Express `4`, `ws`, Mongoose `9` / MongoDB, `helmet`, `cors`, `express-rate-limit`, `multer`, `bcryptjs`, `archiver`, Zod `3`.
+- **Client Engines:** `pdfjs-dist`, `pdf-lib`, `tesseract.js` (`eng`/`hin`/`tel` CDN traineddata), `sql.js`, `heic-to`, `fflate`, `exifr`, `utif2`, `dompurify`, `marked`, `mermaid`, `js-yaml`, `smol-toml`, `mp4-muxer`, `webm-muxer`, `gifenc`, `@breezystack/lamejs`, `qrcode`.
 
 ---
 
-## 📁 Monorepo Structure
-
-```
-PROJECT_N1/
-├── apps/
-│   ├── web/                         # Next.js 15 Frontend Application
-│   │   ├── src/app/                 # App Router (/drop, /board, /duel, /tools, /admin)
-│   │   ├── src/components/          # UI Components, Canvas Whiteboard, Tools, Modals
-│   │   ├── src/lib/                 # API Client, Board & Duel WebSocket clients
-│   │   └── tailwind.config.ts       # Design system tokens, typography, and palette
-│   │
-│   └── api/                         # Express Backend API & WebSocket Engine
-│       ├── src/config/              # Environment, Database, and Rate Limit configurations
-│       ├── src/controllers/         # Request handling and orchestrations
-│       ├── src/database/            # Mongoose schemas, TTL indexes, and connection
-│       ├── src/middlewares/         # Security, validation, and error handlers
-│       ├── src/routes/              # REST Endpoints (/api/drop, /api/board, /api/duel, /api/admin)
-│       ├── src/security/            # Magic-byte check, token signing, password hashing
-│       ├── src/services/            # DropService, ExpirationService, StorageService
-│       └── src/websocket/           # Board & Duel WebSocket servers
-│
-├── packages/
-│   ├── shared/                      # Shared types, enums, constants, and interfaces
-│   ├── config/                      # Server defaults and design system tokens
-│   └── validation/                  # Zod validation schemas across full stack
-│
-├── docs/screenshots/                # High-resolution platform showcase screenshots
-├── DEPLOYMENT_GUIDE.md              # Zero-cost production deployment blueprint
-├── render.yaml                      # Blueprint configuration for Render.com
-├── vercel.json                      # Build & output configuration for Vercel
-├── pnpm-workspace.yaml              # PNPM workspace definition
-└── package.json                     # Monorepo build, lint, and test scripts
-```
-
----
-
-## 🚀 Getting Started (Local Development)
-
-### Prerequisites
-
-- **Node.js:** v20.0.0 or higher
-- **PNPM:** v9.0.0 or higher (`npm install -g pnpm`)
-- **MongoDB:** Local MongoDB instance running on `localhost:27017` (or MongoDB Atlas free cluster URI)
-
-### Quick Setup
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/Thanniru-yaswanth03/N1.git
-   cd N1
-   ```
-
-2. **Install all dependencies:**
-   ```bash
-   pnpm install
-   ```
-
-3. **Configure Environment Variables:**
-   Copy `.env.example` to `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-   *(All defaults in `.env.example` are pre-configured to run out of the box at ₹0 cost!)*
-
-4. **Start Development Servers:**
-   - **Terminal 1 (Backend API & WebSockets):**
-     ```bash
-     pnpm dev:api
-     ```
-     *API starts at `http://localhost:5000` (Health check: `/health`).*
-
-   - **Terminal 2 (Next.js Frontend):**
-     ```bash
-     pnpm dev:web
-     ```
-     *Frontend opens at `http://localhost:3000`.*
-
----
-
-## 🧪 Running Automated Tests
-
-The codebase includes comprehensive unit, integration, and security test suites covering all packages:
+## Local Development
 
 ```bash
-# Run TypeScript compilation checks across all 6 packages
-pnpm typecheck
-
-# Run all 273 automated tests (35 web, 238 API)
-pnpm test
-
-# Build production bundles for all packages and applications
+git clone https://github.com/Thanniru-yaswanth03/N1.git
+cd N1
+pnpm install
+cp .env.example .env # configure MONGODB_URI and non-default local secrets
 pnpm build
+pnpm dev:api   # http://127.0.0.1:5000
+pnpm dev:web   # http://localhost:3000
+```
+
+### Environment Variable Names (No Secret Values Stored)
+- **API (`apps/api`):** `NODE_ENV`, `PORT`, `CLIENT_URL`, `API_URL`, `TRUST_PROXY`, `MONGODB_URI`, `STORAGE_DRIVER`, `LOCAL_STORAGE_PATH`, `MAX_FILE_SIZE_BYTES`, `MAX_TOTAL_DROP_SIZE_BYTES`, `MAX_FILES_PER_DROP`, `MAX_TEXT_CHARACTERS`, `JWT_SECRET`, `PASSWORD_PEPPER`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_API_KEY`, `CLEANUP_INTERVAL_SECONDS`, `TOMBSTONE_RETENTION_SECONDS`, `DISABLE_RATE_LIMITS`, `S3_*` *(declared in `env.ts`; S3 implementation inactive in local driver)*.
+- **Web (`apps/web`):** `NEXT_PUBLIC_API_URL`, `NODE_ENV`.
+
+### Running Tests & Quality Gates
+
+```bash
+pnpm typecheck
+pnpm lint
+pnpm --filter @n1/web lint
+pnpm test           # Runs all 45 unit/integration suites (504 tests)
+pnpm build          # Builds shared packages + API + 60 Next.js routes
+pnpm exec playwright test --reporter=list   # Runs E2E suite (requires running API & Web + MongoDB)
 ```
 
 ---
 
-## 🌐 Zero-Cost Production Deployment
+## Privacy Model, Supported Browsers & Known Limitations
 
-Deploy the entire platform with **₹0 / $0 monthly cost** using **Vercel** + **Render** + **MongoDB Atlas**:
-
-```
-┌───────────────────────────────┐        ┌───────────────────────────────┐
-│     Vercel (Free Tier)        │        │     Render.com (Free Tier)    │
-│  Next.js 15 Frontend (@n1/web)│◄──────►│ Express API & WS (@n1/api)    │
-│  https://n1-pi-eight.vercel.app│       │  https://n1-api.onrender.com  │
-└───────────────────────────────┘        └───────────────┬───────────────┘
-                                                         │
-                                         ┌───────────────▼───────────────┐
-                                         │  MongoDB Atlas (M0 Free Tier) │
-                                         │   512 MB Free Cluster (No CC) │
-                                         └───────────────────────────────┘
-```
-
-### Verified Live Production Endpoints:
-- **Frontend App:** [https://n1-pi-eight.vercel.app](https://n1-pi-eight.vercel.app)
-- **Backend API & WebSockets:** [https://n1-api.onrender.com](https://n1-api.onrender.com)
-- **API Health Check:** [https://n1-api.onrender.com/health](https://n1-api.onrender.com/health)
-
-*(For step-by-step zero-cost deployment instructions, see [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)).*
+- **Local vs. Network:** All Tools, Studios, N1 Flow, Lens, Smart Clipboard, Activity, Offline Packs, and Session Recovery run strictly inside your browser without uploading files. Network actions (**Drop**, **Board**, **Duel**, **QR Pairing**, **API Client**, first-time OCR language pack fetches) communicate explicitly with N1 servers or user-targeted URLs.
+- **Supported Browsers (Verified via Headless Emulation):** Latest Chromium, Firefox, and WebKit across `320px–3840px` (`Dark` / `Light` themes and `Reduced Motion`). Physical iOS Safari / Android Chrome hardware testing remains external to CI.
+- **Known Platform Boundaries ([KNOWN_LIMITATIONS.md](docs/n1-v2/KNOWN_LIMITATIONS.md)):** Render free tier uses ephemeral local container disk (`STORAGE_DRIVER=local`); WebSocket rooms & P2P `/pair` signaling are single-process without TURN relay servers; Hindi/Telugu OCR outputs preserve full Unicode in `.TXT`/`.JSON` while Searchable PDF skips non-WinAnsi glyphs; Media codecs depend on native WebCodecs/Web Audio availability per browser.
 
 ---
 
-## 📚 Documentation Index
+## Contributing & License Notice
 
-- [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) — Step-by-step free deployment blueprint for Vercel, Render, and MongoDB Atlas.
-- [ARCHITECTURE.md](ARCHITECTURE.md) — System design, data flows, storage abstraction, and worker engine.
-- [PRODUCT_SPEC.md](PRODUCT_SPEC.md) — Comprehensive product specifications, UI/UX requirements, and module rules.
-- [SECURITY.md](SECURITY.md) — Threat model, defense-in-depth security, file validation, and cryptographic standards.
-- [API_SPEC.md](API_SPEC.md) — REST API endpoints, schemas, parameters, and error envelopes.
-- [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) — Phased implementation plan, test coverage targets, and verification gates.
+Contributions to feature branches targeting development stabilization are welcome; run `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm build` before opening pull requests, and never commit `.env*` secrets or build artifacts.
 
----
-
-## 📄 License
-
-This project is open-source under the **[MIT License](LICENSE)**. Built for absolute privacy, high performance, and zero platform exploitation.
+**License Status:** This repository does not currently contain a root `LICENSE` file. Production dependencies include mixed permissive (`MIT`, `ISC`, `BSD-2-Clause`, `BSD-3-Clause`, `Apache-2.0`, `0BSD`) and weak/reciprocal copyleft (`LGPL-3.0` via `heic-to` & `@breezystack/lamejs`, `MPL-2.0` via `dompurify`, `EPL-2.0 OR GPL-3.0-or-later` via transitive `elkjs` inside `mermaid`) packages. Attribution files (including `apps/web/public/workers/tesseract/LICENSE`) must be preserved when redistributing.

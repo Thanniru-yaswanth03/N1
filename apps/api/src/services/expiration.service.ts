@@ -212,20 +212,44 @@ export class ExpirationService {
         }
       }
 
-      // Clean up expired Study Board rooms
+      // Clean up expired Study Board rooms & close active sockets
       try {
+        if (typeof boardRoomRepository.findExpiredCodes === 'function') {
+          const expiredBoardCodes = await boardRoomRepository.findExpiredCodes(now);
+          if (expiredBoardCodes.length > 0) {
+            const { boardWebSocketManager } = await import('../websocket/board.socket.js');
+            boardWebSocketManager.closeExpiredRooms(expiredBoardCodes);
+          }
+        }
         await boardRoomRepository.deleteExpired(now);
       } catch (boardErr: unknown) {
         const msg = boardErr instanceof Error ? boardErr.message : String(boardErr);
         this.safeWarn(`[ExpirationEngine] Board rooms purge error: ${msg}`);
       }
 
-      // Clean up expired Duel rooms
+      // Clean up expired Duel rooms & evict in-memory activeRooms
       try {
+        if (typeof duelRoomRepository.findExpiredCodes === 'function') {
+          const expiredDuelCodes = await duelRoomRepository.findExpiredCodes(now);
+          if (expiredDuelCodes.length > 0) {
+            const { duelWebSocketManager } = await import('../websocket/duel.socket.js');
+            duelWebSocketManager.closeExpiredRooms(expiredDuelCodes);
+          }
+        }
         await duelRoomRepository.deleteExpired(now);
       } catch (duelErr: unknown) {
         const msg = duelErr instanceof Error ? duelErr.message : String(duelErr);
         this.safeWarn(`[ExpirationEngine] Duel rooms purge error: ${msg}`);
+      }
+
+      // Sweep abandoned multipart staging files older than 30 minutes
+      try {
+        if (typeof this.storage.cleanupStaleTempFiles === 'function') {
+          await this.storage.cleanupStaleTempFiles(30 * 60 * 1000);
+        }
+      } catch (tmpErr: unknown) {
+        const msg = tmpErr instanceof Error ? tmpErr.message : String(tmpErr);
+        this.safeWarn(`[ExpirationEngine] Temp staging sweep error: ${msg}`);
       }
 
       // Safe summary logging (does not expose file paths, hashes, or tokens)

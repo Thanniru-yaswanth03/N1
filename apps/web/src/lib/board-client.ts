@@ -7,21 +7,51 @@ import {
   ConnectedBoardUser,
   BoardChatMessage,
 } from '@n1/shared';
-export function getBoardApiBase(): string {
+import { resolvePublicApiUrl, resolvePublicWsUrl } from './env';
+import { ApiJsonEnvelope, executeApiFetch, isNetworkOrCorsFailure, safeReadJson } from './network-error';
+
+export class BoardApiError extends Error {
+  code: string;
+  statusCode?: number;
+
+  constructor(message: string, code = 'BOARD_API_ERROR', statusCode?: number) {
+    super(message);
+    this.name = 'BoardApiError';
+    this.code = code;
+    this.statusCode = statusCode;
+  }
+}
+
+export function classifyBoardLoadError(err: unknown): { title: string; message: string } {
+  const apiErr = err as { code?: string; statusCode?: number; message?: string };
+  if (isNetworkOrCorsFailure(err) || apiErr?.code === 'NETWORK_CORS_ERROR') {
+    return {
+      title: 'Connection / API Compatibility Error',
+      message:
+        apiErr?.message ||
+        'Could not reach the Study Board server. This is a network, CORS preflight, or backend version error — not necessarily a missing room.',
+    };
+  }
   if (
-    process.env.NEXT_PUBLIC_API_URL &&
-    process.env.NEXT_PUBLIC_API_URL !== 'http://localhost:5000' &&
-    process.env.NEXT_PUBLIC_API_URL !== 'http://127.0.0.1:5000'
+    (err instanceof BoardApiError &&
+      (err.statusCode === 404 || err.code === 'ROOM_NOT_FOUND' || err.code === 'INVALID_CODE')) ||
+    apiErr?.statusCode === 404 ||
+    apiErr?.code === 'ROOM_NOT_FOUND' ||
+    apiErr?.code === 'INVALID_CODE'
   ) {
-    return process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, '');
+    return {
+      title: 'Room Not Found',
+      message: apiErr?.message || 'Study room not found or expired',
+    };
   }
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname;
-    if (host && host !== 'localhost' && host !== '127.0.0.1') {
-      return (process.env.NEXT_PUBLIC_API_URL || 'https://n1-api.onrender.com').replace(/\/+$/, '');
-    }
-  }
-  return (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+  return {
+    title: 'Unable to Load Study Room',
+    message: apiErr?.message || 'Failed to load study room',
+  };
+}
+
+export function getBoardApiBase(): string {
+  return resolvePublicApiUrl();
 }
 
 export interface BoardRoomDetail {
@@ -120,15 +150,24 @@ export async function createBoardRoom(
   expiresInHours: number = 24
 ): Promise<BoardRoomSummary> {
   const apiBase = getBoardApiBase();
-  const res = await fetch(`${apiBase}/api/board/rooms`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, template, expiresInHours }),
-  });
+  const res = await executeApiFetch(
+    `${apiBase}/api/board/rooms`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, template, expiresInHours }),
+    },
+    'N1 Study Board API',
+    (msg, code) => new BoardApiError(msg, code, 0)
+  );
 
-  const json = await res.json();
-  if (!res.ok || !json.success) {
-    throw new Error(json.error?.message || 'Failed to create Study Board room');
+  const json = await safeReadJson<ApiJsonEnvelope<BoardRoomSummary>>(res);
+  if (!res.ok || !json?.success || !json.data) {
+    throw new BoardApiError(
+      json?.error?.message || `Failed to create Study Board room (HTTP ${res.status})`,
+      json?.error?.code || `HTTP_${res.status}`,
+      res.status
+    );
   }
 
   if (json.data.creatorToken) {
@@ -145,6 +184,24 @@ export async function createBoardRoom(
   return json.data;
 }
 
+export function getStoredParticipantToken(code: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return sessionStorage.getItem(`n1_board_participant_${code.toUpperCase().trim()}`);
+  } catch {
+    return null;
+  }
+}
+
+export function saveParticipantToken(code: string, token: string): void {
+  if (typeof window === 'undefined' || !token) return;
+  try {
+    sessionStorage.setItem(`n1_board_participant_${code.toUpperCase().trim()}`, token);
+  } catch {
+    // ignore
+  }
+}
+
 /**
  * Fetches an active room by code.
  */
@@ -153,16 +210,34 @@ export async function fetchBoardRoom(code: string, token?: string | null): Promi
   const clientId = getBoardClientId();
   const apiBase = getBoardApiBase();
   const resolvedToken = token || getStoredCreatorToken(cleanCode);
-  const tokenParam = resolvedToken ? `&token=${encodeURIComponent(resolvedToken)}` : '';
+  const participantToken = getStoredParticipantToken(cleanCode);
 
-  const res = await fetch(`${apiBase}/api/board/rooms/${cleanCode}?clientId=${encodeURIComponent(clientId)}${tokenParam}`);
-  const json = await res.json();
+  const headers: Record<string, string> = {
+    'x-client-id': clientId,
+  };
+  if (resolvedToken) {
+    headers['x-creator-token'] = resolvedToken;
+  }
+  if (participantToken) {
+    headers['x-board-participant-token'] = participantToken;
+  }
 
-  if (res.status === 403 && json.error?.code === 'USER_KICKED') {
+  const res = await executeApiFetch(
+    `${apiBase}/api/board/rooms/${cleanCode}`,
+    { headers },
+    'N1 Study Board API',
+    (msg, code) => new BoardApiError(msg, code, 0)
+  );
+
+  const json = await safeReadJson<ApiJsonEnvelope<BoardRoomDetail>>(res);
+
+  if (res.status === 403 && json?.error?.code === 'USER_KICKED') {
     markUserKicked(cleanCode);
-    const err = new Error(json.error.message || 'You have been removed from this room by an admin.');
-    (err as any).code = 'USER_KICKED';
-    throw err;
+    throw new BoardApiError(
+      json.error.message || 'You have been removed from this room by an admin.',
+      'USER_KICKED',
+      403
+    );
   }
 
   if (res.status === 410) {
@@ -179,8 +254,20 @@ export async function fetchBoardRoom(code: string, token?: string | null): Promi
     };
   }
 
-  if (!res.ok || !json.success) {
-    throw new Error(json.error?.message || 'Failed to load study room');
+  if (res.status === 404) {
+    throw new BoardApiError(
+      json?.error?.message || 'Study room not found or expired',
+      json?.error?.code || 'ROOM_NOT_FOUND',
+      404
+    );
+  }
+
+  if (!res.ok || !json?.success || !json.data) {
+    throw new BoardApiError(
+      json?.error?.message || `Failed to load study room (HTTP ${res.status})`,
+      json?.error?.code || `HTTP_${res.status}`,
+      res.status
+    );
   }
 
   if (json.data?.isCreator && json.data?.creatorToken) {
@@ -228,11 +315,21 @@ export async function syncBoardElements(code: string, elements: BoardElement[]):
     const cleanCode = code.toUpperCase().trim();
     const clientId = getBoardClientId();
     const apiBase = getBoardApiBase();
-    const res = await fetch(`${apiBase}/api/board/rooms/${cleanCode}/elements?clientId=${encodeURIComponent(clientId)}`, {
+    const creatorToken = getStoredCreatorToken(cleanCode);
+    const participantToken = getStoredParticipantToken(cleanCode);
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'x-client-id': clientId,
+    };
+    if (creatorToken) {
+      headers['x-creator-token'] = creatorToken;
+    }
+    if (participantToken) {
+      headers['x-board-participant-token'] = participantToken;
+    }
+    const res = await fetch(`${apiBase}/api/board/rooms/${cleanCode}/elements`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify({ elements }),
     });
     return res.ok;
@@ -249,8 +346,20 @@ export async function clearBoardElements(code: string): Promise<boolean> {
     const cleanCode = code.toUpperCase().trim();
     const clientId = getBoardClientId();
     const apiBase = getBoardApiBase();
-    const res = await fetch(`${apiBase}/api/board/rooms/${cleanCode}/clear?clientId=${encodeURIComponent(clientId)}`, {
+    const creatorToken = getStoredCreatorToken(cleanCode);
+    const participantToken = getStoredParticipantToken(cleanCode);
+    const headers: Record<string, string> = {
+      'x-client-id': clientId,
+    };
+    if (creatorToken) {
+      headers['x-creator-token'] = creatorToken;
+    }
+    if (participantToken) {
+      headers['x-board-participant-token'] = participantToken;
+    }
+    const res = await fetch(`${apiBase}/api/board/rooms/${cleanCode}/clear`, {
       method: 'POST',
+      headers,
     });
     return res.ok;
   } catch {
@@ -395,25 +504,10 @@ export function connectBoardSocket(
 
   const clientId = getBoardClientId();
   const resolvedToken = creatorToken || getStoredCreatorToken(roomCode);
-  const apiBase = getBoardApiBase();
+  const participantToken = getStoredParticipantToken(roomCode);
 
   const wsUrl = (() => {
-    try {
-      const parsed = new URL(apiBase);
-      const isSecure = window.location.protocol === 'https:' || parsed.protocol === 'https:';
-      const protocol = isSecure ? 'wss:' : 'ws:';
-      const nameParam = userName ? `&name=${encodeURIComponent(userName)}` : '';
-      const tokenParam = resolvedToken ? `&token=${encodeURIComponent(resolvedToken)}` : '';
-      const clientParam = `&clientId=${encodeURIComponent(clientId)}`;
-      return `${protocol}//${parsed.host}/ws/board?room=${roomCode.toUpperCase().trim()}${nameParam}${tokenParam}${clientParam}`;
-    } catch {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const cleanHost = apiBase.replace(/^https?:\/\//, '').replace(/\/+$/, '');
-      const nameParam = userName ? `&name=${encodeURIComponent(userName)}` : '';
-      const tokenParam = resolvedToken ? `&token=${encodeURIComponent(resolvedToken)}` : '';
-      const clientParam = `&clientId=${encodeURIComponent(clientId)}`;
-      return `${protocol}//${cleanHost}/ws/board?room=${roomCode.toUpperCase().trim()}${nameParam}${tokenParam}${clientParam}`;
-    }
+    return resolvePublicWsUrl('/ws/board');
   })();
 
   const sendJoinPayload = () => {
@@ -427,6 +521,7 @@ export function connectBoardSocket(
             clientId,
             creatorToken: resolvedToken || undefined,
             token: resolvedToken || undefined,
+            participantToken: participantToken || undefined,
           })
         );
       } catch {
@@ -465,6 +560,9 @@ export function connectBoardSocket(
               isRoomJoined = true;
               if (msg.room.creatorToken) {
                 saveCreatorToken(roomCode, msg.room.creatorToken);
+              }
+              if (msg.participantToken) {
+                saveParticipantToken(roomCode, msg.participantToken);
               }
               callbacks.onRoomState(
                 msg.room,

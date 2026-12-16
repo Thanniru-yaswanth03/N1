@@ -3,39 +3,24 @@
  * Prevents loading hundreds of full-resolution converted images into JS heap simultaneously.
  */
 
+import { resourceLifecycle } from '../processing/lifecycle';
+
 const OPFS_ROOT_FOLDER = 'n1-image-converter-cache';
 
-const activeObjectUrls = new Set<string>();
-
 export function createTrackedObjectUrl(blob: Blob): string {
-  const url = URL.createObjectURL(blob);
-  activeObjectUrls.add(url);
-  return url;
+  return resourceLifecycle.createObjectUrl(blob);
 }
 
 export function revokeTrackedObjectUrl(url?: string | null): void {
-  if (!url) return;
-  try {
-    URL.revokeObjectURL(url);
-  } catch {
-    // ignore
-  }
-  activeObjectUrls.delete(url);
+  resourceLifecycle.revokeObjectUrl(url);
 }
 
 export function revokeAllTrackedObjectUrls(): void {
-  for (const url of activeObjectUrls) {
-    try {
-      URL.revokeObjectURL(url);
-    } catch {
-      // ignore
-    }
-  }
-  activeObjectUrls.clear();
+  resourceLifecycle.releaseAllForTestOrShutdown();
 }
 
 export function getTrackedObjectUrlCount(): number {
-  return activeObjectUrls.size;
+  return resourceLifecycle.getStats().activeUrls;
 }
 
 export async function isOpfsWritable(): Promise<boolean> {

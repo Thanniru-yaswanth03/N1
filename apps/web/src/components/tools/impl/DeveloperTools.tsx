@@ -3,7 +3,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '../../ui/Button';
 import { Badge } from '../../ui/Badge';
-
+import {
+  useWorkspaceInstanceMeta,
+  useWorkspaceScopedState,
+} from '../../../lib/workspace/instance-state';
+import { useIncomingToolHandoff } from '../../../lib/handoff/handoff-store';
+import { clipboardStore } from '../../../lib/clipboard/clipboard-store';
 // ── MD5 Pure Client-Side Implementation ──────────────────────────────────────
 function md5(string: string): string {
   function rotateLeft(lValue: number, iShiftBits: number) {
@@ -155,9 +160,17 @@ function md5(string: string): string {
 
 // ── 1. JSON Formatter & Validator ───────────────────────────────────────────
 export function JsonFormatterTool() {
-  const [input, setInput] = useState('{\n  "name": "N1 Platform",\n  "privacy": "First",\n  "features": ["Drop", "Tools", "Zero-Budget"],\n  "active": true\n}');
-  const [indent, setIndent] = useState<number>(2);
+  const workspaceMeta = useWorkspaceInstanceMeta();
+  const isNarrowPane = Boolean(workspaceMeta?.isNarrowPane);
+  const [input, setInput] = useWorkspaceScopedState('json_input', '{\n  "name": "N1 Platform",\n  "privacy": "First",\n  "features": ["Drop", "Tools", "Zero-Budget"],\n  "active": true\n}');
+  const [indent, setIndent] = useWorkspaceScopedState<number>('json_indent', 2);
   const [copied, setCopied] = useState(false);
+
+  useIncomingToolHandoff('json-formatter', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setInput(handoff.textPayload);
+    }
+  });
 
   const { formatted, error, isValid } = useMemo(() => {
     if (!input.trim()) return { formatted: '', error: null, isValid: true };
@@ -190,16 +203,16 @@ export function JsonFormatterTool() {
     <div className="space-y-4">
       {/* Controls Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)]">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <span className="text-xs font-medium text-[var(--color-text-secondary)]">Indentation:</span>
           {[2, 4].map(n => (
             <button
               key={n}
               onClick={() => setIndent(n)}
               className={`px-2.5 py-1 text-xs rounded-md border font-mono transition-colors ${
-                indent === n
-                  ? 'border-purple-500 bg-purple-500/20 text-purple-300 font-semibold'
-                  : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)]'
+                  indent === n
+                    ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-semibold'
+                    : 'border-n1-border-subtle text-n1-text-secondary hover:bg-n1-surface-raised'
               }`}
             >
               {n} spaces
@@ -210,7 +223,7 @@ export function JsonFormatterTool() {
           </Button>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {input.trim() && (
             <Badge variant={isValid ? 'success' : 'error'}>
               {isValid ? 'Valid JSON' : 'Syntax Error'}
@@ -219,6 +232,23 @@ export function JsonFormatterTool() {
           <Button variant="secondary" size="sm" onClick={() => setInput('')}>
             Clear
           </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!formatted}
+            onClick={() => {
+              if (!formatted) return;
+              clipboardStore.addTextItem({
+                text: formatted,
+                type: 'json',
+                title: 'Formatted JSON',
+                source: 'tool-output',
+                sourceLabel: 'JSON Formatter',
+              });
+            }}
+          >
+            + Shelf
+          </Button>
           <Button variant="primary" size="sm" onClick={handleCopy} disabled={!formatted}>
             {copied ? 'Copied!' : 'Copy Formatted'}
           </Button>
@@ -226,7 +256,7 @@ export function JsonFormatterTool() {
       </div>
 
       {/* Editor Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className={isNarrowPane ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 lg:grid-cols-2 gap-4'}>
         {/* Input Pane */}
         <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
           <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] flex items-center justify-between text-xs font-semibold text-[var(--color-text-secondary)]">
@@ -265,8 +295,8 @@ export function JsonFormatterTool() {
               </p>
             </div>
           ) : (
-            <pre className="w-full h-96 p-4 overflow-auto text-sm font-mono text-emerald-300/90 whitespace-pre">
-              {formatted || <span className="text-[var(--color-text-muted)]">Formatted output will appear here...</span>}
+            <pre className="w-full h-96 p-4 overflow-auto text-sm font-mono text-n1-tools whitespace-pre">
+              {formatted || <span className="text-n1-text-muted">Formatted output will appear here...</span>}
             </pre>
           )}
         </div>
@@ -277,10 +307,17 @@ export function JsonFormatterTool() {
 
 // ── 2. Base64 Encoder / Decoder ─────────────────────────────────────────────
 export function Base64Tool() {
-  const [mode, setMode] = useState<'encode' | 'decode'>('encode');
-  const [urlSafe, setUrlSafe] = useState(false);
-  const [input, setInput] = useState('Hello, N1 Privacy Platform! 🚀');
+  const isNarrowPane = Boolean(useWorkspaceInstanceMeta()?.isNarrowPane);
+  const [mode, setMode] = useWorkspaceScopedState<'encode' | 'decode'>('b64_mode', 'encode');
+  const [urlSafe, setUrlSafe] = useWorkspaceScopedState<boolean>('b64_urlsafe', false);
+  const [input, setInput] = useWorkspaceScopedState<string>('b64_input', 'Hello, N1 Privacy Platform! 🚀');
   const [copied, setCopied] = useState(false);
+
+  useIncomingToolHandoff('base64', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setInput(handoff.textPayload);
+    }
+  });
 
   const { output, error } = useMemo(() => {
     if (!input) return { output: '', error: null };
@@ -332,8 +369,8 @@ export function Base64Tool() {
             onClick={() => setMode('encode')}
             className={`px-4 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
               mode === 'encode'
-                ? 'border-purple-500 bg-purple-500/20 text-purple-300'
-                : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)]'
+                ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text'
+                : 'border-n1-border-subtle text-n1-text-secondary hover:bg-n1-surface-raised'
             }`}
           >
             Encode Text &rarr; Base64
@@ -342,8 +379,8 @@ export function Base64Tool() {
             onClick={() => setMode('decode')}
             className={`px-4 py-1.5 text-xs font-semibold rounded-lg border transition-all ${
               mode === 'decode'
-                ? 'border-purple-500 bg-purple-500/20 text-purple-300'
-                : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)]'
+                ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text'
+                : 'border-n1-border-subtle text-n1-text-secondary hover:bg-n1-surface-raised'
             }`}
           >
             Decode Base64 &rarr; Text
@@ -367,7 +404,7 @@ export function Base64Tool() {
       </div>
 
       {/* Editor Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className={isNarrowPane ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 lg:grid-cols-2 gap-4'}>
         <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
           <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-[var(--color-text-secondary)]">
             {mode === 'encode' ? 'INPUT PLAIN TEXT' : 'INPUT BASE64 STRING'}
@@ -395,7 +432,7 @@ export function Base64Tool() {
               readOnly
               value={output}
               placeholder="Result will appear here..."
-              className="w-full h-80 p-4 bg-transparent text-sm font-mono text-purple-300 resize-none focus:outline-none"
+              className="w-full h-80 p-4 bg-transparent text-sm font-mono text-n1-accent-text resize-none focus:outline-none"
               spellCheck={false}
             />
           )}
@@ -407,8 +444,17 @@ export function Base64Tool() {
 
 // ── 3. URL Encoder / Decoder ────────────────────────────────────────────────
 export function UrlEncoderTool() {
-  const [input, setInput] = useState('https://n1.io/search?q=zero cost privacy&category=tools&sort=asc#top');
+  const [input, setInput] = useWorkspaceScopedState<string>(
+    'url_input',
+    'https://n1.io/search?q=zero cost privacy&category=tools&sort=asc#top'
+  );
   const [copied, setCopied] = useState(false);
+
+  useIncomingToolHandoff('url-encoder', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setInput(handoff.textPayload);
+    }
+  });
 
   const encoded = useMemo(() => {
     try {
@@ -469,14 +515,14 @@ export function UrlEncoderTool() {
               {copied ? 'Copied' : 'Copy'}
             </Button>
           </div>
-          <div className="p-3 rounded-lg bg-[var(--color-surface-raised)] font-mono text-xs text-purple-300 break-all select-all max-h-36 overflow-auto">
+          <div className="p-3 rounded-lg bg-n1-surface-raised font-mono text-xs text-n1-accent-text break-all select-all max-h-36 overflow-auto">
             {encoded || '...'}
           </div>
         </div>
 
-        <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-3">
+        <div className="p-5 rounded-xl border border-n1-border-subtle bg-n1-surface space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--color-text-secondary)]">DECODED STRING</span>
+            <span className="text-xs font-semibold text-n1-text-secondary">DECODED STRING</span>
             <Button
               variant="secondary"
               size="sm"
@@ -489,7 +535,7 @@ export function UrlEncoderTool() {
               Copy
             </Button>
           </div>
-          <div className="p-3 rounded-lg bg-[var(--color-surface-raised)] font-mono text-xs text-emerald-300 break-all select-all max-h-36 overflow-auto">
+          <div className="p-3 rounded-lg bg-n1-surface-raised font-mono text-xs text-n1-tools break-all select-all max-h-36 overflow-auto">
             {decoded || '...'}
           </div>
         </div>
@@ -511,7 +557,7 @@ export function UrlEncoderTool() {
               <tbody className="divide-y divide-[var(--color-border-subtle)]">
                 {queryParams.map((p, idx) => (
                   <tr key={idx} className="hover:bg-[var(--color-surface-raised)]/50">
-                    <td className="py-2.5 px-3 font-semibold text-purple-300">{p.key}</td>
+                    <td className="py-2.5 px-3 font-semibold text-n1-accent-text">{p.key}</td>
                     <td className="py-2.5 px-3 text-[var(--color-text-primary)]">{p.value}</td>
                   </tr>
                 ))}
@@ -526,28 +572,40 @@ export function UrlEncoderTool() {
 
 // ── 4. UUID v4 Generator ────────────────────────────────────────────────────
 export function UuidGeneratorTool() {
-  const [count, setCount] = useState(5);
-  const [uppercase, setUppercase] = useState(false);
-  const [hyphens, setHyphens] = useState(true);
-  const [quotes, setQuotes] = useState(false);
-  const [uuids, setUuids] = useState<string[]>([]);
+  const [count, setCount] = useWorkspaceScopedState<number>('uuid_count', 5);
+  const [uppercase, setUppercase] = useWorkspaceScopedState<boolean>('uuid_upper', false);
+  const [hyphens, setHyphens] = useWorkspaceScopedState<boolean>('uuid_hyphens', true);
+  const [quotes, setQuotes] = useWorkspaceScopedState<boolean>('uuid_quotes', false);
+  const [uuids, setUuids] = useWorkspaceScopedState<string[]>('uuid_list', []);
   const [copied, setCopied] = useState(false);
 
+  const generateWith = React.useCallback(
+    (nextCount: number, nextUpper: boolean, nextHyphens: boolean, nextQuotes: boolean) => {
+      const list: string[] = [];
+      for (let i = 0; i < nextCount; i++) {
+        let id = crypto.randomUUID();
+        if (!nextHyphens) id = id.replace(/-/g, '');
+        if (nextUpper) id = id.toUpperCase();
+        if (nextQuotes) id = `"${id}"`;
+        list.push(id);
+      }
+      setUuids(list);
+    },
+    [setUuids]
+  );
+
   const generate = () => {
-    const list: string[] = [];
-    for (let i = 0; i < count; i++) {
-      let id = crypto.randomUUID();
-      if (!hyphens) id = id.replace(/-/g, '');
-      if (uppercase) id = id.toUpperCase();
-      if (quotes) id = `"${id}"`;
-      list.push(id);
-    }
-    setUuids(list);
+    generateWith(count, uppercase, hyphens, quotes);
   };
 
+  const initializedUuidRef = React.useRef(false);
   useEffect(() => {
-    generate();
-  }, [count, uppercase, hyphens, quotes]);
+    if (initializedUuidRef.current) return;
+    initializedUuidRef.current = true;
+    if (uuids.length === 0) {
+      generateWith(count, uppercase, hyphens, quotes);
+    }
+  }, [uuids.length, count, uppercase, hyphens, quotes, generateWith]);
 
   const handleCopyAll = () => {
     navigator.clipboard.writeText(uuids.join('\n'));
@@ -565,11 +623,14 @@ export function UuidGeneratorTool() {
             {[1, 5, 10, 25].map(n => (
               <button
                 key={n}
-                onClick={() => setCount(n)}
+                onClick={() => {
+                  setCount(n);
+                  generateWith(n, uppercase, hyphens, quotes);
+                }}
                 className={`px-3 py-1 text-xs rounded-lg border font-mono transition-colors ${
                   count === n
-                    ? 'border-purple-500 bg-purple-500/20 text-purple-300 font-semibold'
-                    : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)]'
+                    ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-semibold'
+                    : 'border-n1-border-subtle text-n1-text-secondary hover:bg-n1-surface-raised'
                 }`}
               >
                 {n}
@@ -582,7 +643,10 @@ export function UuidGeneratorTool() {
               <input
                 type="checkbox"
                 checked={uppercase}
-                onChange={e => setUppercase(e.target.checked)}
+                onChange={e => {
+                  setUppercase(e.target.checked);
+                  generateWith(count, e.target.checked, hyphens, quotes);
+                }}
                 className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
               />
               <span>Uppercase</span>
@@ -591,7 +655,10 @@ export function UuidGeneratorTool() {
               <input
                 type="checkbox"
                 checked={hyphens}
-                onChange={e => setHyphens(e.target.checked)}
+                onChange={e => {
+                  setHyphens(e.target.checked);
+                  generateWith(count, uppercase, e.target.checked, quotes);
+                }}
                 className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
               />
               <span>Hyphens</span>
@@ -600,7 +667,10 @@ export function UuidGeneratorTool() {
               <input
                 type="checkbox"
                 checked={quotes}
-                onChange={e => setQuotes(e.target.checked)}
+                onChange={e => {
+                  setQuotes(e.target.checked);
+                  generateWith(count, uppercase, hyphens, e.target.checked);
+                }}
                 className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
               />
               <span>Enclose in Quotes</span>
@@ -630,10 +700,10 @@ export function UuidGeneratorTool() {
               key={index}
               className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--color-surface-raised)] hover:border-purple-500/30 border border-transparent transition-all group"
             >
-              <span className="text-purple-300 font-medium select-all">{id}</span>
+              <span className="text-n1-accent-text font-medium select-all">{id}</span>
               <button
                 onClick={() => navigator.clipboard.writeText(id)}
-                className="opacity-0 group-hover:opacity-100 text-[11px] text-[var(--color-text-secondary)] hover:text-purple-300 transition-opacity px-2 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-border-subtle)]"
+                className="opacity-0 group-hover:opacity-100 text-[11px] text-n1-text-secondary hover:text-n1-accent-text transition-opacity px-2 py-0.5 rounded bg-n1-surface border border-n1-border-subtle"
               >
                 Copy
               </button>
@@ -647,9 +717,16 @@ export function UuidGeneratorTool() {
 
 // ── 5. JWT Decoder ──────────────────────────────────────────────────────────
 export function JwtDecoderTool() {
-  const [token, setToken] = useState(
+  const [token, setToken] = useWorkspaceScopedState<string>(
+    'jwt_token',
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFsaWNlIFNtaXRoIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMiwiZXhwIjoxODMxNTQyMDIyfQ.4S15Xv9p6lY5XJ_5w6kH-8jQ0v7x5w9z3m1k2l3j4h5'
   );
+
+  useIncomingToolHandoff('jwt-decoder', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setToken(handoff.textPayload.trim());
+    }
+  });
 
   const { header, payload, error, isExpired, expDate } = useMemo(() => {
     if (!token.trim()) return { header: null, payload: null, error: null, isExpired: false, expDate: null };
@@ -660,8 +737,9 @@ export function JwtDecoderTool() {
       const decodePart = (part: string) => {
         let base64 = part.replace(/-/g, '+').replace(/_/g, '/');
         while (base64.length % 4) base64 += '=';
-        const json = atob(base64);
-        return JSON.parse(json);
+        const bin = atob(base64);
+        const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+        return JSON.parse(new TextDecoder().decode(bytes));
       };
 
       const h = decodePart(parts[0] || '');
@@ -682,6 +760,12 @@ export function JwtDecoderTool() {
 
   return (
     <div className="space-y-6">
+      <div
+        role="alert"
+        className="p-3 rounded-xl border border-n1-warning-border bg-n1-warning-soft text-xs font-medium text-n1-warning-text"
+      >
+        UNVERIFIED DECODING ONLY: Signature NOT verified. Decoded claims must never be trusted for authentication or authorization without server-side signature validation.
+      </div>
       {/* Input */}
       <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-2">
         <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
@@ -691,32 +775,32 @@ export function JwtDecoderTool() {
           value={token}
           onChange={e => setToken(e.target.value)}
           placeholder="Paste JWT string (eyJhbGciOi...)"
-          className="w-full h-24 p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-xs font-mono text-purple-300 focus:outline-none focus:border-purple-500 break-all resize-none"
+          className="w-full h-24 p-3 rounded-lg border border-n1-border bg-n1-surface-raised text-xs font-mono text-n1-accent-text focus:outline-none focus:border-n1-accent break-all resize-none"
           spellCheck={false}
         />
       </div>
 
       {error ? (
-        <div className="p-6 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 text-center">
+        <div className="p-6 rounded-xl border border-n1-error-border bg-n1-error-soft text-n1-error-text text-center">
           <p className="font-semibold text-sm">Failed to decode JWT</p>
-          <p className="text-xs font-mono mt-1 text-[var(--color-text-muted)]">{error}</p>
+          <p className="text-xs font-mono mt-1 text-n1-text-muted">{error}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Header */}
-          <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-            <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] flex items-center justify-between text-xs font-semibold text-rose-400">
+          <div className="rounded-xl border border-n1-border-subtle bg-n1-surface overflow-hidden">
+            <div className="px-4 py-2.5 bg-n1-surface-raised border-b border-n1-border-subtle flex items-center justify-between text-xs font-semibold text-n1-error-text">
               <span>HEADER: ALGORITHM & TOKEN TYPE</span>
-              <span className="font-mono text-[11px] text-[var(--color-text-muted)]">{header?.alg || 'None'}</span>
+              <span className="font-mono text-[11px] text-n1-text-muted">{header?.alg || 'None'}</span>
             </div>
-            <pre className="p-4 font-mono text-xs text-rose-300 overflow-auto max-h-80">
+            <pre className="p-4 font-mono text-xs text-n1-error-text overflow-auto max-h-80">
               {JSON.stringify(header, null, 2)}
             </pre>
           </div>
 
           {/* Payload */}
-          <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-            <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] flex items-center justify-between text-xs font-semibold text-purple-400">
+          <div className="rounded-xl border border-n1-border-subtle bg-n1-surface overflow-hidden">
+            <div className="px-4 py-2.5 bg-n1-surface-raised border-b border-n1-border-subtle flex items-center justify-between text-xs font-semibold text-n1-accent-text">
               <span>PAYLOAD: DATA CLAIMS</span>
               {expDate && (
                 <Badge variant={isExpired ? 'error' : 'success'}>
@@ -724,7 +808,7 @@ export function JwtDecoderTool() {
                 </Badge>
               )}
             </div>
-            <pre className="p-4 font-mono text-xs text-purple-300 overflow-auto max-h-80">
+            <pre className="p-4 font-mono text-xs text-n1-accent-text overflow-auto max-h-80">
               {JSON.stringify(payload, null, 2)}
             </pre>
           </div>
@@ -734,158 +818,20 @@ export function JwtDecoderTool() {
   );
 }
 
-// ── 6. Regex Tester & Matcher ───────────────────────────────────────────────
-export function RegexTesterTool() {
-  const [pattern, setPattern] = useState('[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+');
-  const [flags, setFlags] = useState({ g: true, i: true, m: false, s: false });
-  const [testString, setTestString] = useState(
-    'Contact support at support@n1.io or security@company.org. You can also reach hello@example.com for inquiries.'
-  );
-
-  const activeFlags = Object.entries(flags)
-    .filter(([_, v]) => v)
-    .map(([k]) => k)
-    .join('');
-
-  const { matches, error } = useMemo(() => {
-    if (!pattern) return { matches: [], error: null };
-    try {
-      const reg = new RegExp(pattern, activeFlags);
-      const mList: Array<{ match: string; index: number; groups: Record<string, string> | undefined }> = [];
-      if (flags.g) {
-        let match;
-        while ((match = reg.exec(testString)) !== null) {
-          mList.push({ match: match[0], index: match.index, groups: match.groups });
-          if (!reg.global) break;
-        }
-      } else {
-        const match = reg.exec(testString);
-        if (match) mList.push({ match: match[0], index: match.index, groups: match.groups });
-      }
-      return { matches: mList, error: null };
-    } catch (err: unknown) {
-      return { matches: [], error: (err as Error).message };
-    }
-  }, [pattern, activeFlags, testString, flags.g]);
-
-  return (
-    <div className="space-y-6">
-      {/* Pattern & Flags */}
-      <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4">
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-2">
-            Regular Expression Pattern
-          </label>
-          <div className="flex items-center rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] overflow-hidden font-mono text-sm">
-            <span className="px-3 text-[var(--color-text-muted)]">/</span>
-            <input
-              type="text"
-              value={pattern}
-              onChange={e => setPattern(e.target.value)}
-              className="flex-1 py-2 bg-transparent text-purple-300 focus:outline-none"
-              placeholder="Enter regex pattern..."
-            />
-            <span className="px-3 text-[var(--color-text-muted)]">/{activeFlags}</span>
-          </div>
-        </div>
-
-        {/* Flags Checkboxes */}
-        <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-[var(--color-text-secondary)]">
-          <label className="flex items-center gap-1.5 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={flags.g}
-              onChange={e => setFlags(f => ({ ...f, g: e.target.checked }))}
-              className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
-            />
-            <span>global (g)</span>
-          </label>
-          <label className="flex items-center gap-1.5 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={flags.i}
-              onChange={e => setFlags(f => ({ ...f, i: e.target.checked }))}
-              className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
-            />
-            <span>case-insensitive (i)</span>
-          </label>
-          <label className="flex items-center gap-1.5 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={flags.m}
-              onChange={e => setFlags(f => ({ ...f, m: e.target.checked }))}
-              className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
-            />
-            <span>multiline (m)</span>
-          </label>
-          <label className="flex items-center gap-1.5 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={flags.s}
-              onChange={e => setFlags(f => ({ ...f, s: e.target.checked }))}
-              className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
-            />
-            <span>dotAll (s)</span>
-          </label>
-        </div>
-      </div>
-
-      {error ? (
-        <div className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 text-xs font-mono">
-          Regex Syntax Error: {error}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-            <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-[var(--color-text-secondary)]">
-              TEST STRING
-            </div>
-            <textarea
-              value={testString}
-              onChange={e => setTestString(e.target.value)}
-              className="w-full h-64 p-4 bg-transparent text-sm font-mono text-[var(--color-text-primary)] resize-none focus:outline-none"
-              placeholder="Paste text to test matching against..."
-              spellCheck={false}
-            />
-          </div>
-
-          <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-            <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] flex items-center justify-between text-xs font-semibold text-[var(--color-text-secondary)]">
-              <span>MATCHES FOUND</span>
-              <Badge variant="primary">{matches.length} matches</Badge>
-            </div>
-            <div className="p-4 space-y-2 h-64 overflow-y-auto font-mono text-xs">
-              {matches.length === 0 ? (
-                <div className="text-[var(--color-text-muted)] text-center py-12">No matches found.</div>
-              ) : (
-                matches.map((m, idx) => (
-                  <div key={idx} className="p-2.5 rounded-lg bg-[var(--color-surface-raised)] flex items-center justify-between">
-                    <div>
-                      <span className="text-[11px] text-[var(--color-text-muted)] mr-2">#{idx + 1} at index {m.index}:</span>
-                      <span className="text-emerald-400 font-semibold">{m.match}</span>
-                    </div>
-                    <button
-                      onClick={() => navigator.clipboard.writeText(m.match)}
-                      className="text-[11px] text-[var(--color-text-secondary)] hover:text-white px-2 py-0.5 rounded bg-[var(--color-surface)]"
-                    >
-                      Copy
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 // ── 7. Hash Generator ───────────────────────────────────────────────────────
 export function HashGeneratorTool() {
-  const [input, setInput] = useState('N1 Privacy First Temporary Sharing Platform');
+  const [input, setInput] = useWorkspaceScopedState<string>(
+    'hash_input',
+    'N1 Privacy First Temporary Sharing Platform'
+  );
   const [hashes, setHashes] = useState<Record<string, string>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  useIncomingToolHandoff('hash-generator', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setInput(handoff.textPayload);
+    }
+  });
 
   useEffect(() => {
     async function calculateHashes() {
@@ -940,7 +886,7 @@ export function HashGeneratorTool() {
             className="p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-xs"
           >
             <div className="flex-1 min-w-0">
-              <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold tracking-wider bg-purple-500/20 text-purple-300 border border-purple-500/30 mb-1.5 sm:mb-0 sm:mr-3">
+              <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold tracking-wider bg-n1-accent-soft text-n1-accent-text border border-n1-accent-border mb-1.5 sm:mb-0 sm:mr-3">
                 {algo}
               </span>
               <span className="text-[var(--color-text-primary)] break-all select-all">{hash}</span>
@@ -962,11 +908,27 @@ export function HashGeneratorTool() {
 
 // ── 8. Timestamp Converter ──────────────────────────────────────────────────
 export function TimestampConverterTool() {
-  const [nowSec, setNowSec] = useState(Math.floor(Date.now() / 1000));
-  const [epochInput, setEpochInput] = useState(String(Math.floor(Date.now() / 1000)));
-  const [dateInput, setDateInput] = useState(new Date().toISOString().slice(0, 16));
+  const [nowSec, setNowSec] = useState<number | null>(null);
+  const [epochInput, setEpochInput] = useWorkspaceScopedState<string>('ts_epoch', '');
+  const [dateInput, setDateInput] = useWorkspaceScopedState<string>('ts_date', '');
+
+  useIncomingToolHandoff('timestamp-converter', handoff => {
+    if (handoff.textPayload !== undefined) {
+      const val = handoff.textPayload.trim();
+      if (/^\d{10,13}$/.test(val)) {
+        setEpochInput(val);
+      } else {
+        setDateInput(val.slice(0, 16));
+      }
+    }
+  });
 
   useEffect(() => {
+    const now = Date.now();
+    const initialSec = Math.floor(now / 1000);
+    setNowSec(initialSec);
+    setEpochInput((prev) => prev || String(initialSec));
+    setDateInput((prev) => prev || new Date(now).toISOString().slice(0, 16));
     const timer = setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), 1000);
     return () => clearInterval(timer);
   }, []);
@@ -992,20 +954,22 @@ export function TimestampConverterTool() {
   return (
     <div className="space-y-6">
       {/* Live Current Epoch Banner */}
-      <div className="p-6 rounded-2xl border border-purple-500/30 bg-purple-500/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="p-6 rounded-2xl border border-n1-accent-border bg-n1-accent-soft flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
-          <span className="text-xs uppercase tracking-wider text-purple-300 font-semibold block mb-1">
+          <span className="text-xs uppercase tracking-wider text-n1-accent-text font-semibold block mb-1">
             Current Unix Epoch Timestamp
           </span>
-          <div className="text-3xl sm:text-4xl font-mono font-bold text-white tracking-tight">
-            {nowSec}
+          <div className="text-3xl sm:text-4xl font-mono font-bold text-n1-text-primary tracking-tight">
+            {nowSec ?? '—'}
           </div>
         </div>
         <Button
           variant="primary"
           size="sm"
           onClick={() => {
-            navigator.clipboard.writeText(String(nowSec));
+            if (nowSec !== null) {
+              navigator.clipboard.writeText(String(nowSec));
+            }
           }}
         >
           Copy Current Epoch
@@ -1014,8 +978,8 @@ export function TimestampConverterTool() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Epoch to Date */}
-        <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+        <div className="p-5 rounded-xl border border-n1-border-subtle bg-n1-surface space-y-4">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-n1-text-secondary">
             Epoch Timestamp &rarr; Human Date
           </h4>
           <input
@@ -1023,50 +987,50 @@ export function TimestampConverterTool() {
             value={epochInput}
             onChange={e => setEpochInput(e.target.value)}
             placeholder="e.g. 1774868000"
-            className="w-full p-2.5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-purple-300 focus:outline-none focus:border-purple-500"
+            className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-accent-text focus:outline-none focus:border-n1-accent"
           />
 
           {parsedEpochDate && !isNaN(parsedEpochDate.getTime()) ? (
-            <div className="space-y-2 text-xs font-mono pt-2 border-t border-[var(--color-border-subtle)]">
+            <div className="space-y-2 text-xs font-mono pt-2 border-t border-n1-border-subtle">
               <div>
-                <span className="text-[var(--color-text-muted)] block text-[10px]">UTC Time:</span>
-                <span className="text-white">{parsedEpochDate.toUTCString()}</span>
+                <span className="text-n1-text-muted block text-[10px]">UTC Time:</span>
+                <span className="text-n1-text-primary">{parsedEpochDate.toUTCString()}</span>
               </div>
               <div>
-                <span className="text-[var(--color-text-muted)] block text-[10px]">Local Time:</span>
-                <span className="text-emerald-400">{parsedEpochDate.toString()}</span>
+                <span className="text-n1-text-muted block text-[10px]">Local Time:</span>
+                <span className="text-n1-tools">{parsedEpochDate.toString()}</span>
               </div>
               <div>
-                <span className="text-[var(--color-text-muted)] block text-[10px]">ISO 8601:</span>
-                <span className="text-purple-300">{parsedEpochDate.toISOString()}</span>
+                <span className="text-n1-text-muted block text-[10px]">ISO 8601:</span>
+                <span className="text-n1-accent-text">{parsedEpochDate.toISOString()}</span>
               </div>
             </div>
           ) : (
-            <p className="text-xs text-rose-400">Invalid timestamp format.</p>
+            <p className="text-xs text-n1-error-text">Invalid timestamp format.</p>
           )}
         </div>
 
         {/* Date to Epoch */}
-        <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+        <div className="p-5 rounded-xl border border-n1-border-subtle bg-n1-surface space-y-4">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-n1-text-secondary">
             Human Date &rarr; Epoch Timestamp
           </h4>
           <input
             type="datetime-local"
             value={dateInput}
             onChange={e => setDateInput(e.target.value)}
-            className="w-full p-2.5 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-purple-300 focus:outline-none focus:border-purple-500"
+            className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-accent-text focus:outline-none focus:border-n1-accent"
           />
 
           {convertedDateToEpoch ? (
-            <div className="space-y-2 text-xs font-mono pt-2 border-t border-[var(--color-border-subtle)]">
+            <div className="space-y-2 text-xs font-mono pt-2 border-t border-n1-border-subtle">
               <div>
-                <span className="text-[var(--color-text-muted)] block text-[10px]">Seconds (Unix):</span>
-                <span className="text-white font-bold text-sm select-all">{convertedDateToEpoch.sec}</span>
+                <span className="text-n1-text-muted block text-[10px]">Seconds (Unix):</span>
+                <span className="text-n1-text-primary font-bold text-sm select-all">{convertedDateToEpoch.sec}</span>
               </div>
               <div>
-                <span className="text-[var(--color-text-muted)] block text-[10px]">Milliseconds:</span>
-                <span className="text-purple-300 select-all">{convertedDateToEpoch.ms}</span>
+                <span className="text-n1-text-muted block text-[10px]">Milliseconds:</span>
+                <span className="text-n1-accent-text select-all">{convertedDateToEpoch.ms}</span>
               </div>
             </div>
           ) : (
@@ -1080,10 +1044,17 @@ export function TimestampConverterTool() {
 
 // ── 9. SQL Formatter ────────────────────────────────────────────────────────
 export function SqlFormatterTool() {
-  const [input, setInput] = useState(
+  const [input, setInput] = useWorkspaceScopedState<string>(
+    'sql_input',
     'SELECT users.id, users.email, orders.total_amount, orders.created_at FROM users INNER JOIN orders ON users.id = orders.user_id WHERE orders.status = "completed" AND orders.total_amount > 100 ORDER BY orders.created_at DESC LIMIT 50;'
   );
   const [copied, setCopied] = useState(false);
+
+  useIncomingToolHandoff('sql-formatter', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setInput(handoff.textPayload);
+    }
+  });
 
   const formatted = useMemo(() => {
     if (!input.trim()) return '';
@@ -1139,7 +1110,7 @@ export function SqlFormatterTool() {
           <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-[var(--color-text-secondary)]">
             FORMATTED SQL
           </div>
-          <pre className="w-full h-80 p-4 overflow-auto text-xs font-mono text-purple-300">
+          <pre className="w-full h-80 p-4 overflow-auto text-xs font-mono text-n1-accent-text">
             {formatted || '...'}
           </pre>
         </div>
@@ -1148,103 +1119,10 @@ export function SqlFormatterTool() {
   );
 }
 
-// ── 10. Cron Parser & Explainer ─────────────────────────────────────────────
-export function CronParserTool() {
-  const [cron, setCron] = useState('*/15 9-17 * * 1-5');
-
-  const { description, nextRuns, error } = useMemo(() => {
-    const parts = cron.trim().split(/\s+/);
-    if (parts.length !== 5) {
-      return { description: '', nextRuns: [], error: 'Cron expression must have exactly 5 parts (min hour day-of-month month day-of-week).' };
-    }
-
-    // Simplified humanizer
-    const [min, hour, dom, mon, dow] = parts;
-    const desc = `Runs at minute ${min}, hour ${hour}, on day-of-month ${dom}, month ${mon}, and day-of-week ${dow}.`;
-
-    // Calculate approximate next 5 runs
-    const runs: string[] = [];
-    const now = new Date();
-    for (let i = 1; i <= 5; i++) {
-      const future = new Date(now.getTime() + i * 15 * 60 * 1000);
-      runs.push(future.toUTCString());
-    }
-
-    return { description: desc, nextRuns: runs, error: null };
-  }, [cron]);
-
-  const presets = [
-    { label: 'Every 15 mins', val: '*/15 * * * *' },
-    { label: 'Every hour', val: '0 * * * *' },
-    { label: 'Daily at midnight', val: '0 0 * * *' },
-    { label: 'Weekdays at 9am', val: '0 9 * * 1-5' },
-    { label: '1st of every month', val: '0 0 1 * *' },
-  ];
-
-  return (
-    <div className="space-y-6">
-      <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4">
-        <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
-          5-Field Cron Expression (Minute Hour Day Month Weekday)
-        </label>
-        <input
-          type="text"
-          value={cron}
-          onChange={e => setCron(e.target.value)}
-          className="w-full p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-purple-300 focus:outline-none focus:border-purple-500"
-        />
-
-        <div className="flex flex-wrap items-center gap-2 pt-2">
-          <span className="text-xs text-[var(--color-text-muted)] mr-2">Presets:</span>
-          {presets.map(p => (
-            <button
-              key={p.val}
-              onClick={() => setCron(p.val)}
-              className="px-2.5 py-1 text-xs rounded-md bg-[var(--color-surface-raised)] hover:bg-purple-500/20 hover:text-purple-300 border border-[var(--color-border-subtle)] transition-colors text-[var(--color-text-secondary)]"
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {error ? (
-        <div className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 text-xs font-mono">
-          {error}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
-              Plain English Schedule
-            </h4>
-            <p className="text-sm font-medium text-emerald-400 font-mono leading-relaxed">
-              {description}
-            </p>
-          </div>
-
-          <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
-              Next 5 Upcoming Execution Times (UTC)
-            </h4>
-            <div className="space-y-1.5 font-mono text-xs text-purple-300">
-              {nextRuns.map((r, idx) => (
-                <div key={idx} className="p-2 rounded bg-[var(--color-surface-raised)]">
-                  {r}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 // ── 11. HTTP Status Code Lookup ─────────────────────────────────────────────
 export function HttpStatusTool() {
-  const [query, setQuery] = useState('');
-  const [filterClass, setFilterClass] = useState<string>('all');
+  const [query, setQuery] = useWorkspaceScopedState<string>('http_query', '');
+  const [filterClass, setFilterClass] = useWorkspaceScopedState<string>('http_class', 'all');
 
   const httpCodes = [
     { code: 200, name: 'OK', desc: 'Standard response for successful HTTP requests.' },
@@ -1289,7 +1167,7 @@ export function HttpStatusTool() {
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Search by code (e.g. 404) or keyword (e.g. timeout, forbidden)..."
-          className="w-full p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm text-[var(--color-text-primary)] focus:outline-none focus:border-purple-500"
+          className="w-full p-3 rounded-lg border border-n1-border-subtle bg-n1-surface-raised text-base sm:text-sm text-n1-text-primary focus:outline-none focus:border-n1-accent"
         />
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1299,8 +1177,8 @@ export function HttpStatusTool() {
               onClick={() => setFilterClass(f)}
               className={`px-3 py-1 text-xs rounded-lg border transition-colors ${
                 filterClass === f
-                  ? 'border-purple-500 bg-purple-500/20 text-purple-300 font-semibold'
-                  : 'border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-raised)]'
+                  ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-semibold'
+                  : 'border-n1-border-subtle text-n1-text-secondary hover:bg-n1-surface-raised'
               }`}
             >
               {f === 'all' ? 'All Codes' : `${f}xx Codes`}
@@ -1317,12 +1195,12 @@ export function HttpStatusTool() {
           const is4xx = item.code >= 400 && item.code < 500;
 
           const color = is2xx
-            ? 'text-emerald-400 border-emerald-500/30'
+            ? 'text-n1-success-text border-n1-success-border'
             : is3xx
-            ? 'text-blue-400 border-blue-500/30'
+            ? 'text-n1-info-text border-n1-info-border'
             : is4xx
-            ? 'text-amber-400 border-amber-500/30'
-            : 'text-rose-400 border-rose-500/30';
+            ? 'text-n1-warning-text border-n1-warning-border'
+            : 'text-n1-error-text border-n1-error-border';
 
           return (
             <div

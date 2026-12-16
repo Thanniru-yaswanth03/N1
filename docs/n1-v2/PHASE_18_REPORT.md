@@ -1,0 +1,29 @@
+# N1 2.0 — Phase 18 Report: Final Visual Polish & UX Refinement
+
+> **Branch:** `n1-v2` (from Phase 17 checkpoint `f068dd4f861e5d19288edd7bae4e6043375e12c7`; `main` untouched at `d559746`)
+> **Status:** **COMPLETE** (zero new dependencies; all Phase 18 UI unit tests, typecheck, root/web lint, production build, multi-viewport/theme/reduced-motion Chromium E2E checks, and `6` visual screenshots verified cleanly)
+
+---
+
+## 1. Visual & UX Issues Identified and Fixed
+
+- **Tablet `768×1024` Navbar Clipping (All 12 Audited Routes, Dark & Light):**
+  - Root cause: At Tailwind `md` (`768px`), [Navbar.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/components/ui/Navbar.tsx) displayed center text nav links simultaneously with verbose right-hand labels and the duplicate `Create Drop →` button, pushing `Create Drop →` to `805px` (`> 768px` viewport).
+  - Fix: Compacted tablet link gaps/padding (`gap-0.5 lg:gap-1.5 text-xs lg:text-sm`), hid verbose `Search`/`⌘K`/`Recent Drops` text until `lg`/`xl`, and moved the redundant `Create Drop →` CTA to `lg:inline-flex` (keeping `Drop` primary nav link visible on `md`).
+- **Mobile Toast / Banner Overlapping `MobileBottomNav`:**
+  - Root cause: [Toast.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/components/ui/Toast.tsx) and [GlobalServicesShell.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/components/activity/GlobalServicesShell.tsx) anchored at `bottom-4`, colliding with the `58px` bottom navigation dock on `< 768px` screens.
+  - Fix: Elevated both containers to `bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-4 [@media(max-height:460px)]:bottom-3`.
+- **Theme Contrast Token Consistency & Studio Mobile Touch Targets:**
+  - Replaced `bg-n1-accent text-white` with `bg-n1-accent text-n1-accent-fg` across [DashboardShell.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/components/dashboard/DashboardShell.tsx), [FlowWorkbench.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/components/flow/FlowWorkbench.tsx), [WorkflowLibraryPanel.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/components/flow/WorkflowLibraryPanel.tsx), [ImageStudioWorkbench.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/components/image-studio/ImageStudioWorkbench.tsx), [StudioStageCanvas.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/components/image-studio/StudioStageCanvas.tsx), [MediaStudioWorkbench.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/components/media-studio/MediaStudioWorkbench.tsx), [OcrStudioWorkbench.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/components/ocr-studio/OcrStudioWorkbench.tsx), [PdfStudioWorkbench.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/components/pdf-studio/PdfStudioWorkbench.tsx), and [WorkspaceShell.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/components/workspace/WorkspaceShell.tsx).
+  - Enlarged studio navigation & strip controls (`← Tools` `min-h-[38px]`, `All`/`None` `min-h-[36px] min-w-[44px]` in [StudioAssetStrip.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/components/image-studio/StudioAssetStrip.tsx) & [PdfThumbnailsRail.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/components/pdf-studio/PdfThumbnailsRail.tsx), Spatial Core `Reset` `min-h-[40px]` on mobile in [N1SpatialCore.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/components/spatial/N1SpatialCore.tsx)), plus safe-area dock padding on mobile Image/PDF Studio drawers.
+- **Outdated Copy & Legacy Color Tokens:**
+  - Updated stale `Argon2id` text in [help/page.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/app/help/page.tsx) to `Salted bcryptjs`, replaced legacy `text-n1-purple*` accents in [help/page.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/app/help/page.tsx), [terms/page.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/app/terms/page.tsx), and [drop/page.tsx](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/apps/web/src/app/drop/page.tsx), and updated `N1SpatialCore` tools caption to accurately reflect all `6` studios, Flow, and `32` utilities.
+
+---
+
+## 2. Post-Final-Edit Verification & Screenshots
+
+- `pnpm typecheck`, `pnpm lint` (`0` errors), `pnpm --filter @n1/web lint` (`0` errors), `pnpm build`: **60 / 60** routes built (`105 kB` shared First Load JS, zero bundle bloat).
+- `pnpm --filter @n1/web test -- tests/phase03-graphics-motion.test.ts tests/phase04-adaptive-shell.test.ts`: **15 / 15 passed**.
+- `pnpm exec playwright test tests/e2e/phase18-visual-polish.spec.ts --project=chromium`: **2 / 2 passed (`28.2s`)** across `768×1024`, `320×568`, `390×844`, `844×390`, `1440×900`, Dark/Light themes, Reduced Motion, and non-overlapping mobile Toast verification.
+- Inspected screenshots (`6` representative PNGs): [portal-desktop-dark.png](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/docs/screenshots/n1-v2-phase18/portal-desktop-dark.png), [developer-studio-desktop-dark.png](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/docs/screenshots/n1-v2-phase18/developer-studio-desktop-dark.png), [image-studio-desktop-light.png](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/docs/screenshots/n1-v2-phase18/image-studio-desktop-light.png), [workspace-tablet-dark.png](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/docs/screenshots/n1-v2-phase18/workspace-tablet-dark.png), [flow-mobile-dark.png](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/docs/screenshots/n1-v2-phase18/flow-mobile-dark.png), [privacy-mobile-light.png](file:///c:/Users/batma/Desktop/VibeCode/PROJECT_N1/docs/screenshots/n1-v2-phase18/privacy-mobile-light.png).

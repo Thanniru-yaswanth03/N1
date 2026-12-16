@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { connectDatabase, disconnectDatabase } from '../src/database/connection.js';
+import { env } from '../src/config/env.js';
 
 describe('GET /health probe', () => {
   const app = createApp();
@@ -39,8 +40,20 @@ describe('GET /health probe', () => {
     expect(res.body.error.code).toBe('NOT_FOUND');
   });
 
-  it('should return operational observability technical metrics at /health/metrics', async () => {
-    const res = await request(app).get('/health/metrics');
+  it('SEC-05: rejects unauthenticated access to /health/metrics and /api/v1/health/metrics', async () => {
+    const res1 = await request(app).get('/health/metrics');
+    expect(res1.status).toBe(401);
+    expect(res1.body.success).toBe(false);
+
+    const res2 = await request(app).get('/api/v1/health/metrics');
+    expect(res2.status).toBe(401);
+    expect(res2.body.success).toBe(false);
+  });
+
+  it('SEC-05: returns operational observability metrics at /health/metrics when admin-authenticated', async () => {
+    const res = await request(app)
+      .get('/health/metrics')
+      .set('x-admin-key', env.ADMIN_API_KEY);
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.data).toBeDefined();
@@ -57,8 +70,16 @@ describe('GET /health probe', () => {
     });
   });
 
-  it('should return operational observability technical metrics at /api/v1/health/metrics', async () => {
-    const res = await request(app).get('/api/v1/health/metrics');
+  it('SEC-05: returns operational observability metrics at /api/v1/health/metrics via Bearer admin token', async () => {
+    const loginRes = await request(app)
+      .post('/api/v1/admin/auth/login')
+      .send({ username: env.ADMIN_USERNAME, password: env.ADMIN_PASSWORD });
+    expect(loginRes.status).toBe(200);
+
+    const token = loginRes.body.data.token as string;
+    const res = await request(app)
+      .get('/api/v1/health/metrics')
+      .set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.data.http.statusCodes).toBeDefined();

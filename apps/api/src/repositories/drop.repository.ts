@@ -181,6 +181,8 @@ export class DropRepository implements IDropRepository {
         { expiresAt: { $lte: referenceTime }, isExpired: false },
         { expiresAt: { $lte: referenceTime }, fileCount: { $gt: 0 } },
         { expiresAt: { $lte: referenceTime }, textContent: { $ne: null } },
+        { status: { $in: ['burned', 'deleted'] }, fileCount: { $gt: 0 } },
+        { status: { $in: ['burned', 'deleted'] }, textContent: { $ne: null } },
       ],
     })
       .limit(limit)

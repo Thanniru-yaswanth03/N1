@@ -2,6 +2,7 @@ import express, { Express, Request, Response } from 'express';
 import { apiRouter } from './routes/index.js';
 import { healthRouter } from './routes/health.router.js';
 import { ApiErrorResponse } from '@n1/shared';
+import { env } from './config/env.js';
 import {
   configureHelmet,
   configureCors,
@@ -14,6 +15,7 @@ import { metricsService } from './services/metrics.service.js';
 
 export function createApp(): Express {
   const app = express();
+  app.set('trust proxy', env.TRUST_PROXY);
 
   // Operational Observability: Latency and Status Code Tracking (Zero Personal Data)
   app.use((_req, res, next) => {

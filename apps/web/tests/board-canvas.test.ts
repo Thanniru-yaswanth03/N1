@@ -137,7 +137,7 @@ describe('Study Board Canvas & Visual Editor Logic', () => {
       };
 
       const originalText = el.content;
-      let editingText = 'Draft text that was cancelled';
+      const editingText = 'Draft text that was cancelled';
 
       // Simulating cancel (Esc)
       const cancelledEl = {

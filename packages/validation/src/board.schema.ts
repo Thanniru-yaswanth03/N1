@@ -28,6 +28,7 @@ export const createBoardRoomSchema = z.object({
     .max(168, 'Maximum expiration is 168 hours (7 days)')
     .optional()
     .default(24),
+  allowParticipantEditing: z.boolean().optional().default(true),
 });
 
 export const updateBoardElementsSchema = z.object({
@@ -54,6 +55,7 @@ export const boardElementSchema = z
     fill: z.string().max(50).optional(),
     strokeWidth: z.number().finite().min(0).max(100).optional(),
     strokeType: z.enum(['solid', 'dashed']).optional(),
+    isHighlighter: z.boolean().optional(),
     content: z.string().max(5000).optional(),
     text: z.string().max(5000).optional(),
     fontSize: z.number().finite().optional(),
@@ -61,6 +63,14 @@ export const boardElementSchema = z
     points: z.array(z.object({ x: z.number().finite(), y: z.number().finite() }).passthrough()).optional(),
     shapeType: boardShapeTypeSchema.optional(),
     lineType: boardLineTypeSchema.optional(),
+    imageDataUrl: z
+      .string()
+      .max(700000)
+      .regex(
+        /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/,
+        'Board images only accept bounded base64 PNG, JPEG, or WebP data URLs'
+      )
+      .optional(),
     zIndex: z.number().finite().optional(),
     authorId: z.string().max(100).optional(),
     authorName: z.string().max(100).optional(),
@@ -78,6 +88,7 @@ export const boardSocketClientMessageSchema = z.discriminatedUnion('type', [
     creatorToken: z.string().trim().max(100).optional(),
     token: z.string().trim().max(100).optional(),
     clientId: z.string().trim().max(100).optional(),
+    participantToken: z.string().trim().max(300).optional(),
   }),
   z.object({
     type: z.literal('CURSOR_MOVE'),
@@ -145,6 +156,10 @@ export const boardSocketClientMessageSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('LOWER_HAND'),
     targetUserId: z.string().min(1).max(100).optional(),
+  }),
+  z.object({
+    type: z.literal('CLAIM_HOST'),
+    token: z.string().trim().min(1).max(120),
   }),
   z.object({
     type: z.literal('SEND_REACTION'),

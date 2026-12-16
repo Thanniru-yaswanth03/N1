@@ -192,7 +192,7 @@ export function ShareSheet({
         <div className="flex items-center justify-between p-3 rounded-xl bg-n1-surface-raised border border-n1-border-subtle">
           <div>
             <div className="text-[10px] uppercase font-mono text-n1-text-muted">Short Code</div>
-            <div className="text-xl font-mono font-bold text-n1-purple-light tracking-widest mt-0.5">
+            <div className="text-xl font-mono font-bold text-n1-accent-text tracking-widest mt-0.5">
               {code}
             </div>
           </div>
@@ -287,7 +287,7 @@ export function ShareSheet({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150 pointer-events-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-n1-backdrop backdrop-blur-sm animate-in fade-in duration-150 pointer-events-auto"
       onClick={onClose}
       role="dialog"
       aria-modal="true"

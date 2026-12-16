@@ -15,16 +15,15 @@ function triggerDownload(blob: Blob, filename: string): void {
 }
 
 /**
- * Exports current board elements to a PNG image file.
+ * Renders study board elements to a PNG Blob (reused for direct download & cross-pillar handoffs).
  */
-export async function exportBoardAsPng(
+export async function renderBoardToPngBlob(
   elements: BoardElement[],
   title: string = 'Study_Board',
   themeBackground: boolean = true
-): Promise<void> {
+): Promise<Blob | null> {
   if (elements.length === 0) {
-    alert('Canvas is empty. Add elements before exporting.');
-    return;
+    return null;
   }
 
   // Calculate bounding box of all elements
@@ -49,6 +48,26 @@ export async function exportBoardAsPng(
     }
   });
 
+  // Preload image elements safely before rendering canvas
+  const loadedImages = new Map<string, HTMLImageElement>();
+  for (const el of elements) {
+    if (
+      el.type === 'image' &&
+      el.imageDataUrl &&
+      /^data:image\/(png|jpeg|webp);base64,/.test(el.imageDataUrl)
+    ) {
+      await new Promise<void>(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          loadedImages.set(el.id, img);
+          resolve();
+        };
+        img.onerror = () => resolve();
+        img.src = el.imageDataUrl!;
+      });
+    }
+  }
+
   const padding = 60;
   const width = Math.max(800, maxX - minX + padding * 2);
   const height = Math.max(600, maxY - minY + padding * 2);
@@ -58,7 +77,7 @@ export async function exportBoardAsPng(
   canvas.width = width * dpr;
   canvas.height = height * dpr;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return null;
 
   ctx.scale(dpr, dpr);
 
@@ -243,6 +262,16 @@ export async function exportBoardAsPng(
         }
         break;
       }
+
+      case 'image': {
+        const img = loadedImages.get(el.id);
+        if (img) {
+          ctx.drawImage(img, 0, 0, el.width, el.height);
+        }
+        ctx.strokeStyle = el.color || '#38bdf8';
+        ctx.strokeRect(0, 0, el.width, el.height);
+        break;
+      }
     }
 
     ctx.restore();
@@ -253,24 +282,35 @@ export async function exportBoardAsPng(
   ctx.font = '11px sans-serif';
   ctx.fillText(`N1 Study Board • ${title}`, 20, height - 20);
 
-  canvas.toBlob(blob => {
-    if (blob) {
-      const sanitized = title.replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
-      triggerDownload(blob, `n1_board_${sanitized}_${Date.now()}.png`);
-    }
-  }, 'image/png');
+  return new Promise<Blob | null>(resolve => {
+    canvas.toBlob(blob => resolve(blob), 'image/png');
+  });
 }
 
 /**
- * Exports current board elements to SVG vector format.
+ * Exports current board elements to a PNG image file.
  */
-export function exportBoardAsSvg(
+export async function exportBoardAsPng(
   elements: BoardElement[],
-  title: string = 'Study_Board'
-): void {
+  title: string = 'Study_Board',
+  themeBackground: boolean = true
+): Promise<boolean> {
+  const blob = await renderBoardToPngBlob(elements, title, themeBackground);
+  if (!blob) return false;
+  const sanitized = title.replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
+  triggerDownload(blob, `n1_board_${sanitized}_${Date.now()}.png`);
+  return true;
+}
+
+/**
+ * Pure SVG serializer for study board elements (testable independently of DOM).
+ */
+export function buildBoardSvgString(
+  elements: BoardElement[],
+  _title: string = 'Study_Board'
+): string {
   if (elements.length === 0) {
-    alert('Canvas is empty. Add elements before exporting.');
-    return;
+    return '';
   }
 
   let minX = Infinity;
@@ -283,6 +323,15 @@ export function exportBoardAsSvg(
     minY = Math.min(minY, el.y);
     maxX = Math.max(maxX, el.x + (el.width || 0));
     maxY = Math.max(maxY, el.y + (el.height || 0));
+
+    if (el.points) {
+      el.points.forEach(p => {
+        minX = Math.min(minX, el.x + p.x);
+        minY = Math.min(minY, el.y + p.y);
+        maxX = Math.max(maxX, el.x + p.x);
+        maxY = Math.max(maxY, el.y + p.y);
+      });
+    }
   });
 
   const padding = 60;
@@ -291,20 +340,29 @@ export function exportBoardAsSvg(
   const offsetX = padding - minX;
   const offsetY = padding - minY;
 
+  const sorted = [...elements].sort((a, b) => a.zIndex - b.zIndex);
   const svgParts: string[] = [];
   svgParts.push(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">`
   );
   svgParts.push(`<rect width="${width}" height="${height}" fill="#09090f"/>`);
 
-  elements.forEach(el => {
+  sorted.forEach(el => {
     const x = el.x + offsetX;
     const y = el.y + offsetY;
-    const color = el.color || '#a855f7';
-    const fill = el.fillColor || 'none';
+    const color = escapeXml(el.color || '#a855f7');
+    const fill = escapeXml(el.fillColor || 'none');
     const sw = el.strokeWidth || 2;
 
-    if (el.type === 'shape' || el.type === 'sticky') {
+    if (el.type === 'stroke' && el.points && el.points.length > 0) {
+      const pathData = el.points
+        .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${x + p.x} ${y + p.y}`)
+        .join(' ');
+      const opacityAttr = el.isHighlighter ? ' opacity="0.4"' : '';
+      svgParts.push(
+        `<path d="${pathData}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${opacityAttr}/>`
+      );
+    } else if (el.type === 'shape' || el.type === 'sticky') {
       svgParts.push(
         `<rect x="${x}" y="${y}" width="${el.width}" height="${el.height}" rx="8" fill="${fill}" stroke="${color}" stroke-width="${sw}"/>`
       );
@@ -317,9 +375,22 @@ export function exportBoardAsSvg(
         });
       }
     } else if (el.type === 'line' || el.type === 'arrow') {
+      const x2 = x + el.width;
+      const y2 = y + el.height;
       svgParts.push(
-        `<line x1="${x}" y1="${y}" x2="${x + el.width}" y2="${y + el.height}" stroke="${color}" stroke-width="${sw}"/>`
+        `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"/>`
       );
+      if (el.type === 'arrow') {
+        const angle = Math.atan2(el.height, el.width);
+        const headLength = 12;
+        const ax1 = x2 - headLength * Math.cos(angle - Math.PI / 6);
+        const ay1 = y2 - headLength * Math.sin(angle - Math.PI / 6);
+        const ax2 = x2 - headLength * Math.cos(angle + Math.PI / 6);
+        const ay2 = y2 - headLength * Math.sin(angle + Math.PI / 6);
+        svgParts.push(
+          `<polygon points="${x2},${y2} ${ax1},${ay1} ${ax2},${ay2}" fill="${color}"/>`
+        );
+      }
     } else if (el.type === 'text' && el.content) {
       const lines = el.content.split('\n');
       lines.forEach((l, idx) => {
@@ -331,10 +402,25 @@ export function exportBoardAsSvg(
   });
 
   svgParts.push(`</svg>`);
+  return svgParts.join('\n');
+}
 
-  const blob = new Blob([svgParts.join('\n')], { type: 'image/svg+xml' });
+/**
+ * Exports current board elements to SVG vector format.
+ */
+export function exportBoardAsSvg(
+  elements: BoardElement[],
+  title: string = 'Study_Board'
+): boolean {
+  const svgMarkup = buildBoardSvgString(elements, title);
+  if (!svgMarkup) {
+    return false;
+  }
+
+  const blob = new Blob([svgMarkup], { type: 'image/svg+xml' });
   const sanitized = title.replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
   triggerDownload(blob, `n1_board_${sanitized}_${Date.now()}.svg`);
+  return true;
 }
 
 /**

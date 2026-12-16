@@ -2,12 +2,22 @@
 
 import React, { useState, useMemo } from 'react';
 import { Button } from '../../ui/Button';
+import { useWorkspaceScopedState } from '../../../lib/workspace/instance-state';
+import { useIncomingToolHandoff } from '../../../lib/handoff/handoff-store';
+import { clipboardStore } from '../../../lib/clipboard/clipboard-store';
 
 // ── 1. Word Counter ─────────────────────────────────────────────────────────
 export function WordCounterTool() {
-  const [text, setText] = useState(
+  const [text, setText] = useWorkspaceScopedState(
+    'word_counter_text',
     'N1 is a privacy-first, zero-cost temporary file and text sharing platform. It delivers rapid, client-side encryption and processing with no tracking or data hoarding.'
   );
+
+  useIncomingToolHandoff('word-counter', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setText(handoff.textPayload);
+    }
+  });
 
   const stats = useMemo(() => {
     const trimmed = text.trim();
@@ -40,7 +50,7 @@ export function WordCounterTool() {
           <span className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider block mb-1">
             Words
           </span>
-          <span className="text-2xl sm:text-3xl font-bold text-purple-400 font-mono">
+          <span className="text-2xl sm:text-3xl font-bold text-n1-accent-text font-mono">
             {stats.wordCount}
           </span>
         </div>
@@ -49,7 +59,7 @@ export function WordCounterTool() {
           <span className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider block mb-1">
             Characters
           </span>
-          <span className="text-2xl sm:text-3xl font-bold text-white font-mono">
+          <span className="text-2xl sm:text-3xl font-bold text-n1-text-primary font-mono">
             {stats.charsWithSpaces}
           </span>
         </div>
@@ -58,7 +68,7 @@ export function WordCounterTool() {
           <span className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider block mb-1">
             Sentences
           </span>
-          <span className="text-2xl sm:text-3xl font-bold text-emerald-400 font-mono">
+          <span className="text-2xl sm:text-3xl font-bold text-n1-success-text font-mono">
             {stats.sentences}
           </span>
         </div>
@@ -67,7 +77,7 @@ export function WordCounterTool() {
           <span className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider block mb-1">
             Reading Time
           </span>
-          <span className="text-2xl sm:text-3xl font-bold text-amber-400 font-mono">
+          <span className="text-2xl sm:text-3xl font-bold text-n1-warning-text font-mono">
             ~{stats.readingMinutes}m
           </span>
         </div>
@@ -80,6 +90,21 @@ export function WordCounterTool() {
           <div className="flex items-center gap-3 text-[11px] text-[var(--color-text-muted)] font-mono">
             <span>No spaces: {stats.charsWithoutSpaces}</span>
             <span>Paragraphs: {stats.paragraphs}</span>
+            <button
+              type="button"
+              onClick={() =>
+                clipboardStore.addTextItem({
+                  text,
+                  type: 'text',
+                  title: `Word Count (${stats.wordCount} words)`,
+                  source: 'tool-output',
+                  sourceLabel: 'Word Counter',
+                })
+              }
+              className="text-n1-accent-text hover:underline cursor-pointer"
+            >
+              + Shelf
+            </button>
           </div>
         </div>
         <textarea
@@ -96,7 +121,16 @@ export function WordCounterTool() {
 
 // ── 2. Character Counter ────────────────────────────────────────────────────
 export function CharacterCounterTool() {
-  const [text, setText] = useState('Password123! With Special #Symbols and Spaces.');
+  const [text, setText] = useWorkspaceScopedState<string>(
+    'char_counter_text',
+    'Password123! With Special #Symbols and Spaces.'
+  );
+
+  useIncomingToolHandoff('character-counter', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setText(handoff.textPayload);
+    }
+  });
 
   const metrics = useMemo(() => {
     let letters = 0;
@@ -130,12 +164,12 @@ export function CharacterCounterTool() {
     <div className="space-y-6">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
-          { label: 'Total Chars', val: metrics.total, color: 'text-purple-400' },
-          { label: 'Letters', val: metrics.letters, color: 'text-blue-400' },
-          { label: 'Digits', val: metrics.digits, color: 'text-emerald-400' },
-          { label: 'Spaces', val: metrics.spaces, color: 'text-amber-400' },
-          { label: 'Punctuation', val: metrics.punctuation, color: 'text-pink-400' },
-          { label: 'UTF-8 Bytes', val: metrics.utf8Bytes, color: 'text-white' },
+          { label: 'Total Chars', val: metrics.total, color: 'text-n1-accent-text' },
+          { label: 'Letters', val: metrics.letters, color: 'text-n1-info-text' },
+          { label: 'Digits', val: metrics.digits, color: 'text-n1-success-text' },
+          { label: 'Spaces', val: metrics.spaces, color: 'text-n1-warning-text' },
+          { label: 'Punctuation', val: metrics.punctuation, color: 'text-n1-duel' },
+          { label: 'UTF-8 Bytes', val: metrics.utf8Bytes, color: 'text-n1-text-primary' },
         ].map(m => (
           <div key={m.label} className="p-3.5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-center">
             <span className="text-[10px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider block mb-1">
@@ -163,8 +197,17 @@ export function CharacterCounterTool() {
 
 // ── 3. Case Converter ───────────────────────────────────────────────────────
 export function CaseConverterTool() {
-  const [text, setText] = useState('the quick BROWN fox jumps OVER the Lazy Dog');
+  const [text, setText] = useWorkspaceScopedState<string>(
+    'case_converter_text',
+    'the quick BROWN fox jumps OVER the Lazy Dog'
+  );
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  useIncomingToolHandoff('case-converter', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setText(handoff.textPayload);
+    }
+  });
 
   const conversions = useMemo(() => {
     const raw = text.trim();
@@ -237,12 +280,12 @@ export function CaseConverterTool() {
             className="p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-2 flex flex-col justify-between"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-purple-300 uppercase tracking-wider">
+              <span className="text-[11px] font-bold text-n1-accent-text uppercase tracking-wider">
                 {name}
               </span>
               <button
                 onClick={() => copyVal(name, result)}
-                className="text-xs text-[var(--color-text-secondary)] hover:text-white px-2 py-0.5 rounded bg-[var(--color-surface-raised)] border border-[var(--color-border-subtle)]"
+                className="text-xs text-n1-text-secondary hover:text-n1-text-primary px-2 py-0.5 rounded bg-n1-surface-raised border border-n1-border-subtle"
               >
                 {copiedKey === name ? 'Copied' : 'Copy'}
               </button>
@@ -259,11 +302,20 @@ export function CaseConverterTool() {
 
 // ── 4. Duplicate Line Remover ───────────────────────────────────────────────
 export function DuplicateLinesTool() {
-  const [input, setInput] = useState('apple\nbanana\norange\napple\nbanana\ngrape\nwatermelon\norange');
-  const [caseSensitive, setCaseSensitive] = useState(false);
-  const [sortAlphabetical, setSortAlphabetical] = useState(false);
-  const [trimWhitespace, setTrimWhitespace] = useState(true);
+  const [input, setInput] = useWorkspaceScopedState<string>(
+    'dup_lines_input',
+    'apple\nbanana\norange\napple\nbanana\ngrape\nwatermelon\norange'
+  );
+  const [caseSensitive, setCaseSensitive] = useWorkspaceScopedState<boolean>('dup_lines_case', false);
+  const [sortAlphabetical, setSortAlphabetical] = useWorkspaceScopedState<boolean>('dup_lines_sort', false);
+  const [trimWhitespace, setTrimWhitespace] = useWorkspaceScopedState<boolean>('dup_lines_trim', true);
   const [copied, setCopied] = useState(false);
+
+  useIncomingToolHandoff('duplicate-lines', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setInput(handoff.textPayload);
+    }
+  });
 
   const { output, originalCount, uniqueCount } = useMemo(() => {
     let lines = input.split('\n');
@@ -367,7 +419,7 @@ export function DuplicateLinesTool() {
           <textarea
             readOnly
             value={output}
-            className="w-full h-80 p-4 bg-transparent text-xs font-mono text-emerald-300 resize-none focus:outline-none"
+            className="w-full h-80 p-4 bg-transparent text-xs font-mono text-n1-tools resize-none focus:outline-none"
             spellCheck={false}
           />
         </div>
@@ -378,14 +430,21 @@ export function DuplicateLinesTool() {
 
 // ── 5. Text Cleaner ─────────────────────────────────────────────────────────
 export function TextCleanerTool() {
-  const [text, setText] = useState(
+  const [text, setText] = useWorkspaceScopedState<string>(
+    'cleaner_text',
     '<p>Hello <b>World</b>!   Here is   an example with extra    spaces.\n\n\nAnd multiple blank lines with emojis 😊🔥!</p>'
   );
-  const [stripHtml, setStripHtml] = useState(true);
-  const [normalizeSpaces, setNormalizeSpaces] = useState(true);
-  const [removeBlankLines, setRemoveBlankLines] = useState(true);
-  const [removeEmojis, setRemoveEmojis] = useState(false);
-  const [straightQuotes, setStraightQuotes] = useState(true);
+  const [stripHtml, setStripHtml] = useWorkspaceScopedState<boolean>('cleaner_html', true);
+  const [normalizeSpaces, setNormalizeSpaces] = useWorkspaceScopedState<boolean>('cleaner_spaces', true);
+  const [removeBlankLines, setRemoveBlankLines] = useWorkspaceScopedState<boolean>('cleaner_blank', true);
+  const [removeEmojis, setRemoveEmojis] = useWorkspaceScopedState<boolean>('cleaner_emoji', false);
+  const [straightQuotes, setStraightQuotes] = useWorkspaceScopedState<boolean>('cleaner_quotes', true);
+
+  useIncomingToolHandoff('text-cleaner', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setText(handoff.textPayload);
+    }
+  });
 
   const cleaned = useMemo(() => {
     let res = text;
@@ -409,13 +468,13 @@ export function TextCleanerTool() {
 
   return (
     <div className="space-y-4">
-      <div className="p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] flex flex-wrap items-center gap-4 text-xs text-[var(--color-text-secondary)]">
+      <div className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface flex flex-wrap items-center gap-4 text-xs text-n1-text-secondary">
         <label className="flex items-center gap-2 cursor-pointer">
           <input
             type="checkbox"
             checked={stripHtml}
             onChange={e => setStripHtml(e.target.checked)}
-            className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
+            className="rounded border-n1-border text-n1-accent focus:ring-n1-accent"
           />
           <span>Strip HTML Tags</span>
         </label>
@@ -424,7 +483,7 @@ export function TextCleanerTool() {
             type="checkbox"
             checked={normalizeSpaces}
             onChange={e => setNormalizeSpaces(e.target.checked)}
-            className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
+            className="rounded border-n1-border text-n1-accent focus:ring-n1-accent"
           />
           <span>Normalize Whitespace</span>
         </label>
@@ -433,7 +492,7 @@ export function TextCleanerTool() {
             type="checkbox"
             checked={removeBlankLines}
             onChange={e => setRemoveBlankLines(e.target.checked)}
-            className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
+            className="rounded border-n1-border text-n1-accent focus:ring-n1-accent"
           />
           <span>Remove Blank Lines</span>
         </label>
@@ -442,7 +501,7 @@ export function TextCleanerTool() {
             type="checkbox"
             checked={straightQuotes}
             onChange={e => setStraightQuotes(e.target.checked)}
-            className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
+            className="rounded border-n1-border text-n1-accent focus:ring-n1-accent"
           />
           <span>Straight Quotes</span>
         </label>
@@ -451,30 +510,30 @@ export function TextCleanerTool() {
             type="checkbox"
             checked={removeEmojis}
             onChange={e => setRemoveEmojis(e.target.checked)}
-            className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
+            className="rounded border-n1-border text-n1-accent focus:ring-n1-accent"
           />
           <span>Remove Emojis</span>
         </label>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-          <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-[var(--color-text-secondary)]">
+        <div className="flex flex-col rounded-xl border border-n1-border-subtle bg-n1-surface overflow-hidden">
+          <div className="px-4 py-2.5 bg-n1-surface-raised border-b border-n1-border-subtle text-xs font-semibold text-n1-text-secondary">
             RAW TEXT
           </div>
           <textarea
             value={text}
             onChange={e => setText(e.target.value)}
-            className="w-full h-80 p-4 bg-transparent text-xs font-mono text-[var(--color-text-primary)] resize-none focus:outline-none"
+            className="w-full h-80 p-4 bg-transparent text-xs font-mono text-n1-text-primary resize-none focus:outline-none"
           />
         </div>
 
-        <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-          <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] flex items-center justify-between text-xs font-semibold text-emerald-400">
+        <div className="flex flex-col rounded-xl border border-n1-border-subtle bg-n1-surface overflow-hidden">
+          <div className="px-4 py-2.5 bg-n1-surface-raised border-b border-n1-border-subtle flex items-center justify-between text-xs font-semibold text-n1-tools">
             <span>CLEANED TEXT</span>
             <button
               onClick={() => navigator.clipboard.writeText(cleaned)}
-              className="text-[11px] text-[var(--color-text-secondary)] hover:text-white"
+              className="text-[11px] text-n1-text-secondary hover:text-n1-text-primary"
             >
               Copy
             </button>
@@ -482,7 +541,7 @@ export function TextCleanerTool() {
           <textarea
             readOnly
             value={cleaned}
-            className="w-full h-80 p-4 bg-transparent text-xs font-mono text-emerald-300 resize-none focus:outline-none"
+            className="w-full h-80 p-4 bg-transparent text-xs font-mono text-n1-tools resize-none focus:outline-none"
           />
         </div>
       </div>
@@ -492,12 +551,20 @@ export function TextCleanerTool() {
 
 // ── 6. Text Diff Checker ────────────────────────────────────────────────────
 export function TextDiffTool() {
-  const [original, setOriginal] = useState(
+  const [original, setOriginal] = useWorkspaceScopedState<string>(
+    'diff_original',
     'The quick brown fox jumps over the lazy dog.\nN1 is a private platform.\nVersion 1.0.0.'
   );
-  const [modified, setModified] = useState(
+  const [modified, setModified] = useWorkspaceScopedState<string>(
+    'diff_modified',
     'The fast brown fox jumps over the sleepy dog.\nN1 is a zero-budget private platform.\nVersion 2.0.0.'
   );
+
+  useIncomingToolHandoff('text-diff', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setModified(handoff.textPayload);
+    }
+  });
 
   const diffLines = useMemo(() => {
     const origLines = original.split('\n');
@@ -566,21 +633,21 @@ export function TextDiffTool() {
               )}
               {line.type === 'modified' && (
                 <div className="flex-1 space-y-1">
-                  <div className="p-1 rounded bg-rose-500/15 text-rose-300 border-l-2 border-rose-500 pl-2">
+                  <div className="p-1 rounded bg-n1-error-soft text-n1-error-text border-l-2 border-n1-error pl-2">
                     - {line.orig}
                   </div>
-                  <div className="p-1 rounded bg-emerald-500/15 text-emerald-300 border-l-2 border-emerald-500 pl-2">
+                  <div className="p-1 rounded bg-n1-success-soft text-n1-success-text border-l-2 border-n1-success pl-2">
                     + {line.mod}
                   </div>
                 </div>
               )}
               {line.type === 'removed' && (
-                <div className="flex-1 p-1 rounded bg-rose-500/15 text-rose-300 border-l-2 border-rose-500 pl-2">
+                <div className="flex-1 p-1 rounded bg-n1-error-soft text-n1-error-text border-l-2 border-n1-error pl-2">
                   - {line.orig}
                 </div>
               )}
               {line.type === 'added' && (
-                <div className="flex-1 p-1 rounded bg-emerald-500/15 text-emerald-300 border-l-2 border-emerald-500 pl-2">
+                <div className="flex-1 p-1 rounded bg-n1-success-soft text-n1-success-text border-l-2 border-n1-success pl-2">
                   + {line.mod}
                 </div>
               )}
@@ -592,53 +659,20 @@ export function TextDiffTool() {
   );
 }
 
-// ── 7. Markdown Formatter & Preview ─────────────────────────────────────────
-export function MarkdownFormatterTool() {
-  const [md, setMd] = useState(
-    '# N1 Privacy Platform\n\n> Zero cost, privacy-first temporary text and file sharing.\n\n## Core Features\n\n- **Client-Side Encryption**\n- *Ephemeral Drops*\n- Reusable ToolCard & ToolLayout components\n\n```json\n{\n  "status": "ready",\n  "tools": 31\n}\n```\n'
-  );
-
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-        <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-[var(--color-text-secondary)]">
-          MARKDOWN SOURCE
-        </div>
-        <textarea
-          value={md}
-          onChange={e => setMd(e.target.value)}
-          className="w-full h-96 p-4 bg-transparent text-xs font-mono text-[var(--color-text-primary)] resize-none focus:outline-none"
-        />
-      </div>
-
-      <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-        <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-purple-400">
-          RENDERED HTML PREVIEW
-        </div>
-        <div className="w-full h-96 p-6 overflow-auto text-sm text-[var(--color-text-primary)] space-y-3 prose prose-invert">
-          <div dangerouslySetInnerHTML={{
-            __html: md
-              .replace(/^# (.*$)/gim, '<h1 class="text-2xl font-bold text-white mb-2">$1</h1>')
-              .replace(/^## (.*$)/gim, '<h2 class="text-xl font-semibold text-purple-300 mt-4 mb-2">$1</h2>')
-              .replace(/^### (.*$)/gim, '<h3 class="text-lg font-medium text-white mb-2">$1</h3>')
-              .replace(/^> (.*$)/gim, '<blockquote class="border-l-4 border-purple-500 pl-3 italic text-[var(--color-text-secondary)]">$1</blockquote>')
-              .replace(/\*\*(.*?)\*\*/gim, '<strong class="font-bold text-white">$1</strong>')
-              .replace(/\*(.*?)\*/gim, '<em class="italic">$1</em>')
-              .replace(/^- (.*$)/gim, '<li class="ml-4 list-disc text-xs text-[var(--color-text-secondary)]">$1</li>')
-              .replace(/```([\s\S]*?)```/gim, '<pre class="p-3 rounded-lg bg-[var(--color-surface-raised)] font-mono text-xs text-purple-300 overflow-auto">$1</pre>')
-              .replace(/\n$/gim, '<br />')
-          }} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ── 8. URL Slug Generator ───────────────────────────────────────────────────
 export function SlugGeneratorTool() {
-  const [title, setTitle] = useState('N1: Privacy-First Ephemeral Sharing & Modern Developer Toolbox 2026!');
-  const [separator, setSeparator] = useState<'-' | '_'>('-');
+  const [title, setTitle] = useWorkspaceScopedState<string>(
+    'slug_title',
+    'N1: Privacy-First Ephemeral Sharing & Modern Developer Toolbox 2026!'
+  );
+  const [separator, setSeparator] = useWorkspaceScopedState<'-' | '_'>('slug_sep', '-');
   const [copied, setCopied] = useState(false);
+
+  useIncomingToolHandoff('slug-generator', handoff => {
+    if (handoff.textPayload !== undefined) {
+      setTitle(handoff.textPayload);
+    }
+  });
 
   const slug = useMemo(() => {
     return title
@@ -660,7 +694,7 @@ export function SlugGeneratorTool() {
           value={title}
           onChange={e => setTitle(e.target.value)}
           placeholder="Enter title to generate slug..."
-          className="w-full p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm text-[var(--color-text-primary)] focus:outline-none focus:border-purple-500"
+          className="w-full p-3 rounded-lg border border-n1-border-subtle bg-n1-surface-raised text-base sm:text-sm text-n1-text-primary focus:outline-none focus:border-n1-accent"
         />
 
         <div className="flex items-center gap-4 text-xs text-[var(--color-text-secondary)]">
@@ -688,12 +722,12 @@ export function SlugGeneratorTool() {
         </div>
       </div>
 
-      <div className="p-5 rounded-xl border border-purple-500/30 bg-purple-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="p-5 rounded-xl border border-n1-accent-border bg-n1-accent-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <span className="text-[11px] font-semibold text-purple-300 uppercase tracking-wider block mb-1">
+          <span className="text-[11px] font-semibold text-n1-accent-text uppercase tracking-wider block mb-1">
             Generated URL Slug
           </span>
-          <span className="text-base sm:text-lg font-mono font-bold text-white break-all select-all">
+          <span className="text-base sm:text-lg font-mono font-bold text-n1-text-primary break-all select-all">
             {slug || '...'}
           </span>
         </div>

@@ -1,36 +1,26 @@
 import { HealthCheckData } from '@n1/shared';
+import { resolvePublicApiUrl } from './env';
+import { ApiJsonEnvelope, executeApiFetch, safeReadJson } from './network-error';
 
 function getApiBaseUrl(): string {
-  if (
-    process.env.NEXT_PUBLIC_API_URL &&
-    process.env.NEXT_PUBLIC_API_URL !== 'http://localhost:5000' &&
-    process.env.NEXT_PUBLIC_API_URL !== 'http://127.0.0.1:5000'
-  ) {
-    return process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, '');
-  }
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname;
-    if (host && host !== 'localhost' && host !== '127.0.0.1') {
-      return 'https://n1-api.onrender.com';
-    }
-  }
-  return (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
+  return resolvePublicApiUrl();
 }
-
-const API_BASE_URL = getApiBaseUrl();
 
 export class ApiError extends Error {
   code: string;
+  statusCode?: number;
   details?: Array<{ field?: string; issue: string }>;
 
   constructor(
     message: string,
     code = 'API_ERROR',
-    details?: Array<{ field?: string; issue: string }>
+    details?: Array<{ field?: string; issue: string }>,
+    statusCode?: number
   ) {
     super(message);
     this.name = 'ApiError';
     this.code = code;
+    this.statusCode = statusCode;
     this.details = details;
   }
 }
@@ -60,19 +50,25 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     headers.set('Accept', 'application/json');
   }
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
+  const response = await executeApiFetch(
+    url,
+    {
+      ...options,
+      headers,
+    },
+    'N1 API',
+    (msg, code) => new ApiError(msg, code, undefined, 0)
+  );
 
-  const json = await response.json().catch(() => null);
+  const json = await safeReadJson<ApiJsonEnvelope<T>>(response);
 
   if (!response.ok || !json?.success) {
     const error = json?.error;
     throw new ApiError(
       error?.message || `HTTP ${response.status} - Request failed`,
       error?.code || `HTTP_${response.status}`,
-      error?.details
+      error?.details,
+      response.status
     );
   }
 
@@ -105,7 +101,7 @@ export const apiClient = {
 
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
-      xhr.open('POST', `${API_BASE_URL}/api/drop`);
+      xhr.open('POST', `${getApiBaseUrl()}/api/drop`);
 
       if (onProgress && xhr.upload) {
         xhr.upload.onprogress = event => {
@@ -169,20 +165,27 @@ export const apiClient = {
    * Deletes a Drop using the owner deletion token.
    */
   async deleteDrop(code: string, deletionToken: string): Promise<boolean> {
-    const res = await fetch(`${API_BASE_URL}/api/drop/${code}`, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-deletion-token': deletionToken,
+    const res = await executeApiFetch(
+      `${getApiBaseUrl()}/api/drop/${code}`,
+      {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-deletion-token': deletionToken,
+        },
+        body: JSON.stringify({ deletionToken }),
       },
-      body: JSON.stringify({ deletionToken }),
-    });
+      'N1 Drop API',
+      (msg, errCode) => new ApiError(msg, errCode, undefined, 0)
+    );
 
-    const json = await res.json().catch(() => null);
-    if (!res.ok || !json?.success) {
+    const json = await safeReadJson<ApiJsonEnvelope<Record<string, unknown>>>(res);
+    if (!res.ok || !json?.success || !json.data) {
       throw new ApiError(
         json?.error?.message || 'Failed to delete drop',
-        json?.error?.code || 'DELETE_FAILED'
+        json?.error?.code || 'DELETE_FAILED',
+        undefined,
+        res.status
       );
     }
     return true;
@@ -192,14 +195,21 @@ export const apiClient = {
    * Retrieves safe public metadata for a Drop without consuming views.
    */
   async getDropMetadata(code: string): Promise<Record<string, unknown>> {
-    const res = await fetch(`${API_BASE_URL}/api/drop/${code}/meta`, {
-      headers: { Accept: 'application/json' },
-    });
-    const json = await res.json().catch(() => null);
-    if (!res.ok || !json?.success) {
+    const res = await executeApiFetch(
+      `${getApiBaseUrl()}/api/drop/${code}/meta`,
+      {
+        headers: { Accept: 'application/json' },
+      },
+      'N1 Drop API',
+      (msg, errCode) => new ApiError(msg, errCode, undefined, 0)
+    );
+    const json = await safeReadJson<ApiJsonEnvelope<Record<string, unknown>>>(res);
+    if (!res.ok || !json?.success || !json.data) {
       throw new ApiError(
         json?.error?.message || 'Failed to fetch drop metadata',
-        json?.error?.code || 'FETCH_ERROR'
+        json?.error?.code || 'FETCH_ERROR',
+        undefined,
+        res.status
       );
     }
     return json.data;

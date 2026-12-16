@@ -75,20 +75,35 @@ test.describe('N1 Feature Scenarios E2E Suite', () => {
     await page.waitForURL(/\/drop\/success\/[A-Z0-9]{6}/);
     const dropCode = page.url().match(/\/drop\/success\/([A-Z0-9]{6})/)![1];
 
-    // View 1
+    // View 1 (first distinct visitor session)
     await page.goto(`/d/${dropCode}`);
     await expect(page.locator('text=Limited View Secret Information')).toBeVisible();
     await expect(page.locator('text=Views: 1 / 2')).toBeVisible();
 
-    // View 2 (final view)
-    await page.goto(`/d/${dropCode}`);
-    await expect(page.locator('text=Limited View Secret Information')).toBeVisible();
-    await expect(page.locator('text=Final view accessed')).toBeVisible();
+    // Reload within the SAME tab session preserves active viewToken without consuming the second view
+    await page.reload();
+    await expect(page.locator('text=Views: 1 / 2')).toBeVisible();
 
-    // View 3 (exceeded)
-    await page.goto(`/d/${dropCode}`);
-    await expect(page.getByRole('heading', { name: 'This Drop has expired.' })).toBeVisible();
-    await expect(page.locator('pre')).toHaveCount(0);
+    // View 2 & View 3 from distinct recipient sessions without shared sessionStorage
+    const browser = page.context().browser();
+    if (!browser) throw new Error('Browser instance unavailable');
+    const recipient2 = await browser.newContext();
+    const recipient3 = await browser.newContext();
+    try {
+      const page2 = await recipient2.newPage();
+      await page2.goto(`/d/${dropCode}`);
+      await expect(page2.locator('text=Limited View Secret Information')).toBeVisible();
+      await expect(page2.locator('text=Views: 2 / 2')).toBeVisible();
+      await expect(page2.locator('text=Final view accessed')).toBeVisible();
+
+      const page3 = await recipient3.newPage();
+      await page3.goto(`/d/${dropCode}`);
+      await expect(page3.getByRole('heading', { name: 'View Limit Reached' })).toBeVisible();
+      await expect(page3.locator('pre')).toHaveCount(0);
+    } finally {
+      await recipient2.close();
+      await recipient3.close();
+    }
   });
 
   test('Burn-After-Reading: destroys drop immediately upon first reading', async ({ page }) => {
@@ -111,7 +126,7 @@ test.describe('N1 Feature Scenarios E2E Suite', () => {
 
     // Attempt second read by reloading
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'This Drop has expired.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'This Drop Was Destroyed' })).toBeVisible();
     await expect(page.locator('pre')).toHaveCount(0);
   });
 
@@ -143,7 +158,7 @@ test.describe('N1 Feature Scenarios E2E Suite', () => {
 
     // Verify recipient page now rejects access
     await page.goto(`/d/${dropCode}`);
-    await expect(page.getByRole('heading', { name: 'This Drop has expired.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'This Drop Was Destroyed' })).toBeVisible();
   });
 
   test('QR Code Link: renders QR canvas and supports modal preview', async ({ page }) => {
