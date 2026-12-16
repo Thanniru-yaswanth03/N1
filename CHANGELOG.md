@@ -2,6 +2,11 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase11] — 2026-12-16 (Branch: `n1-v2`)
+
+### Added & Verified
+- **Canonical N1 File Studio (`/studio/file`)**: Pure browser-local file suite (`0` new npm dependencies) supporting batch rename previews/collision numbering/ZIP+CSV export, `fflate` safe ZIP creation & Central Directory inspection/extraction blocking `..` traversal & `>250 MB`/`>100:1` bombs, folder/extension breakdown, exact byte-size + SHA-256 duplicates, streaming SHA-256/512 verification & binary compare, type/date/size/pattern organization planner, UTF-8/UTF-16 BOM + LF/CRLF converter, Web Crypto `AES-256-GCM` + `PBKDF2-SHA-256` (`210,000` iters) file encryption, `studio.file.*` adapters, and Command Center/Sidebar/Dashboard/Lens/Clipboard/Activity integrations. Verified `5/5` targeted unit tests (`phase11-file-studio.test.ts`), `typecheck`, lints, `56/56` build routes (`105 kB` shared / `107 kB` `/studio/file`), `3/3` focused E2E tests (`phase11-file-studio.spec.ts`), and `3` visual screenshots (`docs/n1-v2/PHASE_11_REPORT.md`).
+
 ## [2.0.0-phase10] — 2026-12-16 (Branch: `n1-v2`)
 
 ### Added & Verified

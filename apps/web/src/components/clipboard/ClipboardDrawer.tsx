@@ -9,6 +9,7 @@ import { maskSensitivePreview } from '../../lib/clipboard/sensitivity';
 import type { ClipboardItem, ClipboardItemType } from '../../lib/clipboard/types';
 import {
   DEV_STUDIO_TARGET,
+  FILE_STUDIO_TARGET,
   handoffStore,
   IMAGE_STUDIO_TARGET,
   LENS_INSPECTOR_TARGET,
@@ -258,6 +259,24 @@ export function ClipboardDrawer({ onClose }: { onClose: () => void }) {
     }
     onClose();
     router.push('/studio/developer');
+  };
+
+  const handleOpenInFileStudio = async (item: ClipboardItem) => {
+    if (!item.assetRef) return;
+    const res = await handoffStore.dispatchToTool({
+      sourceOwner: item.ownerId,
+      targetSlug: FILE_STUDIO_TARGET,
+      kind: 'file',
+      title: item.title,
+      assetRefs: [item.assetRef],
+      mode: 'standalone',
+    });
+    if (!res.ok) {
+      toast({ variant: 'warning', title: 'File Studio notice', description: res.message });
+      return;
+    }
+    onClose();
+    router.push('/studio/file');
   };
 
   const handleDownloadAsset = async (item: ClipboardItem) => {
@@ -635,6 +654,13 @@ export function ClipboardDrawer({ onClose }: { onClose: () => void }) {
                           className="px-2 py-1 rounded border border-n1-accent-border bg-n1-accent-soft text-n1-accent-text cursor-pointer"
                         >
                           Inspect
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleOpenInFileStudio(item)}
+                          className="px-2 py-1 rounded border border-n1-border bg-n1-surface text-n1-text-primary cursor-pointer"
+                        >
+                          File Studio
                         </button>
                         {item.type === 'image' && (
                           <button

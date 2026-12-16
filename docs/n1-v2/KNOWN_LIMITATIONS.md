@@ -1,4 +1,4 @@
-# N1 Known Limitations (Updated Through Phase 10)
+# N1 Known Limitations (Updated Through Phase 11)
 
 1. **Physical Device Hardware Coverage:** Headless browser verification now covers **Chromium**, **Firefox (`155.0`)**, and **WebKit (`26.6`)** across `320px–3840px` (`21` viewports + `125%–200%` zoom). Physical iPhone Safari / Android Chrome hardware testing (including genuine hardware GPU thermal throttling, pinch-zoom gestures, and physical virtual-keyboard viewport animations) remains unrun locally (`MobileBottomNav` keyboard detection uses `focusin`/`focusout` proxy in desktop/headless browsers).
 2. **Render Free Tier Ephemeral Disk:** `render.yaml` sets `STORAGE_DRIVER=local` on Render's free web service. Container restarts or deploys clear `./storage/drops`; `S3StorageService` (`Cloudflare R2` / `Backblaze B2`) is declared in `env.ts` / `.env.example` and remains scheduled for Phase 17.
@@ -36,3 +36,7 @@
    - **SQLite WASM Dialect & Memory:** Runs SQLite 3 WASM cleanly in an isolated Web Worker (`load_extension` disabled, `50 MB` import cap, `2,500`-row view cap, `8,000 ms` query timeout); PostgreSQL/MySQL-specific syntax is unsupported and edits live in WASM memory until `.sqlite` export.
    - **JWT Signature Decoding:** JWT inspection decodes Base64URL header/payload metadata locally for debugging only (`Signature NOT verified`).
    - **Phase 09 Image-Heavy PDF Rendering Benchmark:** Image-heavy scanned PDF multi-page rasterization benchmarking remains tracked alongside scanned OCR in Phase 12.
+13. **Phase 11 File Studio Scope & Deferred Regression (`PHASE_11_REPORT.md`):**
+   - Browser storage permissions keep local disk originals read-only (renames and folder organization export clean ZIP copies); Web Crypto AES-256-GCM encryption runs in memory up to `100 MB` with zero passphrases saved, and cannot guarantee RAM physical-memory zeroing ("secure wipe").
+   - Duplicate finder identifies exact byte + SHA-256 duplicates only.
+   - Full cross-phase Playwright (`107+` specs) and multi-engine (`Firefox`/`WebKit`) regression sweeps for Phase 11 changes (plus backend Drop `tmp/` staging checks) are scheduled under **Phase 19** per Phase 11 quota-budget execution rules.

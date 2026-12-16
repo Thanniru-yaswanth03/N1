@@ -190,6 +190,11 @@ export function DashboardShell() {
                   Developer Studio
                 </Button>
               </Link>
+              <Link href="/studio/file">
+                <Button variant="secondary" size="sm">
+                  File Studio
+                </Button>
+              </Link>
               <Link href="/inspect">
                 <Button variant="secondary" size="sm">
                   N1 Lens ({lensItems.length})

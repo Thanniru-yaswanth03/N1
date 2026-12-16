@@ -41,6 +41,12 @@ const PLANNED_STUDIOS: Array<{
     href: '/studio/developer',
   },
   {
+    phase: 'Phase 11 · Live',
+    name: 'File Studio',
+    summary: 'Non-destructive batch rename, safe ZIP manager, folder analytics, SHA-256 duplicates, integrity manifests, encoding normalization & AES-GCM encryption.',
+    href: '/studio/file',
+  },
+  {
     phase: 'Phase 13',
     name: 'Audio & Video Studio',
     summary: 'Isolated browser-local trimming, waveform inspection, and media extraction.',

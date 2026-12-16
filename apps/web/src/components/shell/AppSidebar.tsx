@@ -105,6 +105,13 @@ const PRIMARY_ITEMS: Array<{
     iconPath: 'M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4',
   },
   {
+    href: '/studio/file',
+    label: 'File Studio',
+    pillar: 'tools',
+    match: p => p.startsWith('/studio/file'),
+    iconPath: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z',
+  },
+  {
     href: '/inspect',
     label: 'N1 Lens',
     pillar: 'tools',

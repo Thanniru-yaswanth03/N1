@@ -15,7 +15,12 @@ import {
 import { SafeFilePreview } from './SafeFilePreview';
 import { openClipboardDrawer } from '../../lib/clipboard/clipboard-store';
 import { openActivityDrawer } from '../../lib/activity/activity-manager';
-import { DEV_STUDIO_TARGET, IMAGE_STUDIO_TARGET, PDF_STUDIO_TARGET } from '../../lib/handoff/handoff-store';
+import {
+  DEV_STUDIO_TARGET,
+  FILE_STUDIO_TARGET,
+  IMAGE_STUDIO_TARGET,
+  PDF_STUDIO_TARGET,
+} from '../../lib/handoff/handoff-store';
 import { cn, formatBytes } from '../../lib/utils';
 
 const CONFIDENCE_STYLES: Record<string, { label: string; cls: string }> = {
@@ -762,6 +767,24 @@ export function InspectionWorkbench() {
                     Open in Dev Studio →
                   </Button>
                 )}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={async () => {
+                    const res = await lensStore.sendToTool(
+                      [selectedItem.id],
+                      FILE_STUDIO_TARGET,
+                      'standalone'
+                    );
+                    if (res.ok) {
+                      router.push('/studio/file');
+                    } else {
+                      toast({ variant: 'warning', title: 'Handoff blocked', description: res.message });
+                    }
+                  }}
+                >
+                  Open in File Studio →
+                </Button>
               </div>
               {selectedItem.recommendations.length === 0 ? (
                 <p className="text-xs text-n1-text-muted">

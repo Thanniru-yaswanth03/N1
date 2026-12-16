@@ -622,6 +622,43 @@ function buildBuiltinCommands(): CommandDefinition[] {
       },
     })),
     {
+      id: 'studio.file.open',
+      title: 'Open N1 File Studio',
+      description: 'Batch rename copies, safe ZIP archives, folder stats, SHA-256 duplicates, manifests & AES-GCM encryption',
+      category: 'navigation',
+      aliases: ['file studio', 'batch rename', 'zip manager', 'encrypt file', 'duplicate finder'],
+      keywords: ['file', 'studio', 'rename', 'zip', 'hash', 'duplicate', 'encrypt', 'aes'],
+      href: '/studio/file',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/studio/file');
+        return { ok: true, navigatedTo: '/studio/file' };
+      },
+    },
+    ...(
+      [
+        { id: 'studio.file.rename', mode: 'rename', title: 'File Studio: Batch Rename Copies', aliases: ['rename files', 'bulk rename', 'prefix suffix files'] },
+        { id: 'studio.file.archive', mode: 'archive', title: 'File Studio: Safe ZIP Archive Manager', aliases: ['create zip', 'inspect zip', 'extract zip'] },
+        { id: 'studio.file.duplicates', mode: 'duplicates', title: 'File Studio: Exact Duplicate File Finder', aliases: ['find duplicates', 'sha256 duplicate files'] },
+        { id: 'studio.file.integrity', mode: 'integrity', title: 'File Studio: SHA Checksums & Binary Compare', aliases: ['verify checksum', 'compare files', 'sha256sums'] },
+        { id: 'studio.file.crypto', mode: 'crypto', title: 'File Studio: AES-GCM File Encryption', aliases: ['encrypt file', 'decrypt file', 'password encrypt'] },
+      ] as const
+    ).map(item => ({
+      id: item.id,
+      title: item.title,
+      description: `Open N1 File Studio directly in ${item.mode} mode`,
+      category: 'navigation' as const,
+      aliases: [...item.aliases],
+      keywords: ['file', 'studio', item.mode],
+      href: `/studio/file?mode=${item.mode}`,
+      isNetworkDependent: false,
+      execute(_ctx: unknown, handlers: { navigate: (href: string) => void }) {
+        const href = `/studio/file?mode=${item.mode}`;
+        handlers.navigate(href);
+        return { ok: true, navigatedTo: href };
+      },
+    })),
+    {
       id: 'nav.design-system',
       title: 'Design System & Processing Diagnostics',
       description: 'Inspect tokens, 3D quality settings, and live N1ProcessingEngine telemetry',

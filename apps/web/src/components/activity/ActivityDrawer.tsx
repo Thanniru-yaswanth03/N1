@@ -16,6 +16,7 @@ import {
   getSafeOperationLabel,
   inspectJobOutputInLens,
   openJobOutputInDeveloperStudio,
+  openJobOutputInFileStudio,
   openJobOutputInImageStudio,
   openJobOutputInPdfStudio,
   useProcessingJobs,
@@ -413,6 +414,20 @@ export function ActivityDrawer({
                             Dev Studio
                           </Button>
                         )}
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            void openJobOutputInFileStudio(job).then(res => {
+                              if (res.ok) {
+                                onClose();
+                                router.push('/studio/file');
+                              }
+                            })
+                          }
+                        >
+                          File Studio
+                        </Button>
                       </>
                     )}
 
