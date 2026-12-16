@@ -1,4 +1,4 @@
-# N1 Known Limitations (Updated Through Phase 13)
+# N1 Known Limitations (Updated Through Phase 14)
 
 1. **Physical Device Hardware Coverage:** Headless browser verification now covers **Chromium**, **Firefox (`155.0`)**, and **WebKit (`26.6`)** across `320px–3840px` (`21` viewports + `125%–200%` zoom). Physical iPhone Safari / Android Chrome hardware testing (including genuine hardware GPU thermal throttling, pinch-zoom gestures, and physical virtual-keyboard viewport animations) remains unrun locally (`MobileBottomNav` keyboard detection uses `focusin`/`focusout` proxy in desktop/headless browsers).
 2. **Render Free Tier Ephemeral Disk:** `render.yaml` sets `STORAGE_DRIVER=local` on Render's free web service. Container restarts or deploys clear `./storage/drops`; `S3StorageService` (`Cloudflare R2` / `Backblaze B2`) is declared in `env.ts` / `.env.example` and remains scheduled for Phase 17.
@@ -49,3 +49,7 @@
    - **Native Codec Support Matrix:** Audio/video transcoding depends on the browser's `AudioContext`, `WebCodecs` (`VideoEncoder`/`AudioEncoder`), and `MediaRecorder` codecs rather than shipping a `64.7 MB` `GPL-2.0` FFmpeg binary. Formats unavailable on a given browser (e.g., H.264 MP4 `VideoEncoder` on Firefox without platform AVC, or offline OGG Opus muxing) are omitted/disclosed cleanly rather than silently swapped; **WAV**, **MP3**, **GIF**, and **WebM** remain broadly available.
    - **Resource & GIF Caps:** Video/audio inputs enforce `180 MB` normal / `80 MB` low-memory limits, and animated GIF exports enforce max `12s` duration, `640px` width, and `15 fps` to avoid main-thread/GPU memory exhaustion.
    - **Verification Scope:** Real hardware mic/screen capture permission dialogs were not clicked against physical capture hardware in headless Chromium; recording permission cleanup and full cross-phase `107+` E2E replay remain tracked under **Phase 19**.
+16. **Phase 14 N1 Flow Visual Automation Boundaries (`PHASE_14_REPORT.md`, `FLOW_ARCHITECTURE.md`):**
+   - **Session-Only Workflow Persistence:** Phase 14 keeps custom workflows and execution results in session memory/JSON export only; permanent saved workflow libraries and reusable preset management belong to **Phase 15**.
+   - **Mobile Editor Scope:** Narrow `< 1024px` screens render an accessible stacked step-based editor for reviewing, configuring, and running DAG steps cleanly without pan/zoom clutter (arbitrary edge dragging remains desktop-first until mobile edge wiring polish).
+   - **Deferred Verification:** Multi-node OCR/Media chains in Playwright and full 107+ E2E cross-phase regression replay remain scheduled under **Phase 19**.

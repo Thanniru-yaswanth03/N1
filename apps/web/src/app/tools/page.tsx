@@ -59,6 +59,12 @@ const PLANNED_STUDIOS: Array<{
     href: '/studio/media',
   },
   {
+    phase: 'Phase 14 · Live',
+    name: 'N1 Flow Automation',
+    summary: 'Visual DAG workflow composer chaining local Image, PDF, Developer, File, OCR & Audio/Video steps with conditional branching, retry & JSON portability.',
+    href: '/flow',
+  },
+  {
     phase: 'Phase 13',
     name: 'Audio & Video Studio',
     summary: 'Isolated browser-local trimming, waveform inspection, and media extraction.',

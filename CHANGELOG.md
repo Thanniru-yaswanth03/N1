@@ -2,6 +2,11 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase14] — 2026-12-16 (Branch: `n1-v2`)
+
+### Added & Verified
+- **Canonical N1 Flow Visual Automation Engine (`/flow`)**: Lazy-loaded `@xyflow/react@13.1.0` (`MIT`) DAG composer on desktop + accessible `<1024px` step-based mobile editor (`2.07 kB` route / `107 kB` First Load JS; `105 kB` shared). Features `n1.flow.v1` schema, Kahn cycle detection, typed port checks, 25-step Undo/Redo, safe predicate branching, bounded concurrent execution (`1–2` nodes), `stop-on-error`/`skip-failed-branches` policies, `23` headless operations across I/O, Image, PDF, Dev, File, OCR & Media studios, validated JSON import/export (never auto-executes), `studio.flow.execute` Activity integration, and Lens/Clipboard/Sidebar/Dashboard/Command Center wiring. Verified `4/4` unit tests (`phase14-flow-engine.test.ts`), `typecheck`, lints, `59/59` build routes, `2/2` Chromium E2E tests (`phase14-flow.spec.ts`), and desktop/mobile screenshots (`docs/n1-v2/PHASE_14_REPORT.md`, `docs/n1-v2/FLOW_ARCHITECTURE.md`).
+
 ## [2.0.0-phase13] — 2026-12-16 (Branch: `n1-v2`)
 
 ### Added & Verified

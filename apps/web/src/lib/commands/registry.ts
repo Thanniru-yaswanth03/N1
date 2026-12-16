@@ -687,6 +687,20 @@ function buildBuiltinCommands(): CommandDefinition[] {
       },
     },
     {
+      id: 'flow.open',
+      title: 'Open N1 Flow Visual Workflow Engine',
+      description: 'Chain Image, PDF, Developer, File, OCR, and Media operations into local DAG workflows',
+      category: 'navigation',
+      aliases: ['n1 flow', 'workflow builder', 'automation dag', 'visual pipeline'],
+      keywords: ['flow', 'workflow', 'automation', 'dag', 'pipeline', 'nodes'],
+      href: '/flow',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/flow');
+        return { ok: true, navigatedTo: '/flow' };
+      },
+    },
+    {
       id: 'nav.design-system',
       title: 'Design System & Processing Diagnostics',
       description: 'Inspect tokens, 3D quality settings, and live N1ProcessingEngine telemetry',

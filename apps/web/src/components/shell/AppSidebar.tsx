@@ -126,6 +126,13 @@ const PRIMARY_ITEMS: Array<{
     iconPath: 'M9 19V6l12-3v13M9 19c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm12-3c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2z',
   },
   {
+    href: '/flow',
+    label: 'N1 Flow',
+    pillar: 'tools',
+    match: p => p.startsWith('/flow'),
+    iconPath: 'M5 12h4m6 0h4M9 12a2 2 0 100-4 2 2 0 000 4zm6 0a2 2 0 100 4 2 2 0 000-4z',
+  },
+  {
     href: '/inspect',
     label: 'N1 Lens',
     pillar: 'tools',

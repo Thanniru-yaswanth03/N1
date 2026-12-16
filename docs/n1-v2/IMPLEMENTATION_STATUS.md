@@ -1,11 +1,11 @@
 # N1 2.0 Implementation Status & Defect Tracker
 
-> **Current Phase:** Phase 13 — **N1 Audio & Video Studio** (`/studio/media`, Web Audio + WebCodecs + `mp4-muxer`/`webm-muxer`/`gifenc`/`lamejs` + SRT/VTT) (`COMPLETE` on `n1-v2`; see [PHASE_13_REPORT.md](./PHASE_13_REPORT.md)).
-> **Production Baseline (`main` @ `d559746`):** Live N1 v1.1 untouched (`Drop`, `Board`, `Duel`, `Admin`, `32 Tools`). Next scheduled work: **Phase 14** (N1 Flow Visual Automation Engine).
+> **Current Phase:** Phase 14 — **N1 Flow Visual Automation Engine** (`/flow`, `@xyflow/react@13.1.0` DAG canvas, `23` local studio operation nodes, JSON import/export) (`COMPLETE` on `n1-v2`; see [PHASE_14_REPORT.md](./PHASE_14_REPORT.md)).
+> **Production Baseline (`main` @ `d559746`):** Live N1 v1.1 untouched (`Drop`, `Board`, `Duel`, `Admin`, `32 Tools`). Next scheduled work: **Phase 15** (Reusable Workflows & Presets).
 
 ---
 
-## 1. Module Implementation Census (Post-Phase 13)
+## 1. Module Implementation Census (Post-Phase 14)
 
 | Pillar / Module | Current State (`n1-v2`) | Phase 01–04 Completed Work & Next Phases |
 |---|---|---|
@@ -29,3 +29,4 @@
 | **N1 File Studio (`/studio/file`)** | **Complete (Phase 11)** | Pure-client file workspace (`lib/file-studio/`, `components/file-studio/`, `2 kB` route / `107 kB` First Load JS, `0` extra npm deps): non-destructive batch rename + collision numbering + ZIP/CSV export, safe `fflate` ZIP manager blocking `..`/traversal & `>250 MB` / `>100:1` bombs, folder analyzer, two-stage byte-size + SHA-256 duplicates, SHA-256/512 manifests & binary compare, folder organization planner, UTF-8/UTF-16 BOM + LF/CRLF converter, authenticated Web Crypto `AES-256-GCM` + `PBKDF2-HMAC-SHA-256` (`210,000` iters) file container, plus `studio.file.*` Flow adapters & `FILE_STUDIO_TARGET` Lens/Clipboard/Activity wiring ([PHASE_11_REPORT.md](./PHASE_11_REPORT.md)). |
 | **N1 Local OCR Studio (`/studio/ocr`)** | **Complete (Phase 12)** | Browser-local Tesseract.js WASM studio (`lib/ocr-studio/`, `components/ocr-studio/`, `2.01 kB` route / `107 kB` First Load JS): self-hosted `/workers/tesseract/` worker & LSTM WASM cores, on-demand cached `eng`/`hin`/`tel` packs, interactive crop + rotation/grayscale/contrast/threshold preprocessing, embedded-first + sequential scanned PDF recognition via `pdf-studio/renderer.ts`, word bounding boxes, searchable text editor, TXT/JSON/Searchable PDF exports, and Lens/Clipboard/Activity/Image/PDF Studio handoffs ([PHASE_12_REPORT.md](./PHASE_12_REPORT.md)). |
 | **N1 Audio & Video Studio (`/studio/media`)** | **Complete (Phase 13)** | Local media workspace (`lib/media-studio/`, `components/media-studio/`, `2 kB` route / `107 kB` First Load JS): runtime codec probing, Canvas waveform, trim/gain/normalize/fades, sample-rate/bitrate/channel WAV & MP3 (`@breezystack/lamejs`), WebCodecs MP4/WebM transcoding (`mp4-muxer`/`webm-muxer`), `gifenc` animated GIF (`<=12s`), frame/audio extraction, explicit-permission mic/screen capture, SRT↔VTT cue editor, and `MEDIA_STUDIO_TARGET` / `studio.media.*` adapters ([PHASE_13_REPORT.md](./PHASE_13_REPORT.md)). |
+| **N1 Flow Visual Automation (`/flow`)** | **Complete (Phase 14)** | Lazy `@xyflow/react@13.1.0` (`MIT`) DAG canvas (`2.07 kB` route / `107 kB` First Load JS) + mobile `<1024px` step editor: `n1.flow.v1` schema/cycle/port validator, `23` headless Image/PDF/Dev/File/OCR/Media/Control nodes, bounded topological execution, conditional branching, failure policies (`stop-on-error`/`skip-failed-branches`), JSON import/export without auto-run, `studio.flow.execute` & Lens/Clipboard/Activity integration ([FLOW_ARCHITECTURE.md](./FLOW_ARCHITECTURE.md), [PHASE_14_REPORT.md](./PHASE_14_REPORT.md)). |

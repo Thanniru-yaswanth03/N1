@@ -7,6 +7,7 @@ import { sharedAssetStore } from '../processing/asset-store';
 import {
   DEV_STUDIO_TARGET,
   FILE_STUDIO_TARGET,
+  FLOW_TARGET,
   handoffStore,
   IMAGE_STUDIO_TARGET,
   LENS_INSPECTOR_TARGET,
@@ -346,6 +347,37 @@ export async function openJobOutputInMediaStudio(
   });
 }
 
+export async function openJobOutputInFlow(
+  job: ProcessingJobRecord
+): Promise<{ ok: boolean; message?: string }> {
+  if (!job.outputAssetIds || job.outputAssetIds.length === 0) {
+    return { ok: false, message: 'This job has no retained file outputs.' };
+  }
+  const refs = job.outputAssetIds
+    .map(id => sharedAssetStore.getMeta(id))
+    .filter((m): m is NonNullable<typeof m> => m !== null)
+    .map(m => ({
+      id: m.id,
+      filename: m.filename,
+      mimeType: m.mimeType,
+      size: m.size,
+      backend: m.backend,
+      retention: m.retention,
+    }));
+
+  if (refs.length === 0) {
+    return { ok: false, message: 'No retained outputs available for N1 Flow.' };
+  }
+  return await handoffStore.dispatchToTool({
+    sourceOwner: 'activity',
+    targetSlug: FLOW_TARGET,
+    kind: refs.length === 1 ? 'file' : 'files',
+    title: getSafeOperationLabel(job),
+    assetRefs: refs,
+    mode: 'standalone',
+  });
+}
+
 export function focusJobOriginTool(job: ProcessingJobRecord): {
   type: 'workspace' | 'route' | 'none';
   href?: string;
@@ -377,6 +409,9 @@ export function focusJobOriginTool(job: ProcessingJobRecord): {
   }
   if (job.operationId.startsWith('studio.media.')) {
     return { type: 'route', href: '/studio/media' };
+  }
+  if (job.operationId.startsWith('studio.flow.')) {
+    return { type: 'route', href: '/flow' };
   }
   if (job.toolSlug && getRegisteredTool(job.toolSlug)) {
     return { type: 'route', href: `/tools/${job.toolSlug}` };

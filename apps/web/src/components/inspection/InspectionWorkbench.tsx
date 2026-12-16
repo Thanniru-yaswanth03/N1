@@ -18,6 +18,7 @@ import { openActivityDrawer } from '../../lib/activity/activity-manager';
 import {
   DEV_STUDIO_TARGET,
   FILE_STUDIO_TARGET,
+  FLOW_TARGET,
   IMAGE_STUDIO_TARGET,
   MEDIA_STUDIO_TARGET,
   OCR_STUDIO_TARGET,
@@ -814,6 +815,24 @@ export function InspectionWorkbench() {
                     Open in OCR Studio →
                   </Button>
                 )}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={async () => {
+                    const res = await lensStore.sendToTool(
+                      [selectedItem.id],
+                      FLOW_TARGET,
+                      'standalone'
+                    );
+                    if (res.ok) {
+                      router.push('/flow');
+                    } else {
+                      toast({ variant: 'warning', title: 'Handoff blocked', description: res.message });
+                    }
+                  }}
+                >
+                  Open in N1 Flow →
+                </Button>
                 <Button
                   variant="secondary"
                   size="sm"

@@ -17,6 +17,7 @@ import {
   inspectJobOutputInLens,
   openJobOutputInDeveloperStudio,
   openJobOutputInFileStudio,
+  openJobOutputInFlow,
   openJobOutputInImageStudio,
   openJobOutputInMediaStudio,
   openJobOutputInOcrStudio,
@@ -464,6 +465,20 @@ export function ActivityDrawer({
                           }
                         >
                           File Studio
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            void openJobOutputInFlow(job).then(res => {
+                              if (res.ok) {
+                                onClose();
+                                router.push('/flow');
+                              }
+                            })
+                          }
+                        >
+                          N1 Flow
                         </Button>
                       </>
                     )}

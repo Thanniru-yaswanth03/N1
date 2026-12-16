@@ -17,6 +17,7 @@
     "@n1/shared": "workspace:*",
     "@n1/validation": "workspace:*",
     "@react-three/fiber": "^9.8.2",
+    "@xyflow/react": "^13.1.0",
     "cron-parser": "^5.10.7",
     "cronstrue": "^3.66.0",
     "diff": "^9.0.0",

@@ -20,6 +20,7 @@ export const DEV_STUDIO_TARGET = '__n1_dev_studio__';
 export const FILE_STUDIO_TARGET = '__n1_file_studio__';
 export const OCR_STUDIO_TARGET = '__n1_ocr_studio__';
 export const MEDIA_STUDIO_TARGET = '__n1_media_studio__';
+export const FLOW_TARGET = '__n1_flow__';
 export const HANDOFF_READY_EVENT = 'n1:handoff-ready';
 const HANDOFF_TTL_MS = 10 * 60 * 1000;
 
@@ -31,7 +32,8 @@ function isSpecialTarget(slug: string): boolean {
     slug === DEV_STUDIO_TARGET ||
     slug === FILE_STUDIO_TARGET ||
     slug === OCR_STUDIO_TARGET ||
-    slug === MEDIA_STUDIO_TARGET
+    slug === MEDIA_STUDIO_TARGET ||
+    slug === FLOW_TARGET
   );
 }
 

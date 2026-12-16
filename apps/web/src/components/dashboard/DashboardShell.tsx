@@ -205,6 +205,11 @@ export function DashboardShell() {
                   Media Studio
                 </Button>
               </Link>
+              <Link href="/flow">
+                <Button variant="secondary" size="sm">
+                  N1 Flow
+                </Button>
+              </Link>
               <Link href="/inspect">
                 <Button variant="secondary" size="sm">
                   N1 Lens ({lensItems.length})
