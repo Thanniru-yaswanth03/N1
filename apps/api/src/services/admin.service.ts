@@ -19,6 +19,23 @@ import { storageService } from './storage.service.js';
 import { auditLogger } from './audit-logger.service.js';
 
 export class AdminService {
+  private readonly revokedTokenKeys = new Map<string, number>();
+
+  private sweepExpiredRevocations(now = Date.now()): void {
+    for (const [key, exp] of this.revokedTokenKeys.entries()) {
+      if (exp <= now) {
+        this.revokedTokenKeys.delete(key);
+      }
+    }
+  }
+
+  private getTokenRevocationKey(token: string, jti?: unknown): string {
+    if (typeof jti === 'string' && jti.length > 0) {
+      return `jti:${jti}`;
+    }
+    return `sha256:${crypto.createHash('sha256').update(token).digest('hex')}`;
+  }
+
   /**
    * Constant-time comparison of admin credentials.
    */
@@ -50,6 +67,7 @@ export class AdminService {
     const payload = JSON.stringify({
       sub: username,
       role: 'admin',
+      jti: crypto.randomUUID(),
       exp,
     });
 
@@ -91,9 +109,39 @@ export class AdminService {
         return { valid: false };
       }
 
+      const now = Date.now();
+      this.sweepExpiredRevocations(now);
+      const revKey = this.getTokenRevocationKey(token, payload.jti);
+      if (this.revokedTokenKeys.has(revKey)) {
+        return { valid: false };
+      }
+
       return { valid: true, username: payload.sub };
     } catch {
       return { valid: false };
+    }
+  }
+
+  /**
+   * Server-side SEC-09 revocation on explicit logout (effective until natural token exp).
+   */
+  revokeAdminToken(token: string): boolean {
+    if (!token || typeof token !== 'string') return false;
+    const parts = token.split('.');
+    if (parts.length !== 2 || !parts[0]) return false;
+    try {
+      const payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+      const exp = typeof payload.exp === 'number' && Number.isFinite(payload.exp)
+        ? payload.exp
+        : Date.now() + 2 * 60 * 60 * 1000;
+      const revKey = this.getTokenRevocationKey(token, payload.jti);
+      this.revokedTokenKeys.set(revKey, exp);
+      if (this.revokedTokenKeys.size > 500) {
+        this.sweepExpiredRevocations();
+      }
+      return true;
+    } catch {
+      return false;
     }
   }
 

@@ -2,6 +2,13 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase19-rc] — 2026-12-17 (Branch: `n1-v2`)
+
+### Security, QA & Release Candidate Hardening
+- **Dependency Patching (`pnpm audit --prod`):** Upgraded `@n1/web` `next` (`15.5.26` -> `15.5.31`, resolving Critical `GHSA-2464-fhr4-w9xw` & SVG/Image advisories) and `@n1/api` `mongoose` (`^9.12.2` / `mongodb >=7.8.0`), `multer` (`^2.5.0`), and `ws` (`^8.23.0`). Confirmed `0` critical production advisories remain.
+- **`SEC-09` Admin Token Revocation & `N1ENC02` Crypto Upgrade:** Added `jti` claims + server-side revoked token tracking on `POST /api/admin/auth/logout` (`admin.service.ts`, `admin.router.ts`), raised File Studio PBKDF2-HMAC-SHA-256 default iterations (`210,000` -> `600,000`) with `N1ENC02` header AAD authentication binding while keeping legacy `N1ENC01` read support (`file-studio/engine.ts`), added explicit per-node config allowlists in `library-sanitizer.ts`, and restored Command Registry `category: 'tool'` exact `32`-tool invariant (`registry.ts`).
+- **Complete Monorepo & Cross-Browser Verification:** Passed `pnpm typecheck`, root/web `lint` (`0` errors), all `45` unit/integration suites (**504 / 504** tests), `60 / 60` route `pnpm build` (`106 kB` shared First Load JS), `126 / 128` initial + updated `phase14-flow` (`2/2`) + `phase19-rc-verification` (`3/3`) Playwright E2E specs, plus Chromium/Firefox/WebKit (`390px–3840px`) and WCAG `200%` zoom checks (`PHASE_19_REPORT.md`, `SECURITY_AUDIT_FINAL.md`, `RELEASE_CHECKLIST.md`, `DEPLOYMENT_AND_ROLLBACK.md`).
+
 ## [2.0.0-phase18] — 2026-12-17 (Branch: `n1-v2`)
 
 ### Fixed & Polished

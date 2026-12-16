@@ -1,6 +1,6 @@
 # N1 Security Posture & Vulnerability Register
 
-> Updated through **Phase 17 (`n1-v2`)**. Documents verified defense-in-depth controls, Phase 01, Phase 08, Phase 16 & Phase 17 security controls (`SEC-01`–`SEC-07`, `SEC-10`, QR Pairing authorization, SW cache exclusions & sanitized opt-in session recovery complete; `SEC-08` query-token deprecation active; `SEC-09` tracked cleanly for Phase 19 server revocation hardening), and Studio isolation boundaries ([PHASE_17_REPORT.md](./PHASE_17_REPORT.md)).
+> Updated through **Phase 19 Release Candidate (`n1-v2`)**. Documents verified defense-in-depth controls, Phase 01, Phase 08, Phase 16, Phase 17 & Phase 19 security controls (`SEC-01`–`SEC-13`, `SEC-09` server JWT revocation, `N1ENC02` `600,000`-iter PBKDF2 + AAD binding, Flow allowlists, & `next@15.5.31` critical patches complete). Full dependency & risk ledger in **[SECURITY_AUDIT_FINAL.md](./SECURITY_AUDIT_FINAL.md)**.
 
 ---
 

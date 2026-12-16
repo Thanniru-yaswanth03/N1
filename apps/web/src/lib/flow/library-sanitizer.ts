@@ -32,12 +32,18 @@ function scrubSecretText(val: string): string {
 
 export function sanitizeConfigForPersistence(
   raw: Record<string, unknown> | undefined,
-  depth = 0
+  depth = 0,
+  nodeTypeId?: string
 ): Record<string, unknown> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || depth > 4) return {};
+  const desc = depth === 0 && nodeTypeId ? getFlowOperationDescriptor(nodeTypeId) : undefined;
+  const allowlist = desc ? new Set(Object.keys(desc.defaultConfig)) : null;
+
   const clean: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(raw)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
     if (isForbiddenPersistKey(k)) continue;
+    if (allowlist && !allowlist.has(k)) continue;
     if (typeof v === 'function' || typeof v === 'symbol' || v === undefined) continue;
     if (typeof v === 'string') {
       clean[k] = scrubSecretText(v);
@@ -67,7 +73,7 @@ export function sanitizeGraphForPersistence(graph: FlowGraphDefinition): FlowGra
       typeId: n.typeId,
       label: n.label,
       position: { x: Math.round(n.position.x), y: Math.round(n.position.y) },
-      config: sanitizeConfigForPersistence(n.config),
+      config: sanitizeConfigForPersistence(n.config, 0, n.typeId),
     })),
     edges: graph.edges.map(e => ({ ...e })),
   };
@@ -206,7 +212,7 @@ export function exportOperationPresetJson(preset: OperationPresetRecord): string
       name: preset.name,
       description: preset.description,
       favorite: preset.favorite,
-      config: sanitizeConfigForPersistence(preset.config),
+      config: sanitizeConfigForPersistence(preset.config, 0, preset.targetNodeTypeId),
     },
     null,
     2
@@ -275,7 +281,9 @@ export function importOperationPresetFromJson(rawJson: string): {
   const sanitizedConfig = sanitizeConfigForPersistence(
     (obj.config && typeof obj.config === 'object' && !Array.isArray(obj.config)
       ? obj.config
-      : {}) as Record<string, unknown>
+      : {}) as Record<string, unknown>,
+    0,
+    targetNodeTypeId
   );
 
   // Bounded config safety checks

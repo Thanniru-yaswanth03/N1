@@ -15,7 +15,7 @@ export const FILE_STUDIO_LIMITS = {
   maxZipCompressionRatio: 100,
   maxCryptoFileBytes: 100 * 1024 * 1024, // 100 MB in-memory Web Crypto limit
   maxTextUtilityBytes: 25 * 1024 * 1024, // 25 MB text transform limit
-  pbkdf2Iterations: 210_000,
+  pbkdf2Iterations: 600_000,
 } as const;
 
 export interface StagedStudioFile {

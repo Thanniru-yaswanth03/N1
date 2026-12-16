@@ -1,7 +1,7 @@
 # N1 2.0 Implementation Status & Defect Tracker
 
-> **Current Phase:** Phase 18 — **Final Visual Polish & UX Refinement** (Multi-route visual audit across 18 routes × 5 viewports × Dark/Light, `768px` tablet navbar fix, mobile `Toast` non-overlap clearance, `text-n1-accent-fg` button contrast alignment, touch-target/safe-area polish, and copy/token cleanup) (`COMPLETE` on `n1-v2`; see [PHASE_18_REPORT.md](./PHASE_18_REPORT.md)).
-> **Production Baseline (`main` @ `d559746`):** Live N1 v1.1 untouched (`Drop`, `Board`, `Duel`, `Admin`, `32 Tools`). Next scheduled work: **Phase 19** (Final Security Audit, Exhaustive QA & Production Release Gate).
+> **Current Phase:** **Phase 19 — Release Candidate Ready (`n1-v2`)** (All Phases `00–19` & all `22` selected features verified; `504/504` monorepo unit tests, `60/60` build routes, full Playwright & Chromium/Firefox/WebKit QA complete; see [PHASE_19_REPORT.md](./PHASE_19_REPORT.md) and [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md)).
+> **Production Baseline (`main` @ `d559746`):** Live N1 v1.1 untouched (`https://n1-pi-eight.vercel.app`, `https://n1-api.onrender.com/health`). Production merge/deployment requires separate explicit owner approval.
 
 ---
 

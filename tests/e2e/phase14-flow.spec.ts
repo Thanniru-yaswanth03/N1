@@ -68,9 +68,9 @@ test.describe('N1 2.0 Phase 14: N1 Flow Visual Workflow E2E Verification', () =>
       buffer: pngBuf,
     });
 
-    // 1. Default workflow: Image Optimize -> EXIF Strip -> ZIP
+    // 1. Default starter workflow (Apple Photo Optimizer): Image Optimize -> EXIF Strip -> ZIP
     await page.getByRole('button', { name: 'Run Workflow' }).click();
-    await expect(page.getByText('optimized-images.zip')).toBeVisible({ timeout: 25000 });
+    await expect(page.getByText('apple-photos-optimized.zip')).toBeVisible({ timeout: 25000 });
 
     const [zipDl] = await Promise.all([
       page.waitForEvent('download'),
@@ -78,13 +78,18 @@ test.describe('N1 2.0 Phase 14: N1 Flow Visual Workflow E2E Verification', () =>
     ]);
     const zipBytes = fs.readFileSync((await zipDl.path())!);
     const unzipped = unzipSync(new Uint8Array(zipBytes));
-    expect(Object.keys(unzipped)).toContain('photo-sample-flow.png');
+    expect(Object.keys(unzipped)).toContain('photo-sample-flow.jpg');
 
     fs.mkdirSync('docs/screenshots/n1-v2-phase14', { recursive: true });
     await page.screenshot({ path: 'docs/screenshots/n1-v2-phase14/flow-desktop.png', fullPage: false });
 
-    // 2. Images -> PDF starter workflow
-    await page.getByRole('button', { name: /Images → PDF/i }).click();
+    // 2. Images -> PDF starter template via Library & Presets modal
+    await page.getByRole('button', { name: /Library & Save/i }).click();
+    const dialog = page.getByRole('dialog', { name: /Workflow Library and Presets/i });
+    await dialog.getByRole('button', { name: /Templates \(/i }).click();
+    await dialog.getByRole('searchbox', { name: 'Filter library items' }).fill('Images to PDF');
+    await dialog.getByRole('button', { name: 'Open in Editor' }).first().click();
+
     await page.getByRole('button', { name: 'Run Workflow' }).click();
     await expect(page.getByText('flow-compiled.pdf')).toBeVisible({ timeout: 20000 });
     const [pdfDl] = await Promise.all([
@@ -94,8 +99,12 @@ test.describe('N1 2.0 Phase 14: N1 Flow Visual Workflow E2E Verification', () =>
     const pdfBytes = fs.readFileSync((await pdfDl.path())!);
     expect(pdfBytes.subarray(0, 5).toString('utf8')).toBe('%PDF-');
 
-    // 3. JSON -> CSV workflow
-    await page.getByRole('button', { name: /JSON Validate → CSV/i }).click();
+    // 3. JSON -> CSV starter template
+    await page.getByRole('button', { name: /Library & Save/i }).click();
+    await dialog.getByRole('button', { name: /Templates \(/i }).click();
+    await dialog.getByRole('searchbox', { name: 'Filter library items' }).fill('JSON to CSV');
+    await dialog.getByRole('button', { name: 'Open in Editor' }).first().click();
+
     await page.getByRole('button', { name: 'Run Workflow' }).click();
     await expect(page.getByText('records.csv')).toBeVisible({ timeout: 15000 });
     const [csvDl] = await Promise.all([
@@ -139,7 +148,7 @@ test.describe('N1 2.0 Phase 14: N1 Flow Visual Workflow E2E Verification', () =>
     await page.goto(`${WEB_URL}/flow`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('heading', { name: 'N1 Flow Visual Automation' })).toBeVisible();
 
-    await page.getByText('1. Input Images').click();
+    await page.getByText('1. Photos Input').click();
     await expect(page.getByLabel('Selected node label')).toBeVisible();
     await page.getByLabel('Selected node label').fill('Mobile Staged Input');
     await page.getByRole('button', { name: /Steps \(/i }).click();

@@ -111,11 +111,16 @@ adminRouter.post(
   '/auth/logout',
   requireAdminAuth,
   async (req: Request, res: Response): Promise<void> => {
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      adminService.revokeAdminToken(authHeader.slice(7).trim());
+    }
+
     await auditLogger.log({
       eventType: 'ADMIN_LOGOUT',
       severity: 'info',
       adminUser: req.adminUser,
-      action: 'Admin logged out',
+      action: 'Admin logged out and session token revoked',
     });
 
     res.status(200).json({

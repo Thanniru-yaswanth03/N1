@@ -771,7 +771,8 @@ export function transformTextEncodingBytes(params: {
 
 // ── Authenticated AES-256-GCM + PBKDF2-HMAC-SHA256 File Container ────────────
 
-const ENCRYPTED_MAGIC = [0x4e, 0x31, 0x45, 0x4e, 0x43, 0x30, 0x31, 0x00]; // "N1ENC01\0"
+const ENCRYPTED_MAGIC_V1 = [0x4e, 0x31, 0x45, 0x4e, 0x43, 0x30, 0x31, 0x00]; // "N1ENC01\0" (legacy, no AAD)
+const ENCRYPTED_MAGIC_V2 = [0x4e, 0x31, 0x45, 0x4e, 0x43, 0x30, 0x32, 0x00]; // "N1ENC02\0" (authenticated header AAD)
 
 async function deriveAesGcmKey(
   passphrase: string,
@@ -832,37 +833,46 @@ export async function encryptFileAesGcm(params: {
   const nameBytes = new TextEncoder().encode(params.originalFilename.slice(0, 512));
   const key = await deriveAesGcmKey(params.passphrase, salt, iterations, 'encrypt');
 
+  const headerLen = 8 + 1 + 1 + 4 + 2 + nameBytes.length + salt.length + iv.length;
+  const headerBuf = new ArrayBuffer(headerLen);
+  const headerBytes = new Uint8Array(headerBuf);
+  const headerView = new DataView(headerBuf);
+  headerBytes.set(ENCRYPTED_MAGIC_V2, 0);
+  headerBytes[8] = salt.length;
+  headerBytes[9] = iv.length;
+  headerView.setUint32(10, iterations, false);
+  headerView.setUint16(14, nameBytes.length, false);
+  let hCursor = 16;
+  headerBytes.set(nameBytes, hCursor);
+  hCursor += nameBytes.length;
+  headerBytes.set(salt, hCursor);
+  hCursor += salt.length;
+  headerBytes.set(iv, hCursor);
+
   const ivBuf = new ArrayBuffer(iv.byteLength);
   new Uint8Array(ivBuf).set(iv);
   const plainBuf = new ArrayBuffer(params.bytes.byteLength);
   new Uint8Array(plainBuf).set(params.bytes);
 
   const cipherBuf = await cryptoApi.subtle.encrypt(
-    { name: 'AES-GCM', iv: ivBuf, tagLength: 128 },
+    { name: 'AES-GCM', iv: ivBuf, additionalData: headerBuf, tagLength: 128 },
     key,
     plainBuf
   );
   const cipherBytes = new Uint8Array(cipherBuf);
 
-  const headerLen = 8 + 1 + 1 + 4 + 2 + nameBytes.length + salt.length + iv.length;
   const container = new Uint8Array(headerLen + cipherBytes.length);
-  const view = new DataView(container.buffer);
-
-  container.set(ENCRYPTED_MAGIC, 0);
-  container[8] = salt.length;
-  container[9] = iv.length;
-  view.setUint32(10, iterations, false);
-  view.setUint16(14, nameBytes.length, false);
-  let cursor = 16;
-  container.set(nameBytes, cursor);
-  cursor += nameBytes.length;
-  container.set(salt, cursor);
-  cursor += salt.length;
-  container.set(iv, cursor);
-  cursor += iv.length;
-  container.set(cipherBytes, cursor);
+  container.set(headerBytes, 0);
+  container.set(cipherBytes, headerLen);
 
   return { encryptedBytes: container, iterations };
+}
+
+function matchesMagic(buf: Uint8Array, magic: readonly number[]): boolean {
+  for (let i = 0; i < magic.length; i++) {
+    if (buf[i] !== magic[i]) return false;
+  }
+  return true;
 }
 
 export async function decryptFileAesGcm(params: {
@@ -876,10 +886,10 @@ export async function decryptFileAesGcm(params: {
   if (buf.byteLength < 16 + 16 + 12 + 16) {
     throw new Error('Encrypted file is too short or corrupted.');
   }
-  for (let i = 0; i < ENCRYPTED_MAGIC.length; i++) {
-    if (buf[i] !== ENCRYPTED_MAGIC[i]) {
-      throw new Error('Invalid N1 encrypted container magic header (expected N1ENC01).');
-    }
+  const isV2 = matchesMagic(buf, ENCRYPTED_MAGIC_V2);
+  const isV1 = !isV2 && matchesMagic(buf, ENCRYPTED_MAGIC_V1);
+  if (!isV1 && !isV2) {
+    throw new Error('Invalid N1 encrypted container magic header (expected N1ENC02 or N1ENC01).');
   }
   const saltLen = buf[8]!;
   const ivLen = buf[9]!;
@@ -889,7 +899,8 @@ export async function decryptFileAesGcm(params: {
   if (saltLen < 16 || ivLen !== 12 || iterations < 10_000 || iterations > 5_000_000) {
     throw new Error('Unsupported or malformed container KDF parameters.');
   }
-  const minRequired = 16 + nameLen + saltLen + ivLen + 16;
+  const headerLen = 16 + nameLen + saltLen + ivLen;
+  const minRequired = headerLen + 16;
   if (buf.byteLength < minRequired) {
     throw new Error('Encrypted container payload is truncated.');
   }
@@ -911,9 +922,16 @@ export async function decryptFileAesGcm(params: {
   const cipherBuf = new ArrayBuffer(cipherSlice.byteLength);
   new Uint8Array(cipherBuf).set(cipherSlice);
 
+  let decryptParams: AesGcmParams = { name: 'AES-GCM', iv: ivBuf, tagLength: 128 };
+  if (isV2) {
+    const aadBuf = new ArrayBuffer(headerLen);
+    new Uint8Array(aadBuf).set(buf.subarray(0, headerLen));
+    decryptParams = { name: 'AES-GCM', iv: ivBuf, additionalData: aadBuf, tagLength: 128 };
+  }
+
   try {
     const plainBuf = await globalThis.crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: ivBuf, tagLength: 128 },
+      decryptParams,
       key,
       cipherBuf
     );
