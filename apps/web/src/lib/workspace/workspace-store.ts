@@ -560,6 +560,15 @@ export class N1WorkspaceStore {
     return map[key] as T;
   }
 
+  private slotListeners = new Set<() => void>();
+
+  subscribeSlots(listener: () => void): () => void {
+    this.slotListeners.add(listener);
+    return () => {
+      this.slotListeners.delete(listener);
+    };
+  }
+
   setInstanceSlot(instanceId: string, key: string, value: unknown): void {
     let map = this.instanceStates.get(instanceId);
     if (!map) {
@@ -567,6 +576,81 @@ export class N1WorkspaceStore {
       this.instanceStates.set(instanceId, map);
     }
     map[key] = value;
+    for (const listener of this.slotListeners) {
+      try {
+        listener();
+      } catch {
+        // Isolate subscriber exceptions
+      }
+    }
+  }
+
+  exportRecoverableSnapshot(includeInstanceStates = false): {
+    layout: WorkspaceLayoutMode;
+    splitRatio: number;
+    leftTabId: string | null;
+    rightTabId: string | null;
+    activePane: WorkspacePaneSide;
+    maximizedPane: WorkspacePaneSide | null;
+    tabs: Array<{ tab: WorkspaceTab; toolConfigState: Record<string, unknown> }>;
+  } {
+    return {
+      layout: this.state.layout,
+      splitRatio: this.state.splitRatio,
+      leftTabId: this.state.leftTabId,
+      rightTabId: this.state.rightTabId,
+      activePane: this.state.activePane,
+      maximizedPane: this.state.maximizedPane,
+      tabs: this.state.tabs.map(tab => ({
+        tab: { ...tab },
+        toolConfigState: includeInstanceStates
+          ? { ...(this.instanceStates.get(tab.instanceId) ?? {}) }
+          : {},
+      })),
+    };
+  }
+
+  restoreRecoverableSnapshot(snapshot: {
+    layout: WorkspaceLayoutMode;
+    splitRatio: number;
+    leftTabId: string | null;
+    rightTabId: string | null;
+    activePane: WorkspacePaneSide;
+    maximizedPane: WorkspacePaneSide | null;
+    tabs: Array<{ tab: WorkspaceTab; toolConfigState: Record<string, unknown> }>;
+  }): number {
+    this.clearWorkspace(false);
+    const restoredTabs: WorkspaceTab[] = [];
+    for (const item of snapshot.tabs) {
+      const valid = getRegisteredTool(item.tab.slug);
+      if (!valid) continue;
+      const tabCopy: WorkspaceTab = {
+        ...item.tab,
+        title: valid.title,
+        icon: valid.icon,
+      };
+      restoredTabs.push(tabCopy);
+      this.instanceStates.set(tabCopy.instanceId, { ...(item.toolConfigState ?? {}) });
+    }
+    if (restoredTabs.length === 0) return 0;
+
+    const idSet = new Set(restoredTabs.map(t => t.tabId));
+    const fallbackId = restoredTabs[0]!.tabId;
+    this.state = {
+      ...this.state,
+      tabs: restoredTabs,
+      layout: restoredTabs.length > 1 ? snapshot.layout : 'single',
+      splitRatio: Math.min(0.75, Math.max(0.25, snapshot.splitRatio || 0.5)),
+      leftTabId: snapshot.leftTabId && idSet.has(snapshot.leftTabId) ? snapshot.leftTabId : fallbackId,
+      rightTabId:
+        restoredTabs.length > 1 && snapshot.rightTabId && idSet.has(snapshot.rightTabId)
+          ? snapshot.rightTabId
+          : restoredTabs[1]?.tabId ?? null,
+      activePane: snapshot.activePane === 'right' && restoredTabs.length > 1 ? 'right' : 'left',
+      maximizedPane: snapshot.maximizedPane ?? null,
+    };
+    this.notify();
+    return restoredTabs.length;
   }
 
   markInstanceDirty(instanceId: string, dirty = true): void {

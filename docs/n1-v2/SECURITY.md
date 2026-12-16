@@ -1,6 +1,6 @@
 # N1 Security Posture & Vulnerability Register
 
-> Updated through **Phase 16 (`n1-v2`)**. Documents verified defense-in-depth controls, Phase 01, Phase 08 & Phase 16 security controls (`SEC-01`–`SEC-07`, `SEC-10`, QR Pairing & Cross-Pillar Handoff authorization complete; `SEC-08` query-token deprecation active; `SEC-09` tracked cleanly for Phase 19 server revocation hardening), and Studio isolation boundaries ([PHASE_16_REPORT.md](./PHASE_16_REPORT.md)).
+> Updated through **Phase 17 (`n1-v2`)**. Documents verified defense-in-depth controls, Phase 01, Phase 08, Phase 16 & Phase 17 security controls (`SEC-01`–`SEC-07`, `SEC-10`, QR Pairing authorization, SW cache exclusions & sanitized opt-in session recovery complete; `SEC-08` query-token deprecation active; `SEC-09` tracked cleanly for Phase 19 server revocation hardening), and Studio isolation boundaries ([PHASE_17_REPORT.md](./PHASE_17_REPORT.md)).
 
 ---
 
@@ -16,6 +16,7 @@
   - Downloads served with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`.
   - `MarkdownFormatterTool` strictly sanitized via `marked` + `DOMPurify` (stripping inline JS schemes, `<script>`, event handlers).
   - **N1 QR Device Pairing & Cross-Pillar Handoffs (`Phase 16`, `/pair`, `pair.router.ts`, `pair.socket.ts`):** Pairing issues unambiguous `6`-char codes paired with single-use 16-byte SHA-256-hashed QR nonces (`TTL 60–300s`), rate-limited redemption (`5 attempts / 5 min`), `5`-failure brute-force session revocation, `x-pair-token` HMAC/SHA-256 authentication blocking unauthenticated signaling probes (`401`/`403`) & replays (`409`), and server-enforced mutual two-device confirmation before `/ws/pair` relays WebRTC `SDP_OFFER`/`SDP_ANSWER`/`ICE_CANDIDATE`. Board cross-pillar image insertion validates strict PNG/JPEG/WebP data URLs (`<= 650 KB`), honors `allowParticipantEditing` + host role, and `d/[code]` caches burn-after-reading reads in RAM so studio switches never consume burn drops twice.
+  - **Offline Service Worker & Session Recovery (`Phase 17`, `sw.js`, `sw-policy.ts`, `session-recovery.ts`, `storage-audit.ts`):** `/sw.js` strictly bypasses `/api/*`, `/ws/*`, `/d/*`, `/drop*`, `/board*`, `/duel*`, `/pair*`, `/admin*`, non-GET methods, authenticated headers, and sensitive query parameters. `sanitizeRecoverySnapshot` strips passwords, passphrases, secrets, tokens, auth headers, JWT/Bearer/PEM values, and clipboard payloads, persists drafts/file refs only under explicit opt-in, never auto-repeats network operations, and protects assets owned by active jobs or clipboard handles during Privacy Center cleanup.
 
 ---
 

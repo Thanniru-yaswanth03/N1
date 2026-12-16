@@ -30,6 +30,7 @@ import type {
   CommandResult,
   RankedCommandResult,
 } from '../../lib/commands/types';
+import { useOfflinePwaState } from '../../lib/pwa/offline-manager';
 import { cn } from '../../lib/utils';
 
 type CategoryFilter = 'all' | 'tool' | 'workspace' | 'dashboard' | 'pillar' | 'appearance' | 'settings';
@@ -107,6 +108,7 @@ export function CommandCenterDialog({
   } = useGraphicsQuality();
   const { mode: shellMode } = useShell();
   const { toast } = useToast();
+  const pwa = useOfflinePwaState();
   const activity = useActivityPreferences();
   const wsState = useWorkspaceState();
 
@@ -184,6 +186,7 @@ export function CommandCenterDialog({
       recentSlugs: activity.recentTools,
       recentCommandIds: activity.recentCommands,
       lowMemoryMode: processingEngine.getPreferences().lowMemoryMode,
+      isOnline: pwa.isOnline,
     }),
     [
       pathname,
@@ -194,6 +197,7 @@ export function CommandCenterDialog({
       hasAdminSession,
       wsState.tabs.length,
       activity,
+      pwa.isOnline,
     ]
   );
 

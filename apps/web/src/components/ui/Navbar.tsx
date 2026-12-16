@@ -12,6 +12,7 @@ import { GraphicsSettingsControl } from '../spatial/GraphicsSettingsControl';
 import { useShell } from '../shell/ShellProvider';
 import { openClipboardDrawer, useClipboardItems } from '../../lib/clipboard/clipboard-store';
 import { openActivityDrawer, useProcessingJobs } from '../../lib/activity/activity-manager';
+import { useOfflinePwaState } from '../../lib/pwa/offline-manager';
 
 export function Navbar() {
   const pathname = usePathname();
@@ -23,6 +24,7 @@ export function Navbar() {
   const [isDesktopLg, setIsDesktopLg] = useState(false);
   const { stats: clipStats } = useClipboardItems();
   const { summary: jobSummary } = useProcessingJobs();
+  const pwa = useOfflinePwaState();
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
@@ -192,6 +194,17 @@ export function Navbar() {
 
         {/* Right Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2">
+          {!pwa.isOnline && (
+            <Link
+              href="/privacy"
+              data-testid="navbar-offline-badge"
+              title="Offline Mode active — network features paused. Open Privacy Center."
+              className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-lg bg-n1-warning-soft border border-n1-warning-border text-[11px] font-semibold text-n1-warning-text focus-ring"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-n1-warning shrink-0" aria-hidden="true" />
+              <span>Offline</span>
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('n1:open-command-palette'))}
@@ -449,6 +462,18 @@ export function Navbar() {
                   </svg>
                   <span>My Recent Drops</span>
                 </button>
+                <Link
+                  href="/privacy"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={cn(
+                    'w-full min-h-[44px] flex items-center justify-center py-2.5 rounded-lg border text-sm font-semibold transition-colors focus-ring',
+                    pathname?.startsWith('/privacy')
+                      ? 'bg-n1-accent-soft text-n1-accent-text border-n1-accent-border'
+                      : 'border-n1-border text-n1-text-primary hover:bg-n1-surface'
+                  )}
+                >
+                  Privacy Center &amp; Offline
+                </Link>
                 <Link
                   href="/drop"
                   onClick={() => setMobileMenuOpen(false)}

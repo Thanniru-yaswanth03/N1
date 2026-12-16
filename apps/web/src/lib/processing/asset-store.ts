@@ -332,6 +332,34 @@ class SharedLocalAssetStore {
     return removed;
   }
 
+  listActiveIds(): string[] {
+    const ids: string[] = [];
+    for (const [id, entry] of this.entries.entries()) {
+      if (!entry.asset.released) ids.push(id);
+    }
+    return ids;
+  }
+
+  async clearUnprotectedTemporaryAssets(protectedAssetIds: ReadonlySet<string>): Promise<number> {
+    const toRemove: string[] = [];
+    for (const [id, entry] of this.entries.entries()) {
+      if (
+        !entry.asset.released &&
+        entry.asset.retention === 'temporary' &&
+        entry.asset.refCount <= 1 &&
+        !protectedAssetIds.has(id)
+      ) {
+        toRemove.push(id);
+      }
+    }
+    for (const id of toRemove) {
+      const entry = this.entries.get(id);
+      if (entry) entry.asset.refCount = 1;
+      await this.release(id);
+    }
+    return toRemove.length;
+  }
+
   getStats(): { count: number; estimatedBytes: number; temporaryCount: number } {
     let estimatedBytes = 0;
     let temporaryCount = 0;

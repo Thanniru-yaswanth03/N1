@@ -45,6 +45,7 @@ export interface CommandContext {
   recentSlugs: readonly string[];
   recentCommandIds: readonly string[];
   lowMemoryMode: boolean;
+  isOnline?: boolean;
 }
 
 export interface CommandHandlers {

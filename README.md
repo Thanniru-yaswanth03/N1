@@ -26,7 +26,7 @@
 
 A privacy-first web ecosystem combining self-destructing file & text drops, real-time collaborative whiteboards, competitive 1v1 technical duels, **N1 Image Studio (`/studio/image`)**, **N1 PDF Studio (`/studio/pdf`)**, **N1 Developer Studio (`/studio/developer`)**, **N1 File Studio (`/studio/file`)**, **N1 Local OCR Studio (`/studio/ocr`)**, **N1 Audio & Video Studio (`/studio/media`)**, **N1 Flow (`/flow`)**, **N1 Lens (`/inspect`)**, and **32 client-side developer & media utilities**.
 
-> **Development Status:** Production (`main` @ `d559746`) serves N1 v1.1. **N1 2.0** development is active on branch `n1-v2` (**Phase 16 Complete** — cross-pillar **Studio/Flow ↔ Drop ↔ Study Board ↔ Duel** typed asset handoffs with permission & burn-once guards plus **QR Device Pairing** `/pair` with single-use credentials, mutual consent, WebRTC P2P SHA-256 transfers & explicit server-mediated Drop fallback; see [docs/n1-v2/PHASE_16_REPORT.md](docs/n1-v2/PHASE_16_REPORT.md); Phases 17–19 remain planned in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
+> **Development Status:** Production (`main` @ `d559746`) serves N1 v1.1. **N1 2.0** development is active on branch `n1-v2` (**Phase 17 Complete** — Installable Offline PWA with versioned `/sw.js`, explicit offline worker packs, opt-in sanitized Session Recovery with Restore/Start Fresh controls, and interactive **Privacy Center** at `/privacy`; see [docs/n1-v2/PHASE_17_REPORT.md](docs/n1-v2/PHASE_17_REPORT.md); Phases 18–19 remain planned in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
 
 [Explore Live Web App](https://n1-pi-eight.vercel.app) • [API Endpoint](https://n1-api.onrender.com/health) • [Deployment Guide](#-zero-cost-production-deployment) • [Documentation](#-documentation-index)
 

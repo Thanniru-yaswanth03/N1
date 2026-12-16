@@ -1,11 +1,11 @@
 # N1 2.0 Implementation Status & Defect Tracker
 
-> **Current Phase:** Phase 16 — **Cross-Pillar Integration & QR Device Pairing** (`/pair` short-lived QR + WebRTC DataChannel + Drop fallback, plus Drop ↔ Studios ↔ Board ↔ Duel ↔ Flow typed handoffs) (`COMPLETE` on `n1-v2`; see [PHASE_16_REPORT.md](./PHASE_16_REPORT.md)).
-> **Production Baseline (`main` @ `d559746`):** Live N1 v1.1 untouched (`Drop`, `Board`, `Duel`, `Admin`, `32 Tools`). Next scheduled work: **Phase 17** (Offline PWA, Session Recovery & Privacy Center).
+> **Current Phase:** Phase 17 — **Offline PWA, Session Recovery & Privacy Center** (Installable manifest + PNG icons, versioned `/sw.js` with strict private/network deny-list, explicit worker packs, opt-in sanitized session recovery, and live `/privacy` Privacy Center) (`COMPLETE` on `n1-v2`; see [PHASE_17_REPORT.md](./PHASE_17_REPORT.md)).
+> **Production Baseline (`main` @ `d559746`):** Live N1 v1.1 untouched (`Drop`, `Board`, `Duel`, `Admin`, `32 Tools`). Next scheduled work: **Phase 18** (Complete visual polish and responsive verification).
 
 ---
 
-## 1. Module Implementation Census (Post-Phase 16)
+## 1. Module Implementation Census (Post-Phase 17)
 
 | Pillar / Module | Current State (`n1-v2`) | Phase 01–04 Completed Work & Next Phases |
 |---|---|---|
@@ -31,3 +31,4 @@
 | **N1 Audio & Video Studio (`/studio/media`)** | **Complete (Phase 13)** | Local media workspace (`lib/media-studio/`, `components/media-studio/`, `2 kB` route / `107 kB` First Load JS): runtime codec probing, Canvas waveform, trim/gain/normalize/fades, sample-rate/bitrate/channel WAV & MP3 (`@breezystack/lamejs`), WebCodecs MP4/WebM transcoding (`mp4-muxer`/`webm-muxer`), `gifenc` animated GIF (`<=12s`), frame/audio extraction, explicit-permission mic/screen capture, SRT↔VTT cue editor, and `MEDIA_STUDIO_TARGET` / `studio.media.*` adapters ([PHASE_13_REPORT.md](./PHASE_13_REPORT.md)). |
 | **N1 Flow Visual Automation (`/flow`)** | **Complete (Phases 14–16)** | Lazy `@xyflow/react@13.1.0` (`MIT`) DAG canvas (`2.08 kB` route / `107 kB` First Load JS) + mobile `<1024px` step editor: `n1.flow.v1` DAG validation, `23` headless nodes, topological execution with `stop-on-error`/`skip-failed-branches`, preserved node measurements & auto-`fitView`, persisted Workflow Library (`n1.workflow-library.v1`, `40`-item cap), `7` built-in templates, `7` Image/PDF/File/OCR/Media presets (`n1.preset-library.v1`), explicit Drop/Pair deliverable handoffs ([FLOW_ARCHITECTURE.md](./FLOW_ARCHITECTURE.md), [PHASE_15_REPORT.md](./PHASE_15_REPORT.md)). |
 | **QR Device Pairing & Cross-Pillar Handoffs (`/pair`)** | **Complete (Phase 16)** | Lazy `/pair` workspace (`1.43 kB` route / `107 kB` First Load JS): single-use short-lived QR codes (`qrcode`), lazy `QrCameraScanner` (`track.stop()` cleanup + manual code fallback), mutual two-device confirmation before `/ws/pair` WebRTC signaling, chunked `RTCDataChannel` transfer with backpressure, SHA-256 verification & cancellation, explicit Server-Mediated Drop fallback, plus `DROP_CREATE_TARGET`, `BOARD_TARGET` (permission-checked `image` & Duel review sticky inserts), and `PAIR_TARGET` handoffs across Studios, Drop, Board & Duel ([PHASE_16_REPORT.md](./PHASE_16_REPORT.md)). |
+| **Offline PWA, Session Recovery & Privacy Center (`/privacy`)** | **Complete (Phase 17)** | Versioned `/sw.js` (`2026-12-17-v1`, strict private/API/Drop/Pair deny-list) + `manifest.ts` (`icon-192.png`, `icon-512.png`, `favicon.svg`), explicit optional offline worker pack downloader, opt-in sanitized IndexedDB session recovery (`n1_session_recovery_v1`) with secret exclusion & **Restore Session / Start Fresh** prompts, live `Offline` badge & Command Center network-command gating, and `/privacy` Privacy Center (`14.3 kB` route / `199 kB` First Load JS) with real `navigator.storage.estimate()`, active-job-protected granular clears, and corrected `bcryptjs` disclosures ([PHASE_17_REPORT.md](./PHASE_17_REPORT.md)). |

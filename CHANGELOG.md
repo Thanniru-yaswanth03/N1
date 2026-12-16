@@ -2,6 +2,13 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase17] — 2026-12-17 (Branch: `n1-v2`)
+
+### Added & Verified
+- **Installable Offline PWA (`apps/web/src/app/manifest.ts`, `apps/web/public/sw.js`, `apps/web/public/icon-{192,512}.png`):** Added generated `192x192` & `512x512` maskable/any PNG icons cleanly verified on disk, `no-cache` `/sw.js` headers in `next.config.mjs`, versioned offline Service Worker (`2026-12-17-v1`, `n1-shell-v1`, `n1-offline-packs-v1`) caching public app shell HTML, bundled chunks, and explicit optional worker packs (`/workers/pdf.worker.min.mjs`, SQLite WASM, Tesseract LSTM cores), while strictly excluding `/api/*`, `/ws/*`, `/d/*`, `/drop*`, `/board*`, `/duel*`, `/pair*`, `/admin*`, non-GET calls, and authenticated requests (`sw-policy.ts`). Added idle pre-warm on `CommandPalette.tsx`, live `Offline` indicator in `Navbar`/`AppSidebar`, offline command gating (`search.ts`), and iOS Safari + Chromium install/update guidance.
+- **Opt-In Session Recovery (`apps/web/src/lib/recovery/`):** Added versioned `n1_session_recovery_v1` IndexedDB snapshot persistence with workspace tab/layout restoration (`WorkspaceShell`, `GlobalServicesShell`), strict secret/password/token/auth/clipboard sanitization, opt-in toggles (`persistPrivateDrafts`, `retainLocalAssets`), bounded retention (`1h–168h`), corrupt/expired recovery, missing-file reporting, accurate `interrupted` marking (never auto-repeating remote ops), and **Restore Session / Start Fresh** controls.
+- **Privacy Center (`/privacy`, `14.3 kB` route / `199 kB` First Load JS):** Built live `PrivacyCenterWorkbench` backed by `storage-audit.ts`, genuine `navigator.storage.estimate()`, 7-bucket breakdown, granular clear actions protecting assets owned by active processing jobs or clipboard items, optional offline pack downloader, and updated privacy copy (`bcryptjs` instead of historical `Argon2id`). Verified `6/6` Vitest unit tests (`phase17-pwa-recovery-privacy.test.ts`), `pnpm typecheck`, root & web `lint` (`0` errors), `60/60` production build routes, `3/3` Chromium offline/recovery/mobile E2E tests (`phase17-pwa-privacy.spec.ts`), and desktop/mobile screenshots (`docs/n1-v2/PHASE_17_REPORT.md`).
+
 ## [2.0.0-phase16] — 2026-12-16 (Branch: `n1-v2`)
 
 ### Added & Verified

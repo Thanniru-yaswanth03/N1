@@ -23,6 +23,9 @@ import { useActivityPreferences } from '../../lib/preferences/activity-store';
 import { useCollections } from '../../lib/preferences/collections-store';
 import { getRegisteredTool } from '../../lib/tools/registry';
 import { useToast } from '../../hooks/use-toast';
+import { sessionRecoveryManager } from '../../lib/recovery/session-recovery';
+import { scheduleRecoveryPersist } from '../../lib/recovery/studio-draft-bridge';
+import type { RecoverableAssetRef, SessionRecoverySnapshot } from '../../lib/recovery/types';
 import { WorkspaceToolLauncherModal } from './WorkspaceToolLauncherModal';
 import { cn } from '../../lib/utils';
 
@@ -49,6 +52,10 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [isDesktopSplitCapable, setIsDesktopSplitCapable] = useState(true);
   const [ownerProgressMap, setOwnerProgressMap] = useState<Record<string, OwnerJobProgress>>({});
+  const [recoverableSession, setRecoverableSession] = useState<{
+    snapshot: SessionRecoverySnapshot;
+    missingAssets: RecoverableAssetRef[];
+  } | null>(null);
 
   const splitContainerRef = useRef<HTMLDivElement>(null);
   const resizingRef = useRef(false);
@@ -100,12 +107,65 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
     };
 
     const unsubEngine = processingEngine.subscribeDiagnostics(refreshProgress);
-    const unsubWs = workspaceStore.subscribe(refreshProgress);
+    const unsubWs = workspaceStore.subscribe(() => {
+      refreshProgress();
+      scheduleRecoveryPersist();
+    });
+    const unsubSlots = workspaceStore.subscribeSlots(() => {
+      scheduleRecoveryPersist();
+    });
     return () => {
       unsubEngine();
       unsubWs();
+      unsubSlots();
     };
   }, []);
+
+  // Load any stored recoverable snapshot on clean workspace open
+  useEffect(() => {
+    if (ws.tabs.length > 0 || initialToolSlug) return;
+    let active = true;
+    void (async () => {
+      const res = await sessionRecoveryManager.loadSnapshot();
+      if (!active) return;
+      if (res.status === 'ok' && res.snapshot.workspace.tabs.length > 0) {
+        setRecoverableSession({
+          snapshot: res.snapshot,
+          missingAssets: res.missingAssets,
+        });
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [ws.tabs.length, initialToolSlug]);
+
+  const handleRestoreRecoveredSession = () => {
+    if (!recoverableSession) return;
+    const restoredCount = workspaceStore.restoreRecoverableSnapshot(
+      recoverableSession.snapshot.workspace
+    );
+    const interruptedCount = recoverableSession.snapshot.jobs.filter(
+      j => j.state === 'interrupted'
+    ).length;
+    setRecoverableSession(null);
+    if (restoredCount > 0) {
+      toast({
+        variant: interruptedCount > 0 ? 'warning' : 'success',
+        title: `Restored ${restoredCount} workspace tab(s)`,
+        description:
+          interruptedCount > 0
+            ? `${interruptedCount} interrupted job(s) require manual restart (remote uploads are never auto-repeated).`
+            : 'Workspace layout and eligible configurations restored.',
+      });
+    }
+  };
+
+  const handleDiscardRecoveredSession = async () => {
+    setRecoverableSession(null);
+    await sessionRecoveryManager.clearSnapshot();
+    toast({ variant: 'info', title: 'Started fresh; previous snapshot cleared' });
+  };
 
   const handleOpenTool = (slug: string, mode: WorkspaceOpenMode) => {
     const effectiveMode: WorkspaceOpenMode =
@@ -635,7 +695,53 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
 
       {/* Workspace Body: Empty Starter vs Single/Split Panes + Preserved Warm/Running Hidden Layers */}
       {ws.tabs.length === 0 ? (
-        <div className="p-6 sm:p-10 rounded-2xl border border-n1-border bg-n1-surface space-y-6">
+        <div className="space-y-4">
+          {recoverableSession && (
+            <div
+              data-testid="workspace-recovery-card"
+              className="p-5 rounded-2xl border border-n1-accent-border bg-n1-accent-soft/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
+              <div className="space-y-1">
+                <div className="text-sm font-bold text-n1-text-primary">
+                  Recoverable session from{' '}
+                  {new Date(recoverableSession.snapshot.savedAt).toLocaleString()}
+                </div>
+                <p className="text-xs text-n1-text-secondary">
+                  {recoverableSession.snapshot.workspace.tabs.length} saved tool tab(s)
+                  {recoverableSession.snapshot.includesPrivateDrafts
+                    ? ' (with opted-in non-secret drafts)'
+                    : ' (layout only; opt into draft persistence in Privacy Center)'}
+                  .
+                  {recoverableSession.missingAssets.length > 0 && (
+                    <span className="text-n1-warning-text">
+                      {' '}
+                      {recoverableSession.missingAssets.length} temporary local file(s) need re-selection.
+                    </span>
+                  )}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleRestoreRecoveredSession}
+                  data-testid="workspace-restore-session-btn"
+                >
+                  Restore Session
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void handleDiscardRecoveredSession()}
+                  data-testid="workspace-start-fresh-btn"
+                >
+                  Start Fresh
+                </Button>
+              </div>
+            </div>
+          )}
+
+          <div className="p-6 sm:p-10 rounded-2xl border border-n1-border bg-n1-surface space-y-6">
           <div className="max-w-2xl space-y-2">
             <span className="text-[11px] font-mono uppercase tracking-wider text-n1-accent-text">
               Session Multi-Tool Environment
@@ -721,6 +827,7 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
               </div>
             </div>
           )}
+        </div>
         </div>
       ) : (
         <div

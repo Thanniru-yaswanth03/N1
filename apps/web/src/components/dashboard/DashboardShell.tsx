@@ -250,6 +250,9 @@ export function DashboardShell() {
               <Link href="/duel">
                 <Button variant="secondary" size="sm">Quably Duel</Button>
               </Link>
+              <Link href="/privacy">
+                <Button variant="secondary" size="sm">Privacy Center</Button>
+              </Link>
             </div>
             {savedWorkflows.length > 0 && (
               <div className="mt-3 border-t border-n1-border/70 pt-2.5 space-y-1.5">

@@ -786,11 +786,11 @@ function buildBuiltinCommands(): CommandDefinition[] {
     },
     {
       id: 'nav.privacy',
-      title: 'Privacy Policy & Zero-Account Model',
-      description: 'Inspect ephemeral retention & browser-local processing policies',
+      title: 'Privacy Center & Offline Controls',
+      description: 'Inspect local storage usage, manage offline PWA packs, and configure session recovery',
       category: 'navigation',
-      aliases: ['privacy policy'],
-      keywords: ['privacy', 'policy', 'anonymous'],
+      aliases: ['privacy center', 'privacy policy', 'offline packs', 'clear local storage'],
+      keywords: ['privacy', 'policy', 'anonymous', 'pwa', 'offline', 'storage', 'recovery'],
       href: '/privacy',
       isNetworkDependent: false,
       execute(_ctx, handlers) {

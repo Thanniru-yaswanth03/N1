@@ -63,6 +63,12 @@ export function resolveAvailability(
       reason: 'Requires active Admin session (/admin/login)',
     };
   }
+  if (ctx.isOnline === false && cmd.isNetworkDependent) {
+    return {
+      status: 'disabled',
+      reason: 'Offline mode: requires an active network connection',
+    };
+  }
   return { status: 'available' };
 }
 
