@@ -53,6 +53,12 @@ const PLANNED_STUDIOS: Array<{
     href: '/studio/ocr',
   },
   {
+    phase: 'Phase 13 · Live',
+    name: 'Audio & Video Studio',
+    summary: 'Browser-local trimming, volume/normalize/fades, MP3/WAV/WebM/MP4/GIF transcoding, frame/audio extraction, mic/screen capture & SRT/VTT subtitles.',
+    href: '/studio/media',
+  },
+  {
     phase: 'Phase 13',
     name: 'Audio & Video Studio',
     summary: 'Isolated browser-local trimming, waveform inspection, and media extraction.',

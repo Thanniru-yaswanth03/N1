@@ -673,6 +673,20 @@ function buildBuiltinCommands(): CommandDefinition[] {
       },
     },
     {
+      id: 'studio.media.open',
+      title: 'Open N1 Audio & Video Studio',
+      description: 'Trim, normalize, transcode MP3/WAV/MP4/WebM/GIF, capture frames, record & edit SRT/VTT subtitles',
+      category: 'navigation',
+      aliases: ['media studio', 'audio converter', 'video compressor', 'video to gif', 'subtitles srt vtt'],
+      keywords: ['audio', 'video', 'mp3', 'wav', 'mp4', 'webm', 'gif', 'trim', 'subtitles'],
+      href: '/studio/media',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/studio/media');
+        return { ok: true, navigatedTo: '/studio/media' };
+      },
+    },
+    {
       id: 'nav.design-system',
       title: 'Design System & Processing Diagnostics',
       description: 'Inspect tokens, 3D quality settings, and live N1ProcessingEngine telemetry',

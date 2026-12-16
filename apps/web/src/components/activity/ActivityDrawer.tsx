@@ -18,6 +18,7 @@ import {
   openJobOutputInDeveloperStudio,
   openJobOutputInFileStudio,
   openJobOutputInImageStudio,
+  openJobOutputInMediaStudio,
   openJobOutputInOcrStudio,
   openJobOutputInPdfStudio,
   useProcessingJobs,
@@ -367,6 +368,25 @@ export function ActivityDrawer({
                             }
                           >
                             Image Studio
+                          </Button>
+                        )}
+                        {job.outputAssetIds.some(id => {
+                          const mime = sharedAssetStore.getMeta(id)?.mimeType;
+                          return mime?.startsWith('audio/') || mime?.startsWith('video/');
+                        }) && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() =>
+                              void openJobOutputInMediaStudio(job).then(res => {
+                                if (res.ok) {
+                                  onClose();
+                                  router.push('/studio/media');
+                                }
+                              })
+                            }
+                          >
+                            Media Studio
                           </Button>
                         )}
                         {job.outputAssetIds.some(id => {

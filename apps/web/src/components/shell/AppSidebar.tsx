@@ -119,6 +119,13 @@ const PRIMARY_ITEMS: Array<{
     iconPath: 'M4 7V5a1 1 0 011-1h2M20 7V5a1 1 0 00-1-1h-2M4 17v2a1 1 0 001 1h2M20 17v2a1 1 0 01-1 1h-2M7 12h10',
   },
   {
+    href: '/studio/media',
+    label: 'Media Studio',
+    pillar: 'tools',
+    match: p => p.startsWith('/studio/media'),
+    iconPath: 'M9 19V6l12-3v13M9 19c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm12-3c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2z',
+  },
+  {
     href: '/inspect',
     label: 'N1 Lens',
     pillar: 'tools',

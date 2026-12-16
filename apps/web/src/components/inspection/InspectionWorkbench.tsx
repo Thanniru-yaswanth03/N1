@@ -19,6 +19,7 @@ import {
   DEV_STUDIO_TARGET,
   FILE_STUDIO_TARGET,
   IMAGE_STUDIO_TARGET,
+  MEDIA_STUDIO_TARGET,
   OCR_STUDIO_TARGET,
   PDF_STUDIO_TARGET,
 } from '../../lib/handoff/handoff-store';
@@ -766,6 +767,30 @@ export function InspectionWorkbench() {
                     }}
                   >
                     Open in Dev Studio →
+                  </Button>
+                )}
+                {(selectedItem.detection.category === 'audio' ||
+                  selectedItem.detection.category === 'video' ||
+                  ['.mp3', '.wav', '.m4a', '.ogg', '.webm', '.mp4', '.mov', '.srt', '.vtt'].some(ext =>
+                    selectedItem.name.toLowerCase().endsWith(ext)
+                  )) && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={async () => {
+                      const res = await lensStore.sendToTool(
+                        [selectedItem.id],
+                        MEDIA_STUDIO_TARGET,
+                        'standalone'
+                      );
+                      if (res.ok) {
+                        router.push('/studio/media');
+                      } else {
+                        toast({ variant: 'warning', title: 'Handoff blocked', description: res.message });
+                      }
+                    }}
+                  >
+                    Open in Media Studio →
                   </Button>
                 )}
                 {(selectedItem.detection.category === 'image' ||

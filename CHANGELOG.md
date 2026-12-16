@@ -2,6 +2,11 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase13] — 2026-12-16 (Branch: `n1-v2`)
+
+### Added & Verified
+- **Canonical N1 Audio & Video Studio (`/studio/media`)**: Browser-local media studio powered by Web Audio (`AudioContext`/`OfflineAudioContext`), `WebCodecs` (`VideoEncoder`/`AudioEncoder`), `MediaRecorder`, and lazy `MIT`/`LGPL-3.0` packages (`mp4-muxer@5.2.2`, `webm-muxer@5.1.4`, `gifenc@1.0.3`, `@breezystack/lamejs@1.2.7`) without COOP/COEP headers or GPL binaries. Supports audio trim, gain, `-1 dBFS` normalization, fade-in/out, Canvas waveform scrub, sample-rate/bitrate/channel conversion (`WAV`/`MP3`/verified `WebM`/`AAC`), video MP4/WebM compression & rotation, `<=12s` GIF89a generation, frame & audio extraction, explicit-permission mic/screen recording with track cleanup, SRT↔VTT subtitle editing, `studio.media.*` adapters, and Lens/Clipboard/Activity/Image Studio handoffs. Verified `5/5` targeted unit tests (`phase13-media-studio.test.ts`), `typecheck`, lints, `58/58` build routes (`105 kB` shared / `107 kB` `/studio/media`), `2/2` focused E2E tests (`phase13-media.spec.ts`), and desktop/mobile screenshots (`docs/n1-v2/PHASE_13_REPORT.md`).
+
 ## [2.0.0-phase12] — 2026-12-16 (Branch: `n1-v2`)
 
 ### Added & Verified

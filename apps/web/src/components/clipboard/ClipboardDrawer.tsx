@@ -13,6 +13,7 @@ import {
   handoffStore,
   IMAGE_STUDIO_TARGET,
   LENS_INSPECTOR_TARGET,
+  MEDIA_STUDIO_TARGET,
   OCR_STUDIO_TARGET,
   PDF_STUDIO_TARGET,
 } from '../../lib/handoff/handoff-store';
@@ -252,6 +253,24 @@ export function ClipboardDrawer({ onClose }: { onClose: () => void }) {
     }
     onClose();
     router.push('/studio/ocr');
+  };
+
+  const handleOpenInMediaStudio = async (item: ClipboardItem) => {
+    if (!item.assetRef) return;
+    const res = await handoffStore.dispatchToTool({
+      sourceOwner: item.ownerId,
+      targetSlug: MEDIA_STUDIO_TARGET,
+      kind: 'file',
+      title: item.title,
+      assetRefs: [item.assetRef],
+      mode: 'standalone',
+    });
+    if (!res.ok) {
+      toast({ variant: 'warning', title: 'Media Studio notice', description: res.message });
+      return;
+    }
+    onClose();
+    router.push('/studio/media');
   };
 
   const handleOpenInDevStudio = async (item: ClipboardItem) => {
@@ -688,6 +707,16 @@ export function ClipboardDrawer({ onClose }: { onClose: () => void }) {
                             className="px-2 py-1 rounded border border-n1-tools-border bg-n1-tools-soft text-n1-tools cursor-pointer"
                           >
                             Image Studio
+                          </button>
+                        )}
+                        {(item.assetRef?.mimeType.startsWith('audio/') ||
+                          item.assetRef?.mimeType.startsWith('video/')) && (
+                          <button
+                            type="button"
+                            onClick={() => void handleOpenInMediaStudio(item)}
+                            className="px-2 py-1 rounded border border-n1-accent-border bg-n1-accent-soft text-n1-accent-text cursor-pointer"
+                          >
+                            Media Studio
                           </button>
                         )}
                         {(item.type === 'image' || item.assetRef?.mimeType === 'application/pdf') && (
