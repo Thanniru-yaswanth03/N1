@@ -112,6 +112,13 @@ const PRIMARY_ITEMS: Array<{
     iconPath: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z',
   },
   {
+    href: '/studio/ocr',
+    label: 'OCR Studio',
+    pillar: 'tools',
+    match: p => p.startsWith('/studio/ocr'),
+    iconPath: 'M4 7V5a1 1 0 011-1h2M20 7V5a1 1 0 00-1-1h-2M4 17v2a1 1 0 001 1h2M20 17v2a1 1 0 01-1 1h-2M7 12h10',
+  },
+  {
     href: '/inspect',
     label: 'N1 Lens',
     pillar: 'tools',

@@ -18,6 +18,7 @@ import {
   openJobOutputInDeveloperStudio,
   openJobOutputInFileStudio,
   openJobOutputInImageStudio,
+  openJobOutputInOcrStudio,
   openJobOutputInPdfStudio,
   useProcessingJobs,
   type ActivityFilter,
@@ -372,20 +373,36 @@ export function ActivityDrawer({
                           const mime = sharedAssetStore.getMeta(id)?.mimeType;
                           return mime === 'application/pdf' || mime?.startsWith('image/');
                         }) && (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() =>
-                              void openJobOutputInPdfStudio(job).then(res => {
-                                if (res.ok) {
-                                  onClose();
-                                  router.push('/studio/pdf');
-                                }
-                              })
-                            }
-                          >
-                            PDF Studio
-                          </Button>
+                          <>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() =>
+                                void openJobOutputInPdfStudio(job).then(res => {
+                                  if (res.ok) {
+                                    onClose();
+                                    router.push('/studio/pdf');
+                                  }
+                                })
+                              }
+                            >
+                              PDF Studio
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() =>
+                                void openJobOutputInOcrStudio(job).then(res => {
+                                  if (res.ok) {
+                                    onClose();
+                                    router.push('/studio/ocr');
+                                  }
+                                })
+                              }
+                            >
+                              OCR Studio
+                            </Button>
+                          </>
                         )}
                         {job.outputAssetIds.some(id => {
                           const meta = sharedAssetStore.getMeta(id);

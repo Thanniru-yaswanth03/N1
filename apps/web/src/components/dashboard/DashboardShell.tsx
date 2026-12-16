@@ -195,6 +195,11 @@ export function DashboardShell() {
                   File Studio
                 </Button>
               </Link>
+              <Link href="/studio/ocr">
+                <Button variant="secondary" size="sm">
+                  OCR Studio
+                </Button>
+              </Link>
               <Link href="/inspect">
                 <Button variant="secondary" size="sm">
                   N1 Lens ({lensItems.length})

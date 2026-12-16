@@ -18,6 +18,7 @@ export const IMAGE_STUDIO_TARGET = '__n1_image_studio__';
 export const PDF_STUDIO_TARGET = '__n1_pdf_studio__';
 export const DEV_STUDIO_TARGET = '__n1_dev_studio__';
 export const FILE_STUDIO_TARGET = '__n1_file_studio__';
+export const OCR_STUDIO_TARGET = '__n1_ocr_studio__';
 export const HANDOFF_READY_EVENT = 'n1:handoff-ready';
 const HANDOFF_TTL_MS = 10 * 60 * 1000;
 
@@ -27,7 +28,8 @@ function isSpecialTarget(slug: string): boolean {
     slug === IMAGE_STUDIO_TARGET ||
     slug === PDF_STUDIO_TARGET ||
     slug === DEV_STUDIO_TARGET ||
-    slug === FILE_STUDIO_TARGET
+    slug === FILE_STUDIO_TARGET ||
+    slug === OCR_STUDIO_TARGET
   );
 }
 

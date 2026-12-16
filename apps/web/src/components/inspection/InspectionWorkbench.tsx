@@ -19,6 +19,7 @@ import {
   DEV_STUDIO_TARGET,
   FILE_STUDIO_TARGET,
   IMAGE_STUDIO_TARGET,
+  OCR_STUDIO_TARGET,
   PDF_STUDIO_TARGET,
 } from '../../lib/handoff/handoff-store';
 import { cn, formatBytes } from '../../lib/utils';
@@ -765,6 +766,27 @@ export function InspectionWorkbench() {
                     }}
                   >
                     Open in Dev Studio →
+                  </Button>
+                )}
+                {(selectedItem.detection.category === 'image' ||
+                  selectedItem.detection.formatId === 'pdf') && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={async () => {
+                      const res = await lensStore.sendToTool(
+                        [selectedItem.id],
+                        OCR_STUDIO_TARGET,
+                        'standalone'
+                      );
+                      if (res.ok) {
+                        router.push('/studio/ocr');
+                      } else {
+                        toast({ variant: 'warning', title: 'Handoff blocked', description: res.message });
+                      }
+                    }}
+                  >
+                    Open in OCR Studio →
                   </Button>
                 )}
                 <Button

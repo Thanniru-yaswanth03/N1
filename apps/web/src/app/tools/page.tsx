@@ -47,6 +47,12 @@ const PLANNED_STUDIOS: Array<{
     href: '/studio/file',
   },
   {
+    phase: 'Phase 12 · Live',
+    name: 'Local OCR Studio',
+    summary: 'On-device Tesseract.js WASM OCR for English, Hindi & Telugu images and scanned PDFs with region crop, preprocessing, bounding boxes & searchable PDF export.',
+    href: '/studio/ocr',
+  },
+  {
     phase: 'Phase 13',
     name: 'Audio & Video Studio',
     summary: 'Isolated browser-local trimming, waveform inspection, and media extraction.',

@@ -659,6 +659,20 @@ function buildBuiltinCommands(): CommandDefinition[] {
       },
     })),
     {
+      id: 'studio.ocr.open',
+      title: 'Open N1 Local OCR Studio',
+      description: 'Extract English, Hindi & Telugu text locally from images and scanned PDFs',
+      category: 'navigation',
+      aliases: ['ocr studio', 'text recognition', 'scanned pdf ocr', 'hindi ocr', 'telugu ocr'],
+      keywords: ['ocr', 'tesseract', 'scanned', 'pdf', 'english', 'hindi', 'telugu'],
+      href: '/studio/ocr',
+      isNetworkDependent: false,
+      execute(_ctx, handlers) {
+        handlers.navigate('/studio/ocr');
+        return { ok: true, navigatedTo: '/studio/ocr' };
+      },
+    },
+    {
       id: 'nav.design-system',
       title: 'Design System & Processing Diagnostics',
       description: 'Inspect tokens, 3D quality settings, and live N1ProcessingEngine telemetry',

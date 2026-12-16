@@ -2,6 +2,11 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase12] — 2026-12-16 (Branch: `n1-v2`)
+
+### Added & Verified
+- **Canonical N1 Local OCR Studio (`/studio/ocr`)**: Lazy-loaded browser-local `tesseract.js@7.0.0` (`Apache-2.0`) studio with self-hosted `/workers/tesseract/` worker & LSTM WASM cores, on-demand IndexedDB-cached **English (`2.82 MB gz`)**, **Hindi (`1.33 MB gz`)**, and **Telugu (`1.66 MB gz`)** packs, interactive pointer crop + rotation/grayscale/contrast/threshold preprocessing, sequential memory-bounded scanned PDF OCR + embedded-text shortcut (`pdf-studio/renderer.ts`), editable recognized text with bounding-box overlays & search, `.TXT`/`n1.ocr.v1` `.JSON`/Searchable PDF exports (disclosing non-WinAnsi Devanagari/Telugu glyph omission honestly), `studio.ocr.*` adapters, and `OCR_STUDIO_TARGET` Lens/Clipboard/Activity/Image/PDF handoffs. Verified `5/5` targeted unit tests (`phase12-ocr-studio.test.ts`), `typecheck`, lints, `57/57` build routes (`105 kB` shared / `107 kB` `/studio/ocr`), `2/2` focused E2E tests (`phase12-ocr.spec.ts`), and desktop/mobile screenshots (`docs/n1-v2/PHASE_12_REPORT.md`).
+
 ## [2.0.0-phase11] — 2026-12-16 (Branch: `n1-v2`)
 
 ### Added & Verified

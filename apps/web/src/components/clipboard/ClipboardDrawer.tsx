@@ -13,6 +13,7 @@ import {
   handoffStore,
   IMAGE_STUDIO_TARGET,
   LENS_INSPECTOR_TARGET,
+  OCR_STUDIO_TARGET,
   PDF_STUDIO_TARGET,
 } from '../../lib/handoff/handoff-store';
 import { sharedAssetStore } from '../../lib/processing/asset-store';
@@ -233,6 +234,24 @@ export function ClipboardDrawer({ onClose }: { onClose: () => void }) {
     }
     onClose();
     router.push('/studio/pdf');
+  };
+
+  const handleOpenInOcrStudio = async (item: ClipboardItem) => {
+    if (!item.assetRef) return;
+    const res = await handoffStore.dispatchToTool({
+      sourceOwner: item.ownerId,
+      targetSlug: OCR_STUDIO_TARGET,
+      kind: 'file',
+      title: item.title,
+      assetRefs: [item.assetRef],
+      mode: 'standalone',
+    });
+    if (!res.ok) {
+      toast({ variant: 'warning', title: 'OCR Studio notice', description: res.message });
+      return;
+    }
+    onClose();
+    router.push('/studio/ocr');
   };
 
   const handleOpenInDevStudio = async (item: ClipboardItem) => {
@@ -672,13 +691,22 @@ export function ClipboardDrawer({ onClose }: { onClose: () => void }) {
                           </button>
                         )}
                         {(item.type === 'image' || item.assetRef?.mimeType === 'application/pdf') && (
-                          <button
-                            type="button"
-                            onClick={() => void handleOpenInPdfStudio(item)}
-                            className="px-2 py-1 rounded border border-n1-accent-border bg-n1-accent-soft text-n1-accent-text cursor-pointer"
-                          >
-                            PDF Studio
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => void handleOpenInPdfStudio(item)}
+                              className="px-2 py-1 rounded border border-n1-accent-border bg-n1-accent-soft text-n1-accent-text cursor-pointer"
+                            >
+                              PDF Studio
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleOpenInOcrStudio(item)}
+                              className="px-2 py-1 rounded border border-n1-accent-border bg-n1-accent-soft text-n1-accent-text cursor-pointer"
+                            >
+                              OCR Studio
+                            </button>
+                          </>
                         )}
                       </>
                     )}

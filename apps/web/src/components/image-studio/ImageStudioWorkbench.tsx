@@ -426,6 +426,11 @@ export function ImageStudioWorkbench({
           <Button size="sm" variant="ghost" onClick={() => openActivityDrawer()}>
             Activity
           </Button>
+          <Link href="/studio/ocr">
+            <Button size="sm" variant="ghost">
+              OCR Studio
+            </Button>
+          </Link>
         </div>
       </header>
 
