@@ -46,14 +46,14 @@ export function PdfThumbnailsRail({
             <button
               type="button"
               onClick={() => controller.selectAllPages(true)}
-              className="px-2 py-1 rounded border border-n1-border-subtle text-[11px] text-n1-text-secondary cursor-pointer"
+              className="min-h-[36px] min-w-[44px] px-2.5 py-1 rounded-lg border border-n1-border-subtle text-xs text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised cursor-pointer focus-ring"
             >
               All
             </button>
             <button
               type="button"
               onClick={() => controller.selectAllPages(false)}
-              className="px-2 py-1 rounded border border-n1-border-subtle text-[11px] text-n1-text-secondary cursor-pointer"
+              className="min-h-[36px] min-w-[44px] px-2.5 py-1 rounded-lg border border-n1-border-subtle text-xs text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised cursor-pointer focus-ring"
             >
               None
             </button>

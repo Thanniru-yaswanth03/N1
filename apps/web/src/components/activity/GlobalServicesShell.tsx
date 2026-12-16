@@ -153,7 +153,7 @@ export function GlobalServicesShell() {
       )}
 
       {(pwa.updateAvailable || showGlobalRecoveryBanner) && (
-        <div className="fixed bottom-4 right-4 left-4 sm:left-auto sm:max-w-sm z-modal space-y-2 pointer-events-none">
+        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-4 [@media(max-height:460px)]:bottom-3 right-4 left-4 sm:left-auto sm:max-w-sm z-modal space-y-2 pointer-events-none">
           {pwa.updateAvailable && (
             <div
               role="status"

@@ -170,7 +170,7 @@ export function Navbar() {
           <nav
             aria-label="Primary navigation"
             className={cn(
-              'hidden md:flex items-center gap-1.5 text-sm font-medium',
+              'hidden md:flex items-center gap-0.5 lg:gap-1.5 text-xs lg:text-sm font-medium shrink-0',
               showDesktopSidebar && 'lg:hidden'
             )}
           >
@@ -180,7 +180,7 @@ export function Navbar() {
                 href={link.href}
                 aria-current={link.active ? 'page' : undefined}
                 className={cn(
-                  'px-3 py-1.5 rounded-lg transition-colors duration-150 focus-ring',
+                  'px-2 lg:px-3 py-1.5 rounded-lg transition-colors duration-150 focus-ring whitespace-nowrap',
                   link.active
                     ? 'bg-n1-accent-soft text-n1-accent-text font-semibold border border-n1-accent-border'
                     : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised border border-transparent'
@@ -193,7 +193,7 @@ export function Navbar() {
         )}
 
         {/* Right Controls */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1 sm:gap-1.5 lg:gap-2 shrink-0">
           {!pwa.isOnline && (
             <Link
               href="/privacy"
@@ -215,8 +215,8 @@ export function Navbar() {
             <svg className="w-4 h-4 text-n1-text-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
-            <span className="hidden lg:inline text-[11px] text-n1-text-secondary">Search</span>
-            <kbd className="hidden lg:inline text-[10px] font-mono px-1 rounded bg-n1-surface-recessed border border-n1-border-subtle text-n1-text-muted">
+            <span className="hidden xl:inline text-[11px] text-n1-text-secondary">Search</span>
+            <kbd className="hidden xl:inline text-[10px] font-mono px-1 rounded bg-n1-surface-recessed border border-n1-border-subtle text-n1-text-muted">
               ⌘K
             </kbd>
           </button>
@@ -261,13 +261,13 @@ export function Navbar() {
             type="button"
             onClick={() => setRecentDropsOpen(true)}
             aria-label="View recent drops stored on this device"
-            className="hidden sm:inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 text-xs font-semibold text-n1-text-secondary hover:text-n1-text-primary rounded-lg hover:bg-n1-surface-raised border border-n1-border-subtle transition-colors duration-150 focus-ring cursor-pointer"
+            className="hidden sm:inline-flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] px-2 lg:px-3 py-1.5 text-xs font-semibold text-n1-text-secondary hover:text-n1-text-primary rounded-lg hover:bg-n1-surface-raised border border-n1-border-subtle transition-colors duration-150 focus-ring cursor-pointer"
             title="My Recent Drops (Client-side)"
           >
             <svg className="w-3.5 h-3.5 text-n1-text-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <span>Recent Drops</span>
+            <span className="hidden lg:inline">Recent Drops</span>
           </button>
 
           {/* Graphics Quality Selector (Desktop/Tablet bar; mobile uses Drawer) */}
@@ -329,7 +329,7 @@ export function Navbar() {
             )}
           </div>
 
-          <Link href="/drop" className="hidden sm:inline-flex">
+          <Link href="/drop" className="hidden lg:inline-flex shrink-0">
             <Button variant="primary" size="sm">
               Create Drop →
             </Button>

@@ -188,7 +188,7 @@ export function WorkflowLibraryPanel({
                 onClick={() => setTab(t.id)}
                 className={`min-h-[36px] rounded-lg px-3 py-1 text-xs font-medium cursor-pointer ${
                   tab === t.id
-                    ? 'bg-n1-accent text-white'
+                    ? 'bg-n1-accent text-n1-accent-fg'
                     : 'text-n1-text-muted hover:text-n1-text bg-n1-surface border border-n1-border'
                 }`}
               >
@@ -526,7 +526,7 @@ export function WorkflowLibraryPanel({
                       onClick={() => setPresetCatFilter(cat.id)}
                       className={`rounded-lg px-2.5 py-1 text-xs ${
                         presetCatFilter === cat.id
-                          ? 'bg-n1-accent text-white'
+                          ? 'bg-n1-accent text-n1-accent-fg'
                           : 'border border-n1-border bg-n1-surface text-n1-text-muted'
                       }`}
                     >

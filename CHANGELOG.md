@@ -2,6 +2,14 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.0-phase18] — 2026-12-17 (Branch: `n1-v2`)
+
+### Fixed & Polished
+- **Tablet `768px` Navbar Overflow (`apps/web/src/components/ui/Navbar.tsx`):** Fixed `Create Drop →` clipping past the `768px` tablet viewport across all routes (`right: 805px -> inside viewport`) by compacting tablet link spacing and showing secondary labels (`Search`, `⌘K`, `Recent Drops`, duplicate `Create Drop →` CTA) cleanly at `lg`/`xl` while keeping `/drop` accessible directly in the primary center nav at `md`.
+- **Mobile Toast & Overlay Clearances (`Toast.tsx`, `GlobalServicesShell.tsx`):** Lifted mobile Toast notifications and Service Worker/Recovery banners above `MobileBottomNav` (`bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-4 [@media(max-height:460px)]:bottom-3`).
+- **Dark/Light Button Contrast & Touch Targets:** Standardized `bg-n1-accent text-n1-accent-fg` across `DashboardShell`, `FlowWorkbench`, `WorkflowLibraryPanel`, `ImageStudioWorkbench`, `StudioStageCanvas`, `MediaStudioWorkbench`, `OcrStudioWorkbench`, `PdfStudioWorkbench`, and `WorkspaceShell`; improved mobile safe-area docks and touch heights on studio `← Tools`, `All`/`None`, and `N1SpatialCore` `Reset` controls.
+- **UX Copy & Semantic Token Accuracy (`help/page.tsx`, `terms/page.tsx`, `drop/page.tsx`, `N1SpatialCore.tsx`):** Updated outdated `Argon2id` passphrase references in `/help` to `Salted bcryptjs`, replaced legacy `text-n1-purple*` classes with semantic `text-n1-accent-text`, and refined Spatial Core `tools` module copy. Verified `15/15` UI/motion unit tests, `typecheck`, root & web `lint`, `60/60` production build (`105 kB` shared JS), `2/2` Chromium Phase 18 E2E tests across `320px`/`390px`/`768px`/`844x390`/`1440px` + Dark/Light + Reduced Motion, and `6` inspected screenshots (`docs/n1-v2/PHASE_18_REPORT.md`).
+
 ## [2.0.0-phase17] — 2026-12-17 (Branch: `n1-v2`)
 
 ### Added & Verified

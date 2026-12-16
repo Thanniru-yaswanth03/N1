@@ -1,11 +1,11 @@
 # N1 2.0 Implementation Status & Defect Tracker
 
-> **Current Phase:** Phase 17 — **Offline PWA, Session Recovery & Privacy Center** (Installable manifest + PNG icons, versioned `/sw.js` with strict private/network deny-list, explicit worker packs, opt-in sanitized session recovery, and live `/privacy` Privacy Center) (`COMPLETE` on `n1-v2`; see [PHASE_17_REPORT.md](./PHASE_17_REPORT.md)).
-> **Production Baseline (`main` @ `d559746`):** Live N1 v1.1 untouched (`Drop`, `Board`, `Duel`, `Admin`, `32 Tools`). Next scheduled work: **Phase 18** (Complete visual polish and responsive verification).
+> **Current Phase:** Phase 18 — **Final Visual Polish & UX Refinement** (Multi-route visual audit across 18 routes × 5 viewports × Dark/Light, `768px` tablet navbar fix, mobile `Toast` non-overlap clearance, `text-n1-accent-fg` button contrast alignment, touch-target/safe-area polish, and copy/token cleanup) (`COMPLETE` on `n1-v2`; see [PHASE_18_REPORT.md](./PHASE_18_REPORT.md)).
+> **Production Baseline (`main` @ `d559746`):** Live N1 v1.1 untouched (`Drop`, `Board`, `Duel`, `Admin`, `32 Tools`). Next scheduled work: **Phase 19** (Final Security Audit, Exhaustive QA & Production Release Gate).
 
 ---
 
-## 1. Module Implementation Census (Post-Phase 17)
+## 1. Module Implementation Census (Post-Phase 18)
 
 | Pillar / Module | Current State (`n1-v2`) | Phase 01–04 Completed Work & Next Phases |
 |---|---|---|

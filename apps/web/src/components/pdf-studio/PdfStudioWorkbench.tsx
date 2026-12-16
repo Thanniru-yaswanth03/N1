@@ -151,7 +151,7 @@ export function PdfStudioWorkbench({ instanceId }: { instanceId?: string }) {
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <Link
             href="/tools"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-n1-border-subtle bg-n1-surface-raised text-xs text-n1-text-secondary hover:text-n1-text-primary"
+            className="inline-flex items-center min-h-[38px] gap-1 px-3 py-1.5 rounded-lg border border-n1-border-subtle bg-n1-surface-raised text-xs text-n1-text-secondary hover:text-n1-text-primary focus-ring"
           >
             ← Tools
           </Link>
@@ -334,7 +334,7 @@ export function PdfStudioWorkbench({ instanceId }: { instanceId?: string }) {
               aria-current={active ? 'page' : undefined}
               className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 cursor-pointer focus-ring ${
                 active
-                  ? 'bg-n1-accent text-white shadow-n1-sm'
+                  ? 'bg-n1-accent text-n1-accent-fg shadow-n1-sm'
                   : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
               }`}
             >
@@ -412,7 +412,7 @@ export function PdfStudioWorkbench({ instanceId }: { instanceId?: string }) {
       </div>
 
       {/* Dedicated Mobile Bottom Dock + Sheet Inspector (< 1024px) */}
-      <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-n1-border bg-n1-surface/95 backdrop-blur-md px-2 py-2 safe-bottom">
+      <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-n1-border bg-n1-surface/95 backdrop-blur-md px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
         <div className="flex items-center gap-1.5 overflow-x-auto">
           {PDF_MODES.map(m => {
             const active = snapshot.mode === m.id;
@@ -426,7 +426,7 @@ export function PdfStudioWorkbench({ instanceId }: { instanceId?: string }) {
                 }}
                 className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer ${
                   active && mobileSheetOpen
-                    ? 'bg-n1-accent text-white'
+                    ? 'bg-n1-accent text-n1-accent-fg'
                     : 'bg-n1-surface-raised border border-n1-border-subtle text-n1-text-primary'
                 }`}
               >

@@ -350,7 +350,7 @@ export function ImageStudioWorkbench({
           {!compactMode && (
             <Link
               href="/tools"
-              className="px-2.5 py-1.5 rounded-lg border border-n1-border bg-n1-surface-raised text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary focus-ring"
+              className="inline-flex items-center min-h-[38px] px-3 py-1.5 rounded-lg border border-n1-border bg-n1-surface-raised text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary focus-ring"
             >
               ← Tools
             </Link>
@@ -552,7 +552,7 @@ export function ImageStudioWorkbench({
               aria-current={active ? 'page' : undefined}
               className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 cursor-pointer focus-ring ${
                 active
-                  ? 'bg-n1-accent text-white shadow-n1-sm'
+                  ? 'bg-n1-accent text-n1-accent-fg shadow-n1-sm'
                   : 'text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised'
               }`}
             >
@@ -669,7 +669,7 @@ export function ImageStudioWorkbench({
       </div>
 
       {/* Dedicated Mobile Bottom Mode Dock + Slide-Up Inspector Bottom Sheet (< 1024px) */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-n1-border bg-n1-surface/95 backdrop-blur-md px-2 py-2 pb-safe">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-n1-border bg-n1-surface/95 backdrop-blur-md px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
         <div className="flex items-center gap-1.5 overflow-x-auto">
           {STUDIO_MODES.map(m => {
             const active = snapshot.mode === m.id;
@@ -683,7 +683,7 @@ export function ImageStudioWorkbench({
                 }}
                 className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer ${
                   active && mobileSheetOpen
-                    ? 'bg-n1-accent text-white'
+                    ? 'bg-n1-accent text-n1-accent-fg'
                     : 'bg-n1-surface-raised border border-n1-border-subtle text-n1-text-primary'
                 }`}
               >

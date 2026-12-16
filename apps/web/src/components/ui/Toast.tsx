@@ -14,7 +14,7 @@ export function ToastContainer() {
       aria-live="polite"
       role="region"
       aria-label="Notifications"
-      className="fixed bottom-4 right-4 z-toast flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0 pb-[env(safe-area-inset-bottom,0px)]"
+      className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-4 [@media(max-height:460px)]:bottom-3 right-0 sm:right-4 z-toast flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"
     >
       {toasts.map(t => (
         <ToastCard key={t.id} toast={t} onDismiss={() => dismiss(t.id)} />

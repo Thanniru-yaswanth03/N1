@@ -26,7 +26,7 @@
 
 A privacy-first web ecosystem combining self-destructing file & text drops, real-time collaborative whiteboards, competitive 1v1 technical duels, **N1 Image Studio (`/studio/image`)**, **N1 PDF Studio (`/studio/pdf`)**, **N1 Developer Studio (`/studio/developer`)**, **N1 File Studio (`/studio/file`)**, **N1 Local OCR Studio (`/studio/ocr`)**, **N1 Audio & Video Studio (`/studio/media`)**, **N1 Flow (`/flow`)**, **N1 Lens (`/inspect`)**, and **32 client-side developer & media utilities**.
 
-> **Development Status:** Production (`main` @ `d559746`) serves N1 v1.1. **N1 2.0** development is active on branch `n1-v2` (**Phase 17 Complete** — Installable Offline PWA with versioned `/sw.js`, explicit offline worker packs, opt-in sanitized Session Recovery with Restore/Start Fresh controls, and interactive **Privacy Center** at `/privacy`; see [docs/n1-v2/PHASE_17_REPORT.md](docs/n1-v2/PHASE_17_REPORT.md); Phases 18–19 remain planned in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
+> **Development Status:** Production (`main` @ `d559746`) serves N1 v1.1. **N1 2.0** development is active on branch `n1-v2` (**Phase 18 Complete** — Final visual polish & UX refinement fixing `768px` tablet navbar clipping, mobile `Toast` / `MobileBottomNav` overlap, `text-n1-accent-fg` button contrast across 9 studios/flows, `36–40px` touch targets, `Spatial Core` captions, and outdated `Argon2id` -> `bcryptjs` UI copy; see [docs/n1-v2/PHASE_18_REPORT.md](docs/n1-v2/PHASE_18_REPORT.md); **Phase 19** remains scheduled in [docs/n1-v2/ROADMAP.md](docs/n1-v2/ROADMAP.md)).
 
 [Explore Live Web App](https://n1-pi-eight.vercel.app) • [API Endpoint](https://n1-api.onrender.com/health) • [Deployment Guide](#-zero-cost-production-deployment) • [Documentation](#-documentation-index)
 
@@ -37,8 +37,11 @@ A privacy-first web ecosystem combining self-destructing file & text drops, real
 ## 📸 Platform Showcase
 
 <div align="center">
-  <img src="docs/screenshots/n1-v2-phase04/portal-desktop-dark.png" alt="N1 2.0 Portal & Synchronized Spatial Core" width="95%" style="border-radius: 12px;" />
-  <p><em>Portal Workspace (Precision Obsidian Dark · Ultra Tier) — N1 Spatial Core synchronized bidirectionally with the Quick Studio Dock & Favorites bar (`LCP 212 ms`, `CLS 0.0002`).</em></p>
+  <img src="docs/screenshots/n1-v2-phase18/portal-desktop-dark.png" alt="N1 2.0 Portal & Synchronized Spatial Core" width="95%" style="border-radius: 12px;" />
+  <p><em>N1 2.0 Portal (Precision Obsidian Dark) — Interactive N1 Spatial Core synchronized with Quick Studio Dock, local utilities, and instant Drop retrieval.</em></p>
+  <img src="docs/screenshots/n1-v2-phase18/developer-studio-desktop-dark.png" alt="N1 Developer Studio Dark Theme" width="47%" style="border-radius: 10px;" />
+  <img src="docs/screenshots/n1-v2-phase18/image-studio-desktop-light.png" alt="N1 Image Studio Light Theme" width="47%" style="border-radius: 10px;" />
+  <p><em>N1 Developer Studio (Obsidian Dark) &amp; N1 Image Studio (Warm Mineral Paper Light) — Unified semantic tokens, local Worker processing, and responsive multi-pane layouts.</em></p>
 </div>
 
 <br/>

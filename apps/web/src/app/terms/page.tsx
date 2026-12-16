@@ -32,7 +32,7 @@ export default function TermsOfServicePage() {
         {/* Section 1: Nature of the Service */}
         <Card variant="raised" className="p-6 sm:p-8 space-y-4">
           <h2 className="text-xl font-bold flex items-center gap-2">
-            <span className="text-n1-purple-light">1.</span> Ephemeral Nature of the Service
+            <span className="text-n1-accent-text">1.</span> Ephemeral Nature of the Service
           </h2>
           <div className="space-y-3 text-sm text-n1-text-secondary leading-relaxed">
             <p>
@@ -56,7 +56,7 @@ export default function TermsOfServicePage() {
         {/* Section 2: Acceptable Use Policy */}
         <Card variant="raised" className="p-6 sm:p-8 space-y-4">
           <h2 className="text-xl font-bold flex items-center gap-2">
-            <span className="text-n1-purple-light">2.</span> Acceptable Use Policy (Prohibited Activities)
+            <span className="text-n1-accent-text">2.</span> Acceptable Use Policy (Prohibited Activities)
           </h2>
           <div className="space-y-3 text-sm text-n1-text-secondary leading-relaxed">
             <p>You agree not to use the N1 platform to upload, transmit, or share:</p>
@@ -91,7 +91,7 @@ export default function TermsOfServicePage() {
         {/* Section 3: Intellectual Property */}
         <Card variant="raised" className="p-6 sm:p-8 space-y-4">
           <h2 className="text-xl font-bold flex items-center gap-2">
-            <span className="text-n1-purple-light">3.</span> Intellectual Property & Ownership
+            <span className="text-n1-accent-text">3.</span> Intellectual Property & Ownership
           </h2>
           <p className="text-sm text-n1-text-secondary leading-relaxed">
             You retain all rights and ownership of any files, text, or content you upload to N1. We claim no
@@ -104,7 +104,7 @@ export default function TermsOfServicePage() {
         {/* Section 4: Moderation & Enforcement */}
         <Card variant="raised" className="p-6 sm:p-8 space-y-4">
           <h2 className="text-xl font-bold flex items-center gap-2">
-            <span className="text-n1-purple-light">4.</span> Abuse Reporting & Moderation
+            <span className="text-n1-accent-text">4.</span> Abuse Reporting & Moderation
           </h2>
           <div className="space-y-3 text-sm text-n1-text-secondary leading-relaxed">
             <p>
@@ -126,7 +126,7 @@ export default function TermsOfServicePage() {
         {/* Section 5: Disclaimer of Warranties */}
         <Card variant="raised" className="p-6 sm:p-8 space-y-4">
           <h2 className="text-xl font-bold flex items-center gap-2">
-            <span className="text-n1-purple-light">5.</span> Disclaimer of Warranties & Limitation of Liability
+            <span className="text-n1-accent-text">5.</span> Disclaimer of Warranties & Limitation of Liability
           </h2>
           <p className="text-sm text-n1-text-secondary leading-relaxed">
             N1 is provided on an &quot;AS IS&quot; and &quot;AS AVAILABLE&quot; basis without warranty of any kind, either
@@ -139,7 +139,7 @@ export default function TermsOfServicePage() {
         {/* Section 6: Modifications */}
         <Card variant="raised" className="p-6 sm:p-8 space-y-4">
           <h2 className="text-xl font-bold flex items-center gap-2">
-            <span className="text-n1-purple-light">6.</span> Updates to Terms
+            <span className="text-n1-accent-text">6.</span> Updates to Terms
           </h2>
           <p className="text-sm text-n1-text-secondary leading-relaxed">
             We reserve the right to modify these terms as our platform evolves. Any changes will be posted
@@ -154,7 +154,7 @@ export default function TermsOfServicePage() {
           <Link href="/privacy" className="hover:text-n1-text-primary transition-colors">
             Privacy Policy
           </Link>
-          <Link href="/drop" className="text-n1-purple-light font-semibold hover:underline">
+          <Link href="/drop" className="text-n1-accent-text font-semibold hover:underline">
             Create a Drop →
           </Link>
         </div>

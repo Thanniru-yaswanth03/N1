@@ -492,7 +492,7 @@ export function DashboardShell() {
                                   renameCollection(col.id, renameDraft);
                                   setEditingColId(null);
                                 }}
-                                className="min-h-[34px] px-2 rounded-lg bg-n1-accent text-white text-xs font-semibold cursor-pointer"
+                                className="min-h-[34px] px-2 rounded-lg bg-n1-accent text-n1-accent-fg text-xs font-semibold cursor-pointer"
                               >
                                 Save
                               </button>

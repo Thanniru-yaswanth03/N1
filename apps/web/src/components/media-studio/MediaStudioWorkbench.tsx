@@ -1125,7 +1125,7 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
             onClick={() => setTab(m.id)}
             className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition ${
               tab === m.id
-                ? 'bg-n1-accent text-white'
+                ? 'bg-n1-accent text-n1-accent-fg'
                 : 'text-n1-text-muted hover:text-n1-text hover:bg-n1-surface-elevated'
             }`}
           >

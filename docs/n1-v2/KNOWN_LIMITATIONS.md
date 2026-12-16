@@ -1,6 +1,7 @@
-# N1 Known Limitations (Updated Through Phase 17)
+# N1 Known Limitations (Updated Through Phase 18)
 
-1. **Physical Device Hardware Coverage:** Headless browser verification now covers **Chromium**, **Firefox (`155.0`)**, and **WebKit (`26.6`)** across `320px–3840px` (`21` viewports + `125%–200%` zoom). Physical iPhone Safari / Android Chrome hardware testing (including genuine hardware GPU thermal throttling, pinch-zoom gestures, iOS standalone Add-to-Home-Screen installation, and physical virtual-keyboard viewport animations) remains unrun locally (`MobileBottomNav` keyboard detection uses `focusin`/`focusout` proxy in desktop/headless browsers).
+1. **Physical Device Hardware Coverage:** Headless Playwright emulation verified **Chromium** across `320×568`, `390×844`, `844×390`, `768×1024`, and `1440×900` in Dark & Light themes and Reduced Motion mode (with multi-engine `Firefox`/`WebKit` baseline from Phase 04/10). Physical iPhone Safari and Android Chrome hardware verification (genuine touch drag physics, iOS standalone Add-to-Home-Screen install, software keyboard resize animations, and mobile GPU thermal behavior) remains unrun locally (`MobileBottomNav` keyboard detection uses `focusin`/`focusout` proxy).
+2. **Full Cross-Phase Regression & Security Release Gate (`Phase 19`):** Per Phase 11–18 execution budgets, full monorepo (`@n1/api` + `@n1/web` + `@n1/validation`) and complete cross-phase Playwright suite replay (`Phase 01–18` combined) along with `SEC-08`/`SEC-09` final release closure remain scheduled for **Phase 19**.
 2. **Offline Route & Language Pack Boundaries (`Phase 17`):**
    - Service Worker caching (`n1-shell-v1`) stores routes only after first visit or explicit **Core Shell & Client Utilities** download; unvisited dynamic routes cannot render offline.
    - Network-dependent pillars (**Drop**, **Study Board**, **Quably Duel**, **QR Pair**, **API Client**, and **Admin**) always require live server connectivity.

@@ -1061,7 +1061,7 @@ export function OcrStudioWorkbench({ instanceId }: { instanceId?: string }) {
             onClick={() => setMobileTab(tab.id)}
             className={`flex-1 rounded-lg px-2 py-2 text-xs font-medium min-h-[40px] ${
               mobileTab === tab.id
-                ? 'bg-n1-accent text-white'
+                ? 'bg-n1-accent text-n1-accent-fg'
                 : 'text-n1-text-muted hover:text-n1-text'
             }`}
           >

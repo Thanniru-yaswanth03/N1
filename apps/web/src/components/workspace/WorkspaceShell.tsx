@@ -401,7 +401,7 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
               setLauncherOpen(true);
             }}
             aria-label="Open new tool tab"
-            className="min-w-[44px] min-h-[44px] rounded-xl bg-n1-accent text-white text-lg font-bold inline-flex items-center justify-center focus-ring cursor-pointer shrink-0"
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-n1-accent text-n1-accent-fg text-lg font-bold inline-flex items-center justify-center focus-ring cursor-pointer shrink-0"
           >
             +
           </button>

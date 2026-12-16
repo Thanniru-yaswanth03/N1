@@ -721,7 +721,7 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
             type="button"
             onClick={() => setMobileTab(t.id)}
             className={`flex-1 min-h-[40px] rounded-lg px-2 py-1.5 text-xs font-medium ${
-              mobileTab === t.id ? 'bg-n1-accent text-white' : 'text-n1-text-muted'
+              mobileTab === t.id ? 'bg-n1-accent text-n1-accent-fg' : 'text-n1-text-muted'
             }`}
           >
             {t.label}

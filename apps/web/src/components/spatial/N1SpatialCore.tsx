@@ -54,7 +54,7 @@ const PILLAR_ITEMS: Array<{
     id: 'tools',
     label: 'Tools',
     route: '/tools',
-    caption: '32 browser-local developer & media studios',
+    caption: '6 browser-local studios, Flow & 32 tools',
     activeClass: 'bg-n1-tools-soft text-n1-tools border-n1-tools-border',
   },
 ];
@@ -260,7 +260,7 @@ export function N1SpatialCore({
               type="button"
               onClick={handleReset}
               aria-label="Reset Spatial Core camera angle"
-              className="min-h-[36px] px-2.5 py-1 rounded-lg border border-n1-border-subtle bg-n1-surface-recessed text-xs font-mono text-n1-text-muted hover:text-n1-text-primary transition-colors focus-ring cursor-pointer"
+              className="min-h-[40px] sm:min-h-[36px] px-2.5 py-1 rounded-lg border border-n1-border-subtle bg-n1-surface-recessed text-xs font-mono text-n1-text-muted hover:text-n1-text-primary transition-colors focus-ring cursor-pointer"
             >
               Reset
             </button>

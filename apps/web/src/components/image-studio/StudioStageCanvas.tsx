@@ -333,7 +333,7 @@ export function StudioStageCanvas({
               aria-pressed={compareMode === btn.id}
               className={`min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors focus-ring cursor-pointer ${
                 compareMode === btn.id
-                  ? 'bg-n1-accent text-white'
+                  ? 'bg-n1-accent text-n1-accent-fg'
                   : 'bg-n1-surface-raised text-n1-text-secondary hover:text-n1-text-primary border border-n1-border-subtle'
               }`}
             >
@@ -565,7 +565,7 @@ export function StudioStageCanvas({
                 if (e.key === 'ArrowRight') setSplitPct(p => Math.min(95, p + 4));
               }}
               style={{ left: `${splitPct}%` }}
-              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 min-w-[40px] min-h-[40px] rounded-full bg-n1-accent text-white shadow-n1-md border-2 border-white flex items-center justify-center text-xs font-mono focus-ring cursor-ew-resize"
+              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 min-w-[40px] min-h-[40px] rounded-full bg-n1-accent text-n1-accent-fg shadow-n1-md border-2 border-white flex items-center justify-center text-xs font-mono focus-ring cursor-ew-resize"
             >
               ↔
             </button>
