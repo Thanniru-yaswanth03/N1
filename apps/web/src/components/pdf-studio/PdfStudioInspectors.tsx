@@ -458,7 +458,7 @@ export function PdfStudioInspectors({
         <>
           {sectionHeader(
             'Embedded Text Extraction (Non-OCR)',
-            'Extracts native embedded PDF text layers. Scanned/image-only pages are detected and reported cleanly (OCR belongs to Phase 12).'
+            'Extracts native embedded PDF text layers. Scanned/image-only pages are detected and reported cleanly; open Local OCR Studio (/studio/ocr) for raster recognition.'
           )}
           <div className="flex flex-wrap gap-2">
             <Button

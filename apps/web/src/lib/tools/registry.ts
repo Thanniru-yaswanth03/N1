@@ -25,6 +25,7 @@ interface ToolSpecOverride {
   supportedOutputs?: ToolOutput[];
   processing?: ProcessingRequirements;
   operations?: string[];
+  supportsStateDuplication?: boolean;
 }
 
 const DEFAULT_LIGHT_PROCESSING: ProcessingRequirements = {
@@ -140,6 +141,7 @@ const SPEC_OVERRIDES: Record<string, ToolSpecOverride> = {
         supportsLowMemoryMode: true,
       },
     },
+    supportsStateDuplication: false,
     operations: ['image.batch.convert', 'image.thumbnail.generate', 'archive.zip.build'],
   },
   'jpg-to-pdf': {
@@ -159,6 +161,7 @@ const SPEC_OVERRIDES: Record<string, ToolSpecOverride> = {
         supportsLowMemoryMode: true,
       },
     },
+    supportsStateDuplication: false,
     operations: ['pdf.images.assemble'],
   },
   'qr-code-generator': {
@@ -198,6 +201,7 @@ const SPEC_OVERRIDES: Record<string, ToolSpecOverride> = {
         supportsLowMemoryMode: true,
       },
     },
+    supportsStateDuplication: false,
     operations: ['image.single.compress'],
   },
   'image-resizer': {
@@ -217,6 +221,7 @@ const SPEC_OVERRIDES: Record<string, ToolSpecOverride> = {
         supportsLowMemoryMode: true,
       },
     },
+    supportsStateDuplication: false,
     operations: ['image.single.resize'],
   },
   'jpg-to-png': {
@@ -236,6 +241,7 @@ const SPEC_OVERRIDES: Record<string, ToolSpecOverride> = {
         supportsLowMemoryMode: true,
       },
     },
+    supportsStateDuplication: false,
     operations: ['image.single.to-png'],
   },
   'webp-converter': {
@@ -255,6 +261,7 @@ const SPEC_OVERRIDES: Record<string, ToolSpecOverride> = {
         supportsLowMemoryMode: true,
       },
     },
+    supportsStateDuplication: false,
     operations: ['image.single.webp'],
   },
   'image-metadata': {
@@ -301,6 +308,7 @@ export const TOOL_REGISTRY: readonly ToolRegistryEntry[] = TOOLS.map(tool => {
     supportedOutputs: override.supportedOutputs ?? defaultOutputsForCategory(tool.category),
     privacy: '100-percent-client-side',
     processing: override.processing ?? DEFAULT_LIGHT_PROCESSING,
+    supportsStateDuplication: override.supportsStateDuplication ?? true,
     operations: override.operations ?? [`${tool.category}.${tool.slug.replace(/-/g, '.')}`],
   };
 });

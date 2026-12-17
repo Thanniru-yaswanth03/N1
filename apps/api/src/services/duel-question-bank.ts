@@ -73,6 +73,94 @@ export const QUESTION_BANK: DuelQuestion[] = [
     correctOption: 1,
     explanation: 'The pickle module implements binary protocols for serializing and de-serializing a Python object structure.',
   },
+  {
+    id: 'py-7',
+    category: 'python',
+    difficulty: 'easy',
+    question: 'What does a Python set automatically prevent when items are added?',
+    options: [
+      'Insertion of strings longer than 64 characters',
+      'Duplicate elements',
+      'Removing items after creation',
+      'Storing integers alongside floats',
+    ],
+    correctOption: 1,
+    explanation: 'A Python set is an unordered hash-backed collection that stores unique elements only.',
+  },
+  {
+    id: 'py-8',
+    category: 'python',
+    difficulty: 'easy',
+    question: 'What is the output of bool([]) in Python?',
+    options: ['True', 'False', 'None', 'TypeError'],
+    correctOption: 1,
+    explanation: 'Empty sequences and collections such as [], (), {}, and "" are falsy in Python boolean contexts.',
+  },
+  {
+    id: 'py-9',
+    category: 'python',
+    difficulty: 'easy',
+    question: 'Which keyword is used to define a generator function that yields values lazily in Python?',
+    options: ['return', 'async', 'yield', 'lambda'],
+    correctOption: 2,
+    explanation: 'Using yield turns a function into a generator that produces values lazily one at a time on demand.',
+  },
+  {
+    id: 'py-10',
+    category: 'python',
+    difficulty: 'medium',
+    question: 'Why does tuple assignment fail cleanly with TypeError when modifying an element?',
+    options: [
+      'Tuples only store string literals',
+      'Tuples are immutable sequences once created',
+      'Tuples require explicit memory locks',
+      'Tuples can hold at most two elements',
+    ],
+    correctOption: 1,
+    explanation: 'Tuples are immutable in Python, so item assignment (e.g. t[0] = 1) raises TypeError.',
+  },
+  {
+    id: 'py-11',
+    category: 'python',
+    difficulty: 'medium',
+    question: 'What is the main advantage of collections.deque over a Python list for queue operations at both ends?',
+    options: [
+      'O(1) amortized appendleft() and popleft() without shifting remaining elements',
+      'Automatic JSON schema validation',
+      'Built-in SQL query indexing',
+      'Constant-time random middle indexing faster than list',
+    ],
+    correctOption: 0,
+    explanation: 'collections.deque uses a doubly-linked block structure allowing O(1) appends and pops from both left and right ends.',
+  },
+  {
+    id: 'py-12',
+    category: 'python',
+    difficulty: 'hard',
+    question: 'In Python asyncio, what happens when a coroutine executes blocking time.sleep(5) directly on the event loop thread?',
+    options: [
+      'The OS spawns a helper thread automatically',
+      'The entire event loop freezes for 5 seconds, stalling all other scheduled tasks',
+      'asyncio converts time.sleep into await asyncio.sleep',
+      'Python raises RuntimeWarning and skips the sleep',
+    ],
+    correctOption: 1,
+    explanation: 'time.sleep() blocks the single OS thread running the asyncio event loop; non-blocking awaits use await asyncio.sleep().',
+  },
+  {
+    id: 'py-13',
+    category: 'python',
+    difficulty: 'hard',
+    question: 'What does defining __slots__ on a Python class prevent by default?',
+    options: [
+      'Inheritance from base classes',
+      'Per-instance __dict__ allocation and dynamic assignment of unlisted attributes',
+      'Calling super() in __init__',
+      'Using classmethods and staticmethods',
+    ],
+    correctOption: 1,
+    explanation: '__slots__ reserves compact fixed storage for declared attributes and omits per-instance __dict__, saving memory.',
+  },
 
   // ── 2. Java ───────────────────────────────────────────────────────────────
   {
@@ -159,6 +247,113 @@ export const QUESTION_BANK: DuelQuestion[] = [
     correctOption: 2,
     explanation: 'CopyOnWriteArrayList creates an immutable snapshot of the underlying array on every modification, allowing multiple threads to read concurrently without locking.',
   },
+  {
+    id: 'java-7',
+    category: 'java',
+    difficulty: 'easy',
+    question: 'Which Java collection preserves unique elements without permitting duplicate values?',
+    options: ['ArrayList', 'HashSet', 'LinkedList', 'PriorityQueue'],
+    correctOption: 1,
+    explanation: 'HashSet implements the Set interface and guarantees element uniqueness based on hashCode() and equals().',
+  },
+  {
+    id: 'java-8',
+    category: 'java',
+    difficulty: 'easy',
+    question: 'What is the purpose of the final keyword on a Java class declaration?',
+    options: [
+      'The class cannot have constructors',
+      'The class cannot be subclassed (inherited from)',
+      'All fields inside the class become automatically synchronized',
+      'Instances of the class cannot be garbage collected',
+    ],
+    correctOption: 1,
+    explanation: 'Declaring a Java class final (such as java.lang.String) prevents any other class from extending it.',
+  },
+  {
+    id: 'java-9',
+    category: 'java',
+    difficulty: 'easy',
+    question: 'What is the difference between checked and unchecked exceptions in Java?',
+    options: [
+      'Checked exceptions must be handled or declared with throws at compile time; unchecked extend RuntimeException',
+      'Unchecked exceptions cannot be caught in a try/catch block',
+      'Checked exceptions only occur inside static blocks',
+      'Errors and RuntimeExceptions are both checked at compile time',
+    ],
+    correctOption: 0,
+    explanation: 'Checked exceptions (e.g. IOException) are verified by javac, whereas RuntimeException subclasses are unchecked.',
+  },
+  {
+    id: 'java-10',
+    category: 'java',
+    difficulty: 'medium',
+    question: 'What contract must hold between equals() and hashCode() for keys used in a Java HashMap?',
+    options: [
+      'Unequal objects must always return negative hash codes',
+      'If a.equals(b) is true, a.hashCode() must equal b.hashCode()',
+      'hashCode() must return the object heap memory address',
+      'equals() is ignored when hashCode() matches',
+    ],
+    correctOption: 1,
+    explanation: 'HashMap buckets items by hashCode() first; violating equal-objects-equal-hashes causes lookups to miss matching keys.',
+  },
+  {
+    id: 'java-11',
+    category: 'java',
+    difficulty: 'medium',
+    question: 'What characterizes a Java record introduced in Java 16?',
+    options: [
+      'Mutable JavaBean with setter methods generated automatically',
+      'Shallowly immutable transparent data carrier generating constructor, accessors, equals, hashCode, and toString',
+      'Native off-heap struct bypassing JVM objects',
+      'Asynchronous stream pipeline container',
+    ],
+    correctOption: 1,
+    explanation: 'A Java record defines a compact immutable carrier whose canonical constructor, component accessors, equals, hashCode, and toString are synthesized.',
+  },
+  {
+    id: 'java-12',
+    category: 'java',
+    difficulty: 'medium',
+    question: 'Why should Optional<T> in Java primarily be used as a method return type rather than a field or parameter?',
+    options: [
+      'Optional is not Serializable and field/parameter overuse adds wrapper overhead without API clarity',
+      'Optional forbids null checks inside lambda expressions',
+      'Optional objects cannot be stored on the heap',
+      'Optional throws NullPointerException whenever wrapped values exist',
+    ],
+    correctOption: 0,
+    explanation: 'Java designers intended Optional as a non-Serializable return type signaling that a result may legitimately be absent.',
+  },
+  {
+    id: 'java-13',
+    category: 'java',
+    difficulty: 'hard',
+    question: 'How does type erasure affect Java generics at runtime?',
+    options: [
+      'The JVM generates distinct machine code per concrete type parameter like C++ templates',
+      'Bounded generic type parameters are replaced by their upper bound (or Object), removing reified type args unless captured',
+      'Generic List<String> throws ArrayStoreException on every add',
+      'Type erasure strips all method signatures from class bytecode files',
+    ],
+    correctOption: 1,
+    explanation: 'javac erases type parameters to their bounds (e.g. Object) and inserts casts, meaning List<String> and List<Integer> share the same runtime class.',
+  },
+  {
+    id: 'java-14',
+    category: 'java',
+    difficulty: 'hard',
+    question: 'How does ConcurrentHashMap in Java 8+ minimize thread contention compared to Hashtable?',
+    options: [
+      'It locks the entire map on every read and write',
+      'It uses CAS operations for empty bins and fine-grained per-bin synchronization on collisions, with lock-free reads',
+      'It serializes all writes through a single Swing EDT thread',
+      'It stores every entry in thread-local storage copies',
+    ],
+    correctOption: 1,
+    explanation: 'Java 8+ ConcurrentHashMap performs lock-free volatile reads and synchronizes only on individual hash-bucket head nodes during updates.',
+  },
 
   // ── 3. JavaScript ─────────────────────────────────────────────────────────
   {
@@ -232,6 +427,160 @@ export const QUESTION_BANK: DuelQuestion[] = [
     correctOption: 1,
     explanation: 'In a WeakMap, keys must be non-primitive objects held as weak references, meaning they do not prevent garbage collection if no other references exist.',
   },
+  {
+    id: 'js-7',
+    category: 'javascript',
+    difficulty: 'easy',
+    question: 'What is the difference between strict equality (===) and loose equality (==) in JavaScript?',
+    options: [
+      '=== compares values without implicit type coercion; == coerces operands to compatible types before comparing',
+      '== compares object references while === compares string lengths',
+      '=== only compares primitive numbers',
+      'There is no difference in strict mode',
+    ],
+    correctOption: 0,
+    explanation: 'Strict equality (===) requires both operands to share the same type and value without implicit type conversion.',
+  },
+  {
+    id: 'js-8',
+    category: 'javascript',
+    difficulty: 'easy',
+    question: 'What does const prevent when declaring a JavaScript object variable?',
+    options: [
+      'Mutating properties inside the object',
+      'Reassigning the variable binding to a different value or reference',
+      'Passing the object into functions',
+      'Garbage collecting the object',
+    ],
+    correctOption: 1,
+    explanation: 'const makes the variable binding immutable (cannot be reassigned), whereas properties of a referenced object remain mutable unless frozen.',
+  },
+  {
+    id: 'js-9',
+    category: 'javascript',
+    difficulty: 'medium',
+    question: 'How does Promise.allSettled() differ from Promise.all()?',
+    options: [
+      'Promise.allSettled() resolves only after all input promises fulfill or reject, returning status objects for each',
+      'Promise.allSettled() cancels remaining promises after the first rejection',
+      'Promise.allSettled() rejects immediately when any promise resolves',
+      'Promise.allSettled() executes promises strictly one by one sequentially',
+    ],
+    correctOption: 0,
+    explanation: 'Unlike Promise.all() which short-circuits on the first rejection, Promise.allSettled() waits for every promise to settle and reports fulfilled or rejected outcomes.',
+  },
+  {
+    id: 'js-10',
+    category: 'javascript',
+    difficulty: 'medium',
+    question: 'Why does the nullish coalescing operator (??) differ from logical OR (||) for default values?',
+    options: [
+      '?? falls back only on null or undefined, preserving valid falsy values like 0, false, and ""',
+      '?? always returns a boolean result',
+      '?? converts strings into numbers automatically',
+      '|| only checks null and undefined',
+    ],
+    correctOption: 0,
+    explanation: 'a ?? b returns b only when a is null or undefined, avoiding accidental overrides of 0, "", or false.',
+  },
+  {
+    id: 'js-11',
+    category: 'javascript',
+    difficulty: 'hard',
+    question: 'What guarantees structural cloning (structuredClone) fails on when copying arbitrary JS values?',
+    options: [
+      'Nested Date, Map, Set, and typed arrays',
+      'Circular object references',
+      'Functions and DOM nodes',
+      'BigInt primitives',
+    ],
+    correctOption: 2,
+    explanation: 'structuredClone handles circular references, Date, Map, Set, and ArrayBuffers, but throws DataCloneError on functions and DOM nodes.',
+  },
+  {
+    id: 'js-12',
+    category: 'javascript',
+    difficulty: 'medium',
+    question: 'What does event.stopPropagation() prevent inside a DOM event listener?',
+    options: [
+      'The browser\'s default form-submit or link navigation behavior',
+      'Further bubbling/capturing of the event through parent/child DOM nodes',
+      'Execution of other listeners attached to the exact same element',
+      'Re-rendering of React state updates',
+    ],
+    correctOption: 1,
+    explanation: 'stopPropagation() halts further DOM capturing or bubbling traversal, whereas preventDefault() suppresses default browser actions.',
+  },
+  {
+    id: 'js-13',
+    category: 'javascript',
+    difficulty: 'medium',
+    question: 'Why are generator functions (function*) useful with for...of loops in JavaScript?',
+    options: [
+      'They implement the iterable protocol and yield values lazily on each step without precomputing an entire array',
+      'They execute on a background Web Worker thread automatically',
+      'They convert synchronous functions into Promises automatically',
+      'They cache all previous return values across page reloads',
+    ],
+    correctOption: 0,
+    explanation: 'Generators return an Iterator/Iterable object whose body pauses at each yield expression, enabling lazy sequences.',
+  },
+  {
+    id: 'js-14',
+    category: 'javascript',
+    difficulty: 'medium',
+    question: 'What happens if Array.prototype.reduce() is called on an empty array without an initialValue argument?',
+    options: [
+      'It returns undefined',
+      'It returns 0',
+      'It throws a TypeError',
+      'It returns an empty array []',
+    ],
+    correctOption: 2,
+    explanation: 'Calling [].reduce(fn) without an initial value throws TypeError: Reduce of empty array with no initial value.',
+  },
+  {
+    id: 'js-15',
+    category: 'javascript',
+    difficulty: 'medium',
+    question: 'What does a JS Set or Map preserve when iterating entries with for...of?',
+    options: [
+      'Lexicographical key sorting',
+      'Insertion order of entries',
+      'Reverse memory allocation order',
+      'Deterministic UTF-16 code-unit order',
+    ],
+    correctOption: 1,
+    explanation: 'ECMAScript specifies that Map and Set iterate elements strictly in the original order keys were inserted.',
+  },
+  {
+    id: 'js-16',
+    category: 'javascript',
+    difficulty: 'medium',
+    question: 'Which statement accurately describes the temporal dead zone (TDZ) for let and const declarations?',
+    options: [
+      'Variables declared with let/const are initialized to undefined at the top of the function',
+      'Accessing a let/const variable before its lexical declaration is evaluated throws a ReferenceError',
+      'let variables leak outside if/for blocks into global scope',
+      'const variables are deleted immediately after first read',
+    ],
+    correctOption: 1,
+    explanation: 'let and const bindings are hoisted to their enclosing block but remain uninitialized in the TDZ until evaluation reaches their declaration, throwing ReferenceError if read early.',
+  },
+  {
+    id: 'js-17',
+    category: 'javascript',
+    difficulty: 'medium',
+    question: 'What is the main advantage of AbortController when issuing browser fetch() requests?',
+    options: [
+      'Automatically retries failed 500 responses',
+      'Compresses JSON request bodies before transmission',
+      'Allows callers to cancel in-flight network requests cleanly via an AbortSignal',
+      'Upgrades HTTP/1.1 connections to WebSockets',
+    ],
+    correctOption: 2,
+    explanation: 'Passing signal from AbortController into fetch() enables cancelling obsolete or timed-out requests cleanly.',
+  },
 
   // ── 4. SQL ────────────────────────────────────────────────────────────────
   {
@@ -298,6 +647,80 @@ export const QUESTION_BANK: DuelQuestion[] = [
     ],
     correctOption: 1,
     explanation: 'COALESCE(val1, val2, ...) evaluates arguments in sequential order and returns the first argument that is not NULL.',
+  },
+  {
+    id: 'sql-6',
+    category: 'sql',
+    difficulty: 'easy',
+    question: 'Which SQL constraint ensures that every non-null value in a foreign key column matches a valid primary/unique key in the parent table?',
+    options: ['CHECK', 'DEFAULT', 'FOREIGN KEY', 'NOT NULL'],
+    correctOption: 2,
+    explanation: 'A FOREIGN KEY constraint enforces referential integrity between child and referenced parent table rows.',
+  },
+  {
+    id: 'sql-7',
+    category: 'sql',
+    difficulty: 'medium',
+    question: 'How does a SQL window function (e.g. ROW_NUMBER() OVER (...)) differ from GROUP BY?',
+    options: [
+      'Window functions collapse matching rows into a single summary row',
+      'Window functions compute values across related rows while preserving each original row in the result set',
+      'Window functions can only operate on primary key columns',
+      'Window functions cannot use ORDER BY inside OVER()',
+    ],
+    correctOption: 1,
+    explanation: 'Unlike GROUP BY aggregation, SQL window functions calculate aggregates or rankings across partitions without collapsing individual rows.',
+  },
+  {
+    id: 'sql-8',
+    category: 'sql',
+    difficulty: 'hard',
+    question: 'What causes a database query planner to benefit from a covering index (index-only scan)?',
+    options: [
+      'All columns referenced in SELECT, WHERE, and JOIN are stored within the index structure itself',
+      'The table contains no foreign keys',
+      'Every column has a VARCHAR type',
+      'The query forces a sequential table scan',
+    ],
+    correctOption: 0,
+    explanation: 'When all needed columns exist inside the index leaf entries (via key columns or INCLUDE), the engine avoids extra heap/table page fetches.',
+  },
+  {
+    id: 'sql-9',
+    category: 'sql',
+    difficulty: 'hard',
+    question: 'In multi-column B-Tree indexing (index on (a, b, c)), why does filtering solely on b = 10 often miss an index seek?',
+    options: [
+      'B-Tree indexes sort lexicographically starting from the leftmost column (a), not standalone trailing columns',
+      'B-Tree indexes only support integer columns in the first position',
+      'Trailing columns are hashed rather than ordered',
+      'SQL prohibits composite indexes on more than one column',
+    ],
+    correctOption: 0,
+    explanation: 'According to the leftmost prefix rule, B-Tree ordering keys on a first, then b within identical a values, so standalone filters on b cannot seek directly.',
+  },
+  {
+    id: 'sql-10',
+    category: 'sql',
+    difficulty: 'hard',
+    question: 'How does UNION differ semantically and performance-wise from UNION ALL?',
+    options: [
+      'UNION removes duplicate rows (typically sorting/hashing), while UNION ALL concatenates results intact without deduplication',
+      'UNION ALL sorts alphabetically and drops NULL values',
+      'UNION requires identical primary keys while UNION ALL does not',
+      'UNION ALL eliminates duplicates faster than UNION',
+    ],
+    correctOption: 0,
+    explanation: 'UNION deduplicates combined result sets using extra sort/hash overhead, whereas UNION ALL appends rows directly in O(N).',
+  },
+  {
+    id: 'sql-11',
+    category: 'sql',
+    difficulty: 'hard',
+    question: 'What database anomaly occurs when Transaction A updates a row committed after Transaction B already read it, causing Transaction B’s second read of the same row to see different data?',
+    options: ['Dirty Read', 'Non-Repeatable Read', 'Phantom Read', 'Lost Index'],
+    correctOption: 1,
+    explanation: 'A Non-Repeatable Read happens when a transaction re-reads the same existing row and sees committed modifications made concurrently by another transaction.',
   },
 
   // ── 5. Debugging ──────────────────────────────────────────────────────────
@@ -634,54 +1057,69 @@ export const QUESTION_BANK: DuelQuestion[] = [
     correctOption: 0,
     explanation: 'The word "ton" forward is heavy; backward it spells the word "not".',
   },
+  {
+    id: 'puz-6',
+    category: 'brain-puzzles',
+    difficulty: 'easy',
+    question: 'A clock reads 3:15. What is the acute angle between the hour and minute hands?',
+    options: ['0 degrees', '7.5 degrees', '15 degrees', '22.5 degrees'],
+    correctOption: 1,
+    explanation: 'At 3:15, the minute hand sits on 3 (90°), while the hour hand has moved a quarter of the way from 3 toward 4 (0.25 × 30° = 7.5°), leaving 7.5° between them.',
+  },
 ];
 
 /**
- * Samples randomized questions for a duel match.
+ * Normalizes a question's textual content + code snippet so content duplicates
+ * are eliminated even if distinct IDs exist.
+ */
+export function normalizeQuestionContentKey(q: Pick<DuelQuestion, 'question' | 'codeSnippet'>): string {
+  const normQ = (q.question || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const normCode = (q.codeSnippet || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return `${normQ}||${normCode}`;
+}
+
+/**
+ * Samples randomized unique questions strictly without replacement for a duel match.
+ * Respects selected category and difficulty, deduplicates by normalized content,
+ * and returns fewer items if insufficient unique questions match (never repeating items).
  */
 export function sampleDuelQuestions(
   category: DuelCategory,
   difficulty: DuelDifficulty,
-  count: number = 10
+  count: number = 10,
+  bank: ReadonlyArray<DuelQuestion> = QUESTION_BANK
 ): DuelQuestion[] {
-  let pool = QUESTION_BANK.filter(q => {
+  const requested = Math.max(0, Math.floor(count));
+  if (requested === 0) return [];
+
+  const filtered = bank.filter(q => {
     const matchesCat = category ? q.category === category : true;
     const matchesDiff = difficulty === 'mixed' ? true : q.difficulty === difficulty;
     return matchesCat && matchesDiff;
   });
 
-  // If filtered pool is smaller than requested count, fallback to all questions in category
-  if (pool.length < count && category) {
-    const catPool = QUESTION_BANK.filter(q => q.category === category);
-    if (catPool.length > 0) {
-      pool = catPool;
+  // Deduplicate by both ID and normalized question content before shuffling
+  const seenIds = new Set<string>();
+  const seenContent = new Set<string>();
+  const uniquePool: DuelQuestion[] = [];
+
+  for (const item of filtered) {
+    const contentKey = normalizeQuestionContentKey(item);
+    if (seenIds.has(item.id) || seenContent.has(contentKey)) {
+      continue;
     }
+    seenIds.add(item.id);
+    seenContent.add(contentKey);
+    uniquePool.push({ ...item });
   }
 
-  // If pool is still empty, fallback to entire question bank
-  if (pool.length === 0) {
-    pool = [...QUESTION_BANK];
-  }
-
-  // Fisher-Yates shuffle
-  const shuffled = [...pool];
-  for (let i = shuffled.length - 1; i > 0; i--) {
+  // Fisher-Yates shuffle without replacement
+  for (let i = uniquePool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    const temp = shuffled[i]!;
-    shuffled[i] = shuffled[j]!;
-    shuffled[j] = temp;
+    const temp = uniquePool[i]!;
+    uniquePool[i] = uniquePool[j]!;
+    uniquePool[j] = temp;
   }
 
-  const result: DuelQuestion[] = [];
-  let instanceCount = 0;
-  while (result.length < count && shuffled.length > 0) {
-    for (const item of shuffled) {
-      if (result.length >= count) break;
-      instanceCount++;
-      const isDuplicate = result.some(r => r.id === item.id);
-      result.push(isDuplicate ? { ...item, id: `${item.id}-dup${instanceCount}` } : { ...item });
-    }
-  }
-
-  return result;
+  return uniquePool.slice(0, requested);
 }

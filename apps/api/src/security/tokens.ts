@@ -102,21 +102,25 @@ export function verifyDeletionToken(rawToken: string, storedHash: string): boole
   return timingSafeEqual(computedHash, storedHash);
 }
 
+export type UnlockTokenScope = 'session' | 'download';
+
 /**
- * Creates a cryptographically signed, stateless unlock token for a password-protected drop.
+ * Creates a cryptographically signed, stateless unlock token for a drop opening.
  * Structure: base64url(payload).hmacSignature
+ * - 'session': allows GET drop reload + file downloads for the active view session
+ * - 'download': strictly scoped to multi-file / ZIP download endpoints after view-limited unlock
  */
 export function createUnlockToken(
   code: string,
   dropExpiresAt: Date,
-  secret: string
+  secret: string,
+  scope: UnlockTokenScope = 'session'
 ): string {
   const now = Date.now();
-  // Valid for 1 hour or until drop expires (whichever is earlier)
-  const maxTtlMs = 60 * 60 * 1000;
+  const maxTtlMs = scope === 'download' ? 15 * 60 * 1000 : 60 * 60 * 1000;
   const exp = Math.min(now + maxTtlMs, dropExpiresAt.getTime());
 
-  const payload = JSON.stringify({ code: code.toUpperCase().trim(), exp });
+  const payload = JSON.stringify({ code: code.toUpperCase().trim(), exp, scope });
   const b64Payload = Buffer.from(payload).toString('base64url');
   const signature = crypto
     .createHmac('sha256', secret)
@@ -127,12 +131,14 @@ export function createUnlockToken(
 }
 
 /**
- * Verifies that an unlock token is authentic, untampered, unexpired, and matches the requested Drop code.
+ * Verifies that an unlock token is authentic, untampered, unexpired, and matches
+ * the requested Drop code and authorization scope.
  */
 export function verifyUnlockToken(
   token: string,
   expectedCode: string,
-  secret: string
+  secret: string,
+  requiredScope: UnlockTokenScope = 'session'
 ): boolean {
   if (!token || typeof token !== 'string') return false;
 
@@ -160,6 +166,11 @@ export function verifyUnlockToken(
     }
 
     if (typeof parsed.exp !== 'number' || Date.now() > parsed.exp) {
+      return false;
+    }
+
+    const tokenScope: UnlockTokenScope = parsed.scope === 'download' ? 'download' : 'session';
+    if (requiredScope === 'session' && tokenScope === 'download') {
       return false;
     }
 

@@ -13,6 +13,7 @@ import { useShell } from '../shell/ShellProvider';
 import { openClipboardDrawer, useClipboardItems } from '../../lib/clipboard/clipboard-store';
 import { openActivityDrawer, useProcessingJobs } from '../../lib/activity/activity-manager';
 import { useOfflinePwaState } from '../../lib/pwa/offline-manager';
+import { useCommandShortcutLabel } from '../../hooks/useCommandShortcutLabel';
 
 export function Navbar() {
   const pathname = usePathname();
@@ -25,6 +26,7 @@ export function Navbar() {
   const { stats: clipStats } = useClipboardItems();
   const { summary: jobSummary } = useProcessingJobs();
   const pwa = useOfflinePwaState();
+  const { keycap: shortcutKeycap, readable: shortcutReadable } = useCommandShortcutLabel();
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
@@ -208,16 +210,16 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('n1:open-command-palette'))}
-            aria-label="Open command palette search (Ctrl+K)"
+            aria-label={`Open command palette search (${shortcutReadable})`}
             className="inline-flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] px-2.5 py-1.5 text-xs font-semibold text-n1-text-secondary hover:text-n1-text-primary rounded-lg hover:bg-n1-surface-raised border border-n1-border-subtle transition-colors duration-150 focus-ring cursor-pointer"
-            title="Quick Launcher (Ctrl+K)"
+            title={`Quick Launcher (${shortcutReadable})`}
           >
             <svg className="w-4 h-4 text-n1-text-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
             <span className="hidden xl:inline text-[11px] text-n1-text-secondary">Search</span>
             <kbd className="hidden xl:inline text-[10px] font-mono px-1 rounded bg-n1-surface-recessed border border-n1-border-subtle text-n1-text-muted">
-              ⌘K
+              {shortcutKeycap}
             </kbd>
           </button>
 

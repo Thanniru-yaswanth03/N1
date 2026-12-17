@@ -54,6 +54,10 @@ import {
   type DashboardWidgetId,
 } from '../../lib/preferences/dashboard-store';
 import { cn } from '../../lib/utils';
+import { useCommandShortcutLabel } from '../../hooks/useCommandShortcutLabel';
+
+const QUICK_LAUNCH_LINK_CLASS =
+  'inline-flex items-center justify-center rounded-md text-xs font-medium px-3 min-h-[34px] border border-n1-border bg-n1-surface-raised text-n1-text-primary hover:bg-n1-surface-overlay hover:border-n1-border-strong transition-colors focus-ring';
 
 const COLOR_BADGES: Record<CollectionColorToken, string> = {
   accent: 'bg-n1-accent-soft text-n1-accent-text border-n1-accent-border',
@@ -80,6 +84,7 @@ export function DashboardShell() {
   const { stats: clipStats } = useClipboardItems();
   const { items: lensItems } = useLensItems();
   const { workflows: savedWorkflows } = useWorkflowLibrary();
+  const { keycap: shortcutKeycap } = useCommandShortcutLabel();
 
   const [editMode, setEditMode] = useState(false);
   const [confirmResetDash, setConfirmResetDash] = useState(false);
@@ -175,57 +180,37 @@ export function DashboardShell() {
                 size="sm"
                 onClick={() => window.dispatchEvent(new CustomEvent('n1:open-command-palette'))}
               >
-                Command Center (⌘K)
+                Command Center ({shortcutKeycap})
               </Button>
-              <Link href="/studio/image">
-                <Button variant="secondary" size="sm">
-                  Image Studio
-                </Button>
+              <Link href="/studio/image" className={QUICK_LAUNCH_LINK_CLASS}>
+                Image Studio
               </Link>
-              <Link href="/studio/pdf">
-                <Button variant="secondary" size="sm">
-                  PDF Studio
-                </Button>
+              <Link href="/studio/pdf" className={QUICK_LAUNCH_LINK_CLASS}>
+                PDF Studio
               </Link>
-              <Link href="/studio/developer">
-                <Button variant="secondary" size="sm">
-                  Developer Studio
-                </Button>
+              <Link href="/studio/developer" className={QUICK_LAUNCH_LINK_CLASS}>
+                Developer Studio
               </Link>
-              <Link href="/studio/file">
-                <Button variant="secondary" size="sm">
-                  File Studio
-                </Button>
+              <Link href="/studio/file" className={QUICK_LAUNCH_LINK_CLASS}>
+                File Studio
               </Link>
-              <Link href="/studio/ocr">
-                <Button variant="secondary" size="sm">
-                  OCR Studio
-                </Button>
+              <Link href="/studio/ocr" className={QUICK_LAUNCH_LINK_CLASS}>
+                OCR Studio
               </Link>
-              <Link href="/studio/media">
-                <Button variant="secondary" size="sm">
-                  Media Studio
-                </Button>
+              <Link href="/studio/media" className={QUICK_LAUNCH_LINK_CLASS}>
+                Media Studio
               </Link>
-              <Link href="/flow">
-                <Button variant="secondary" size="sm">
-                  N1 Flow
-                </Button>
+              <Link href="/flow" className={QUICK_LAUNCH_LINK_CLASS}>
+                N1 Flow
               </Link>
-              <Link href="/flow?tab=presets">
-                <Button variant="secondary" size="sm">
-                  Flow Presets
-                </Button>
+              <Link href="/flow?tab=presets" className={QUICK_LAUNCH_LINK_CLASS}>
+                Flow Presets
               </Link>
-              <Link href="/inspect">
-                <Button variant="secondary" size="sm">
-                  N1 Lens ({lensItems.length})
-                </Button>
+              <Link href="/inspect" className={QUICK_LAUNCH_LINK_CLASS}>
+                N1 Lens ({lensItems.length})
               </Link>
-              <Link href="/pair">
-                <Button variant="secondary" size="sm">
-                  Pair Device
-                </Button>
+              <Link href="/pair" className={QUICK_LAUNCH_LINK_CLASS}>
+                Pair Device
               </Link>
               <Button
                 variant="secondary"
@@ -241,17 +226,17 @@ export function DashboardShell() {
               >
                 N1 Activity ({diagnostics.activeJobs})
               </Button>
-              <Link href="/drop">
-                <Button variant="secondary" size="sm">Create Drop</Button>
+              <Link href="/drop" className={QUICK_LAUNCH_LINK_CLASS}>
+                Create Drop
               </Link>
-              <Link href="/board">
-                <Button variant="secondary" size="sm">Study Board</Button>
+              <Link href="/board" className={QUICK_LAUNCH_LINK_CLASS}>
+                Study Board
               </Link>
-              <Link href="/duel">
-                <Button variant="secondary" size="sm">Quably Duel</Button>
+              <Link href="/duel" className={QUICK_LAUNCH_LINK_CLASS}>
+                Quably Duel
               </Link>
-              <Link href="/privacy">
-                <Button variant="secondary" size="sm">Privacy Center</Button>
+              <Link href="/privacy" className={QUICK_LAUNCH_LINK_CLASS}>
+                Privacy Center
               </Link>
             </div>
             {savedWorkflows.length > 0 && (

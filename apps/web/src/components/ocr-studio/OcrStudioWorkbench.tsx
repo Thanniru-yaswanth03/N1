@@ -944,7 +944,7 @@ export function OcrStudioWorkbench({ instanceId }: { instanceId?: string }) {
   return (
     <div className="space-y-4">
       {/* Studio Header Bar */}
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-n1-border bg-n1-surface px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-n1-border bg-n1-surface px-3.5 py-2.5">
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-n1-text">
@@ -953,7 +953,7 @@ export function OcrStudioWorkbench({ instanceId }: { instanceId?: string }) {
             <Badge variant="success">On-Device WASM · EN / HI / TE</Badge>
           </div>
           <p className="text-xs text-n1-text-muted">
-            Offline Tesseract.js recognition for images, screenshots &amp; scanned PDFs with preprocessing, bounding boxes &amp; searchable PDF export.
+            Browser-local Tesseract.js WASM recognition (initial runtime/language-pack download) for images &amp; scanned PDFs, with crop &amp; searchable PDF export.
           </p>
         </div>
 
@@ -1071,7 +1071,7 @@ export function OcrStudioWorkbench({ instanceId }: { instanceId?: string }) {
       </div>
 
       {/* Main Responsive 3-Pane Studio Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)_316px] xl:grid-cols-[276px_minmax(0,1fr)_350px] gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)_284px] xl:grid-cols-[240px_minmax(0,1fr)_320px] gap-3 items-start">
         {/* Left Rail: Sources + Desktop Controls */}
         <aside
           className={`${

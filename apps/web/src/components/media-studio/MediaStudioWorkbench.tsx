@@ -1018,7 +1018,7 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-n1-border bg-n1-surface px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-n1-border bg-n1-surface px-3.5 py-2.5">
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-n1-text">
@@ -1153,7 +1153,7 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
           }}
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_350px] gap-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_316px] gap-3 items-start">
           <MediaPreviewStage
             mediaMeta={mediaMeta}
             sourceBlob={sourceBlob}

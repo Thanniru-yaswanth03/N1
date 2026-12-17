@@ -345,7 +345,7 @@ export function ImageStudioWorkbench({
       />
 
       {/* Studio Command Top Bar */}
-      <header className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 p-3 rounded-2xl border border-n1-border bg-n1-surface">
+      <header className="flex flex-col xl:flex-row xl:items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl border border-n1-border bg-n1-surface">
         <div className="flex flex-wrap items-center gap-2.5">
           {!compactMode && (
             <Link
@@ -578,9 +578,9 @@ export function ImageStudioWorkbench({
       )}
 
       {/* Main Responsive Workbench Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[204px_minmax(0,1fr)_288px] xl:grid-cols-[224px_minmax(0,1fr)_312px] gap-3 items-start">
         {/* Desktop Asset Filmstrip Queue */}
-        <div className="hidden lg:block lg:col-span-3">
+        <div className="hidden lg:block min-w-0">
           <StudioAssetStrip
             controller={controller}
             assets={snapshot.assets}
@@ -592,7 +592,7 @@ export function ImageStudioWorkbench({
         </div>
 
         {/* Central High-Precision Stage Canvas */}
-        <div className="lg:col-span-5 xl:col-span-6">
+        <div className="min-w-0">
           <StudioStageCanvas
             asset={activeAsset}
             rawFile={activeRawFile}
@@ -628,7 +628,7 @@ export function ImageStudioWorkbench({
         {/* Desktop Contextual Inspector */}
         <aside
           aria-label="Contextual editing inspector"
-          className="hidden lg:block lg:col-span-4 xl:col-span-3 p-4 rounded-2xl border border-n1-border bg-n1-surface"
+          className="hidden lg:block p-3 rounded-2xl border border-n1-border bg-n1-surface"
         >
           <StudioInspectors
             controller={controller}

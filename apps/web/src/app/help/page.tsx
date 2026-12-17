@@ -75,30 +75,29 @@ export default function HelpPage() {
               </div>
               <div>
                 <h2 className="text-xl font-bold text-n1-text-primary">1. N1 Drop — Ephemeral File &amp; Text Sharing</h2>
-                <p className="text-xs text-n1-text-secondary">Zero-retention temporary sharing</p>
+                <p className="text-xs text-n1-text-secondary">Server-mediated temporary sharing</p>
               </div>
             </div>
 
             <div className="space-y-3 text-sm text-n1-text-secondary leading-relaxed pt-2 border-t border-n1-border-subtle">
               <p>
-                N1 Drop lets you share confidential documents, binaries, or encrypted text without creating an
-                account or leaving persistent records.
+                N1 Drop transfers files and text over HTTPS to temporary N1 server storage without user accounts. Content is not client-side encrypted unless you encrypt files beforehand in File Studio.
               </p>
               <ul className="list-disc pl-5 space-y-2">
                 <li>
-                  <strong className="text-n1-text-primary">Payload Capacities:</strong> Up to 10 files per drop (50 MB per file, 200 MB total aggregate size), or up to 10,000 characters of confidential formatted text.
+                  <strong className="text-n1-text-primary">Payload Capacities:</strong> Up to 10 files per drop (50 MB per file, 200 MB total aggregate size), or up to 10,000 characters of text.
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Auto-Destruct Timers:</strong> Configure drops to self-destruct in 15 minutes, 1 hour, 6 hours, 24 hours, or 7 days. Once the timer expires, files are permanently deleted.
+                  <strong className="text-n1-text-primary">Auto-Destruct Timers:</strong> Configure drops to expire in 15 minutes, 1 hour, 6 hours, 24 hours, or 7 days. Once expired, disk files unlink and text clears cleanly (minimal operational status or moderation metadata may remain).
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Salted bcryptjs Passphrase Protection:</strong> Optionally lock drops with a password. Passphrases are verified using server-side salted bcryptjs hashing and scoped HMAC unlock tokens.
+                  <strong className="text-n1-text-primary">Salted bcryptjs Passphrase Protection:</strong> Optionally lock drops with a password verified via 12-round salted bcryptjs hashes and scoped HMAC tokens.
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Burn-After-Reading:</strong> Enable to purge the content immediately after the recipient opens or downloads it once.
+                  <strong className="text-n1-text-primary">View Limits &amp; Burn-After-Reading:</strong> Max view limits count once per opening or successful unlock (not failed passphrases or metadata lookups); Burn-After-Reading purges content immediately after the first opening or download.
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Owner Deletion Token:</strong> When you create a Drop, save your cryptographic token to permanently destroy the Drop ahead of schedule at any time.
+                  <strong className="text-n1-text-primary">Owner Deletion Token:</strong> Save your deletion token to unlink files and clear text payloads ahead of schedule at any time.
                 </li>
               </ul>
               <div className="pt-2">
@@ -216,16 +215,16 @@ export default function HelpPage() {
                   <strong className="text-n1-text-primary">Developer Utilities:</strong> JSON Formatter/Validator, JWT Decoder, Regex Tester, UUID Generator, Hash Generator (SHA-256, MD5), Base64 Encoder/Decoder, URL Encoder, Unix Timestamp Converter.
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Text Utilities:</strong> Markdown Previewer, Word/Char Counter, Lorem Ipsum Generator, Text Diff Checker, Case Converter.
+                  <strong className="text-n1-text-primary">Text &amp; Calculators:</strong> Markdown Previewer, Word/Char Counter, Diff Checker, Case Converter, GST, EMI, Percentage, Discount, and Age calculators.
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Calculators:</strong> Percentage Calculator, Scientific Calculator, Loan/EMI Calculator, Time Zone Converter, Unit Converter.
+                  <strong className="text-n1-text-primary">Dedicated Studios &amp; Flow:</strong> Image Studio, PDF Studio, Developer Studio (with SQLite WASM), File Studio (with client-side AES-256-GCM encryption), Local OCR Studio (initial WASM/language-pack fetch then local/conditional offline), Audio &amp; Video Studio, and N1 Flow.
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Image &amp; Media:</strong> Universal Batch Image Converter (HEIC, HEIF, JPG, PNG, WebP, BMP, AVIF, TIFF, GIF &amp; Apple AAE), Image Compressor, Image Resizer, QR Code Generator, Image Metadata &amp; EXIF Viewer.
+                  <strong className="text-n1-text-primary">Global Command Center Shortcut:</strong> Press <kbd className="font-mono text-xs px-1.5 py-0.5 rounded bg-n1-surface-recessed border border-n1-border">Ctrl+K</kbd> on Windows/Linux or <kbd className="font-mono text-xs px-1.5 py-0.5 rounded bg-n1-surface-recessed border border-n1-border">Cmd+K (⌘K)</kbd> on macOS anywhere in N1.
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Offline &amp; Private:</strong> No payload or text is ever sent to our servers. All calculations and transformations happen in local memory.
+                  <strong className="text-n1-text-primary">Local Privacy:</strong> Tools and studios process your files in local Workers, Canvas, and Web Crypto without uploading inputs to N1 servers.
                 </li>
               </ul>
               <div className="pt-2">
@@ -250,12 +249,16 @@ export default function HelpPage() {
               <p>Only people who have the 6-character access code or direct link can view the Drop. If you enabled passphrase protection, they also need the passphrase.</p>
             </div>
             <div className="pt-3 space-y-1">
-              <h3 className="font-semibold text-n1-text-primary">Can expired content be recovered?</h3>
-              <p>No. Once expired, all physical files are permanently deleted from disk by the background worker, ensuring zero retention.</p>
+              <h3 className="font-semibold text-n1-text-primary">Can expired content or deleted Drops be recovered?</h3>
+              <p>No. Once expired, burned, or deleted, disk files unlink and text payloads clear so content cannot be restored (minimal status metadata or moderation records may remain).</p>
+            </div>
+            <div className="pt-3 space-y-1">
+              <h3 className="font-semibold text-n1-text-primary">How does Session Recovery work?</h3>
+              <p>Workspace tab layouts persist locally by default; unsaved non-secret inputs and IndexedDB file refs require explicit opt-in in Privacy Center. Interrupted jobs are flagged rather than auto-resumed for remote actions. Passwords, tokens, and clipboard items are never persisted.</p>
             </div>
             <div className="pt-3 space-y-1">
               <h3 className="font-semibold text-n1-text-primary">How do I access recent drops on my device?</h3>
-              <p>Click &quot;Recent Drops&quot; in the navigation bar. Your device keeps an encrypted client-side list in localStorage so you can easily recall or burn drops you created.</p>
+              <p>Click &quot;Recent Drops&quot; in the navigation bar. Your browser keeps an unencrypted client-side list of Drop codes and deletion tokens in localStorage so you can recall or delete drops you created.</p>
             </div>
           </div>
         </Card>

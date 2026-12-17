@@ -12,6 +12,7 @@ const DEFAULT_ORPHAN_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 interface StoredAssetEntry {
   asset: FileAsset;
+  owners: Set<string>;
   blob?: Blob;
   opfsKey?: string;
 }
@@ -196,7 +197,12 @@ class SharedLocalAssetStore {
       released: false,
     };
 
-    this.entries.set(id, { asset, blob: storedBlob, opfsKey });
+    this.entries.set(id, {
+      asset,
+      owners: new Set([ownerId, sessionId]),
+      blob: storedBlob,
+      opfsKey,
+    });
     return {
       id: asset.id,
       filename: asset.filename,
@@ -207,11 +213,23 @@ class SharedLocalAssetStore {
     };
   }
 
-  retain(id: string): boolean {
+  retain(id: string, ownerId?: string): boolean {
     const entry = this.entries.get(id);
     if (!entry || entry.asset.released) return false;
+    if (ownerId) {
+      if (entry.owners.has(ownerId)) {
+        return true;
+      }
+      entry.owners.add(ownerId);
+    }
     entry.asset.refCount += 1;
     return true;
+  }
+
+  getOwners(id: string): string[] {
+    const entry = this.entries.get(id);
+    if (!entry || entry.asset.released) return [];
+    return Array.from(entry.owners);
   }
 
   async readBlob(id: string): Promise<Blob | null> {
@@ -261,19 +279,27 @@ class SharedLocalAssetStore {
   }
 
   async clearSession(sessionId: string): Promise<number> {
-    const idsToDelete: string[] = [];
+    const idsToRelease: string[] = [];
     for (const [id, entry] of this.entries.entries()) {
-      if (entry.asset.sessionId === sessionId) {
-        idsToDelete.push(id);
+      if (entry.owners.has(sessionId) || entry.asset.sessionId === sessionId) {
+        idsToRelease.push(id);
       }
     }
-    for (const id of idsToDelete) {
+    let releasedCount = 0;
+    for (const id of idsToRelease) {
       const entry = this.entries.get(id);
-      if (entry) entry.asset.refCount = 1;
-      await this.release(id);
+      if (!entry) continue;
+      const wasOwner = entry.owners.delete(sessionId);
+      if (wasOwner || entry.owners.size === 0) {
+        await this.release(id);
+        releasedCount += 1;
+      }
     }
 
-    if (typeof navigator !== 'undefined' && navigator.storage?.getDirectory) {
+    const stillNeedsOpfsDir = Array.from(this.entries.values()).some(
+      e => !e.asset.released && e.asset.backend === 'opfs' && e.asset.sessionId === sessionId
+    );
+    if (!stillNeedsOpfsDir && typeof navigator !== 'undefined' && navigator.storage?.getDirectory) {
       try {
         const root = await navigator.storage.getDirectory();
         const base = await root.getDirectoryHandle(OPFS_ASSETS_DIR, { create: false });
@@ -283,7 +309,7 @@ class SharedLocalAssetStore {
         // Ignore absent OPFS directory
       }
     }
-    return idsToDelete.length;
+    return releasedCount;
   }
 
   async clearInactiveTemporaryAssets(): Promise<number> {

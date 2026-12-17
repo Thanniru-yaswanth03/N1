@@ -4,19 +4,22 @@
 
 N1 is an anonymous privacy instrument and browser-local creative/developer workbench uniting four ephemeral network & utility pillars (**Drop**, **Study Board**, **Quably Duel**, **32 Developer Tools**), **six full processing studios** (**Image**, **PDF**, **Developer**, **File**, **Local OCR**, **Audio & Video**), the **N1 Flow** DAG visual automation engine, **QR Device Pairing**, an **installable offline PWA**, opt-in **Session Recovery**, and a transparent **Privacy Center**.
 
-> **Release Candidate Status (`n1-v2`):** All 20 planned phases (**Phases 00–19**) and all 22 N1 2.0 upgrade features are implemented and verified on branch `n1-v2` ([Phase 19 Report](docs/n1-v2/PHASE_19_REPORT.md), [Release Checklist](docs/n1-v2/RELEASE_CHECKLIST.md)).
-> Live Production (`main` @ `d559746`) remains untouched: **[Web App](https://n1-pi-eight.vercel.app)** • **[API Health](https://n1-api.onrender.com/health)**
+> **Current Development (`n1-v2-refinement`):** Live N1 2.0 on `main` (`4953841`) with Phase 20 functional fixes, Phase 21 privacy/UX consistency fixes, and Phase 22 Portal redesign, interactive local sample workflow demo, and studio stage refinement ([Phase 20 Report](docs/n1-v2/PHASE_20_REPORT.md), [Phase 21 Report](docs/n1-v2/PHASE_21_REPORT.md), [Phase 22 Report](docs/n1-v2/PHASE_22_REPORT.md)).
 
 ---
 
 ## Visual Showcase
 
-![N1 2.0 Portal & Spatial Core](docs/screenshots/n1-v2-phase18/portal-desktop-dark.png)
-*Portal Workspace (`Precision Obsidian Dark`) — Interactive WebGL `N1 Spatial Core` synchronized bidirectionally with the Quick Studio Dock and SVG fallback (`Warm Mineral Paper Light` also supported across all routes).*
+![N1 2.0 Portal & Spatial Core](docs/screenshots/n1-v2-phase22/homepage-desktop.png)
+*Portal Workspace (`Warm Mineral Paper Light` & `Precision Obsidian Dark`) — Clear hierarchy (`Share a file`, `Enter Drop Code`, `Try a sample workflow`) paired with interactive WebGL `N1 Spatial Core` and SVG fallback.*
 
-| N1 Developer Studio (Obsidian Dark) | N1 Image Studio (Warm Mineral Paper Light) |
+| Sample Local Flow Demo (`/`) | N1 Image Studio Workbench (`/studio/image`) |
 |---|---|
-| ![Developer Studio Dark](docs/screenshots/n1-v2-phase18/developer-studio-desktop-dark.png) | ![Image Studio Light](docs/screenshots/n1-v2-phase18/image-studio-desktop-light.png) |
+| ![Sample Workflow Demo](docs/screenshots/n1-v2-phase22/sample-workflow-demo.png) | ![Image Studio Desktop](docs/screenshots/n1-v2-phase22/studio-redesigned-desktop.png) |
+
+| Mobile Homepage (`390×844`) | Developer Studio (`Obsidian Dark`) |
+|---|---|
+| ![Mobile Homepage](docs/screenshots/n1-v2-phase22/homepage-mobile.png) | ![Developer Studio Dark](docs/screenshots/n1-v2-phase18/developer-studio-desktop-dark.png) |
 
 ---
 
@@ -24,7 +27,7 @@ N1 is an anonymous privacy instrument and browser-local creative/developer workb
 
 | Area | Route | Key Capabilities |
 |---|---|---|
-| **N1 Drop** | `/drop`, `/d/[code]` | Anonymous ephemeral file (`<= 50 MB`/file, `200 MB` total) & text (`<= 10,000` chars) sharing, `15m–7d` expiry, salted `bcryptjs` passphrases, view limits, burn-after-reading, streaming ZIP, QR ShareSheet, atomic file cleanup |
+| **N1 Drop** | `/drop`, `/d/[code]` | Anonymous temporary server sharing (`<= 50 MB`/file, `200 MB` total) & text (`<= 10,000` chars) over HTTPS, `15m–7d` expiry, salted `bcryptjs` passphrases, single-opening view limits, burn-after-reading, streaming ZIP, QR ShareSheet, atomic file unlink & text purge |
 | **Study Board** | `/board`, `/board/[code]` | Real-time multiplayer HTML5 canvas via `/ws/board`, `9` academic templates, host role/kick (`SEC-10`), `allowParticipantEditing`, chat, PNG/SVG/JSON export |
 | **Quably Duel** | `/duel`, `/duel/[code]` | Authoritative server-timed 60s 1v1 technical quiz matches (`10` tracks, `53` questions) over `/ws/duel` + post-match Board review handoff |
 | **Developer Toolbox** | `/tools`, `/tools/[slug]` | `32` browser-local utilities (code-split via `ToolRunner`) including Universal Batch Image Converter (`HEIC`/`AAE`/`WebP`/`BMP`), Regex Worker, Cron Parser, JWT Inspector, Diff, Unit & GST Calculators |
@@ -113,7 +116,8 @@ pnpm exec playwright test --reporter=list   # Runs E2E suite (requires running A
 
 ## Privacy Model, Supported Browsers & Known Limitations
 
-- **Local vs. Network:** All Tools, Studios, N1 Flow, Lens, Smart Clipboard, Activity, Offline Packs, and Session Recovery run strictly inside your browser without uploading files. Network actions (**Drop**, **Board**, **Duel**, **QR Pairing**, **API Client**, first-time OCR language pack fetches) communicate explicitly with N1 servers or user-targeted URLs.
+- **Local vs. Server-Mediated:** All 32 Utilities, 6 Studios, N1 Flow, Lens, Smart Clipboard, Activity, Offline Packs, and Session Recovery execute inside your browser without uploading user files (File Studio provides optional `AES-256-GCM` encryption with `PBKDF2-SHA-256` 600,000 iterations). **Drop**, **Study Board**, **Quably Duel**, **QR Pairing**, **API Client**, and first-time Local OCR runtime/language-pack downloads use HTTPS/WebSockets; Drop payloads sit unencrypted in temporary server storage until expiry, burn, or deletion (minimal status/moderation records and unencrypted `localStorage` Recent Drops may remain).
+- **Command Palette Shortcut:** `Ctrl+K` on Windows/Linux and `Cmd+K` (`⌘K`) on macOS.
 - **Supported Browsers (Verified via Headless Emulation):** Latest Chromium, Firefox, and WebKit across `320px–3840px` (`Dark` / `Light` themes and `Reduced Motion`). Physical iOS Safari / Android Chrome hardware testing remains external to CI.
 - **Known Platform Boundaries ([KNOWN_LIMITATIONS.md](docs/n1-v2/KNOWN_LIMITATIONS.md)):** Render free tier uses ephemeral local container disk (`STORAGE_DRIVER=local`); WebSocket rooms & P2P `/pair` signaling are single-process without TURN relay servers; Hindi/Telugu OCR outputs preserve full Unicode in `.TXT`/`.JSON` while Searchable PDF skips non-WinAnsi glyphs; Media codecs depend on native WebCodecs/Web Audio availability per browser.
 

@@ -6,7 +6,7 @@ test.describe('N1 Homepage, Navigation & Onboarding E2E Suite', () => {
 
     // Check title and hero
     await expect(page).toHaveTitle(/N1/i);
-    await expect(page.locator('h1', { hasText: 'Share without trace.' })).toBeVisible();
+    await expect(page.locator('h1', { hasText: 'Temporary file sharing.' })).toBeVisible();
 
     // Check Badges
     await expect(page.locator('text=Anonymous • Zero-Account Platform')).toBeVisible();

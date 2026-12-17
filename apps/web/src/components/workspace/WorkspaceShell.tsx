@@ -27,6 +27,7 @@ import { sessionRecoveryManager } from '../../lib/recovery/session-recovery';
 import { scheduleRecoveryPersist } from '../../lib/recovery/studio-draft-bridge';
 import type { RecoverableAssetRef, SessionRecoverySnapshot } from '../../lib/recovery/types';
 import { WorkspaceToolLauncherModal } from './WorkspaceToolLauncherModal';
+import { useCommandShortcutLabel } from '../../hooks/useCommandShortcutLabel';
 import { cn } from '../../lib/utils';
 
 interface OwnerJobProgress {
@@ -44,6 +45,7 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
   const { toast } = useToast();
   const { favorites, recentTools } = useActivityPreferences();
   const { collections } = useCollections();
+  const { keycap: shortcutKeycap } = useCommandShortcutLabel();
 
   const [launcherOpen, setLauncherOpen] = useState(false);
   const [launcherTarget, setLauncherTarget] = useState<WorkspaceOpenMode>('new-tab');
@@ -583,14 +585,22 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
                       onClick={() => {
                         const dup = workspaceStore.duplicateTab(tab.tabId);
                         if (!dup.ok && dup.message) {
-                          toast({ variant: 'warning', title: 'Duplicate limit', description: dup.message });
+                          toast({ variant: 'warning', title: 'Instance limit', description: dup.message });
                         }
                       }}
-                      aria-label={`Duplicate ${tab.title}`}
-                      title="Open independent duplicate instance"
+                      aria-label={
+                        getRegisteredTool(tab.slug)?.supportsStateDuplication !== false
+                          ? `Duplicate ${tab.title}`
+                          : `Open another ${tab.title} instance`
+                      }
+                      title={
+                        getRegisteredTool(tab.slug)?.supportsStateDuplication !== false
+                          ? 'Duplicate inputs & settings into an independent tab'
+                          : 'Open another independent instance (file queue is not copied)'
+                      }
                       className="min-w-[24px] min-h-[28px] rounded text-[10px] text-n1-text-muted hover:text-n1-accent-text focus-ring cursor-pointer"
                     >
-                      ⧉
+                      {getRegisteredTool(tab.slug)?.supportsStateDuplication !== false ? '⧉' : '+'}
                     </button>
                     <button
                       type="button"
@@ -766,7 +776,7 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
                 variant="secondary"
                 onClick={() => window.dispatchEvent(new CustomEvent('n1:open-command-palette'))}
               >
-                Search Command Center (⌘K)
+                Search Command Center ({shortcutKeycap})
               </Button>
               <Link href="/dashboard">
                 <Button variant="secondary">Open Personal Dashboard</Button>

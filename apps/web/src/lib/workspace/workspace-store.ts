@@ -39,10 +39,55 @@ function makeIds(): { tabId: string; instanceId: string } {
   };
 }
 
+function isAssetReferenceRecord(value: unknown): value is {
+  id: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  backend: 'memory' | 'opfs' | 'indexeddb';
+  retention: 'temporary' | 'session';
+} {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const rec = value as Record<string, unknown>;
+  return (
+    typeof rec['id'] === 'string' &&
+    typeof rec['filename'] === 'string' &&
+    typeof rec['mimeType'] === 'string' &&
+    typeof rec['size'] === 'number' &&
+    (rec['backend'] === 'memory' || rec['backend'] === 'opfs' || rec['backend'] === 'indexeddb')
+  );
+}
+
+function cloneScopedValue(value: unknown, referencedAssetIds: Set<string>, depth = 0): unknown {
+  if (depth > 8 || value === null || value === undefined) return value;
+  const t = typeof value;
+  if (t === 'string' || t === 'number' || t === 'boolean') return value;
+  if (t === 'function' || t === 'symbol') return undefined;
+  if (value instanceof Date) return new Date(value.getTime());
+  if (typeof Blob !== 'undefined' && value instanceof Blob) {
+    // Never duplicate binary Blobs; unsupported raw binaries belong in SharedAssetStore references
+    return undefined;
+  }
+  if (Array.isArray(value)) {
+    return value.map(item => cloneScopedValue(item, referencedAssetIds, depth + 1));
+  }
+  if (t === 'object') {
+    if (isAssetReferenceRecord(value)) {
+      referencedAssetIds.add(value.id);
+      return { ...value };
+    }
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = cloneScopedValue(v, referencedAssetIds, depth + 1);
+    }
+    return out;
+  }
+  return undefined;
+}
+
 /**
  * In-memory multi-tool workspace coordinator holding session tabs, split-pane
- * topology, and per-instance scoped state WITHOUT persisting private user inputs
- * to localStorage. Full crash recovery belongs to Phase 17.
+ * topology, and per-instance scoped state cleanly isolated per tab instance.
  */
 export class N1WorkspaceStore {
   private state: WorkspaceState = {
@@ -279,7 +324,35 @@ export class N1WorkspaceStore {
     if (!source) {
       return { ok: false, errorCode: 'UNKNOWN_TOOL', message: 'Tab not found.' };
     }
-    return this.openTool(source.slug, 'new-tab');
+    const entry = getRegisteredTool(source.slug);
+    const created = this.openTool(source.slug, 'new-tab');
+    if (!created.ok || !created.tab) {
+      return created;
+    }
+
+    if (entry?.supportsStateDuplication !== false) {
+      const sourceSlots = this.instanceStates.get(source.instanceId);
+      if (sourceSlots && Object.keys(sourceSlots).length > 0) {
+        const referencedAssetIds = new Set<string>();
+        const clonedSlots: Record<string, unknown> = {};
+        for (const [slotKey, slotVal] of Object.entries(sourceSlots)) {
+          const cloned = cloneScopedValue(slotVal, referencedAssetIds);
+          if (cloned !== undefined) {
+            clonedSlots[slotKey] = cloned;
+          }
+        }
+        for (const assetId of referencedAssetIds) {
+          sharedAssetStore.retain(assetId, created.tab.instanceId);
+        }
+        this.instanceStates.set(created.tab.instanceId, clonedSlots);
+        if (source.dirty) {
+          this.markInstanceDirty(created.tab.instanceId, true);
+        }
+      }
+    }
+
+    const finalTab = this.state.tabs.find(t => t.tabId === created.tab!.tabId) ?? created.tab;
+    return { ok: true, tab: finalTab };
   }
 
   activateTab(tabId: string, preferredPane?: WorkspacePaneSide): void {

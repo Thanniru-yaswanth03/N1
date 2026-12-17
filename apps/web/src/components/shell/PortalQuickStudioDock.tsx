@@ -33,7 +33,7 @@ const PILLAR_DETAIL: Record<
     name: 'Drop Studio',
     badge: 'Server-Mediated Ephemeral',
     summary:
-      'Encrypted temporary transfers with passphrase hashing, burn-on-view limits, auto-expiry wipe, and 6-character recipient codes.',
+      'Temporary server-stored transfers over HTTPS with salted bcryptjs passphrases, single-opening view limits, auto-expiry wipe, and 6-character recipient codes.',
     href: '/drop',
     cta: 'Launch Drop →',
     accentClass: 'bg-n1-drop-soft text-n1-drop border-n1-drop-border',

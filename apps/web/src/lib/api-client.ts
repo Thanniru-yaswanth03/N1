@@ -180,7 +180,7 @@ export const apiClient = {
     );
 
     const json = await safeReadJson<ApiJsonEnvelope<Record<string, unknown>>>(res);
-    if (!res.ok || !json?.success || !json.data) {
+    if (!res.ok || !json?.success) {
       throw new ApiError(
         json?.error?.message || 'Failed to delete drop',
         json?.error?.code || 'DELETE_FAILED',

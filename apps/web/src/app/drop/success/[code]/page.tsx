@@ -188,7 +188,7 @@ export default function DropSuccessPage() {
               Drop #{code} Has Been Destroyed
             </h1>
             <p className="text-sm text-n1-text-secondary mt-1 max-w-md mx-auto">
-              All physical files and decrypted content have been permanently unlinked from storage. This drop can no longer be accessed.
+              All physical files have been unlinked from disk and the text payload cleared from the database. This drop can no longer be accessed.
             </p>
           </div>
 
@@ -500,7 +500,7 @@ export default function DropSuccessPage() {
               Are you sure you want to permanently delete Drop #{code}?
             </p>
             <p>
-              This action is immediate and irreversible. All physical files will be unlinked from disk and the text payload permanently purged from the database.
+              Once confirmed, all physical files are unlinked from disk and the text payload is cleared from the database (status metadata may remain).
             </p>
           </div>
 

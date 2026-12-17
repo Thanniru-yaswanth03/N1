@@ -484,7 +484,7 @@ export class DropService {
     }
 
     if (options?.unlockToken) {
-      if (verifyUnlockToken(options.unlockToken, drop.code, env.JWT_SECRET)) {
+      if (verifyUnlockToken(options.unlockToken, drop.code, env.JWT_SECRET, 'session')) {
         return true;
       }
     }
@@ -613,11 +613,11 @@ export class DropService {
       isOwner = verifyDeletionToken(options.ownerToken, drop.ownerDeleteTokenHash);
     }
 
-    // 2. Check if caller has an existing valid active view session token
+    // 2. Check if caller has an existing valid active view session token ('session' scope only)
     const tokenToCheck = options?.unlockToken || options?.viewToken;
     let isExistingSession = false;
     if (tokenToCheck) {
-      isExistingSession = verifyUnlockToken(tokenToCheck, drop.code, env.JWT_SECRET);
+      isExistingSession = verifyUnlockToken(tokenToCheck, drop.code, env.JWT_SECRET, 'session');
     }
 
     // 3. Status and Expiration Checks
@@ -698,8 +698,11 @@ export class DropService {
         );
       }
       newViewCount = viewResult.drop.viewCount;
-      // Issue session token so subsequent refreshes/previews/downloads in this session do not re-increment or fail
-      activeSessionToken = createUnlockToken(cleanCode, drop.expiresAt, env.JWT_SECRET);
+      // Password-protected view-limited drops issue download-only credentials so
+      // multi-file / ZIP downloads succeed in the active session without allowing fresh GET re-openings.
+      const issuedScope =
+        drop.passwordHash && drop.viewLimit !== null ? 'download' : 'session';
+      activeSessionToken = createUnlockToken(cleanCode, drop.expiresAt, env.JWT_SECRET, issuedScope);
     }
 
     if (isTextDrop) {
@@ -707,6 +710,7 @@ export class DropService {
         code: drop.code,
         status: 'ACTIVE',
         dropType: 'text',
+        requiresPassword: Boolean(drop.passwordHash),
         textContent: drop.textContent,
         createdAt: drop.createdAt.toISOString(),
         expiresAt: drop.expiresAt.toISOString(),
@@ -733,6 +737,7 @@ export class DropService {
       code: drop.code,
       status: 'ACTIVE',
       dropType: 'files',
+      requiresPassword: Boolean(drop.passwordHash),
       totalSizeBytes: drop.totalSizeBytes,
       fileCount: drop.fileCount,
       files: publicFiles,
@@ -750,6 +755,8 @@ export class DropService {
 
   /**
    * Submits a passphrase to unlock a password-protected Drop.
+   * Validates password without consuming a view on failure, then atomically consumes 1 view
+   * before releasing content or minting any session/download credential.
    */
   public async unlockDrop(code: string, password?: string): Promise<UnlockResult> {
     const cleanCode = (code || '').trim().toUpperCase();
@@ -781,12 +788,13 @@ export class DropService {
       throw new DropServiceError(401, 'INVALID_PASSWORD', 'The passphrase you entered is incorrect.');
     }
 
-    const unlockToken = createUnlockToken(cleanCode, drop.expiresAt, env.JWT_SECRET);
-    const dropPayload = await this.getDrop(cleanCode, { unlockToken });
+    // Do NOT pass a pre-minted unlockToken here; let getDrop atomically claim the view slot.
+    const dropPayload = await this.getDrop(cleanCode, { password });
+    const sessionOrDownloadToken = dropPayload.viewToken || '';
 
     return {
-      accessToken: unlockToken,
-      unlockToken,
+      accessToken: sessionOrDownloadToken,
+      unlockToken: sessionOrDownloadToken,
       drop: dropPayload,
     };
   }
@@ -816,7 +824,9 @@ export class DropService {
     }
 
     const tokenToCheck = options?.unlockToken || options?.viewToken;
-    const hasValidToken = tokenToCheck ? verifyUnlockToken(tokenToCheck, drop.code, env.JWT_SECRET) : false;
+    const hasValidToken = tokenToCheck
+      ? verifyUnlockToken(tokenToCheck, drop.code, env.JWT_SECRET, 'download')
+      : false;
     const isOwner = options?.ownerToken ? verifyDeletionToken(options.ownerToken, drop.ownerDeleteTokenHash) : false;
 
     if (drop.passwordHash) {
@@ -826,9 +836,13 @@ export class DropService {
       }
     }
 
-    // View-limit check: if view limit is reached, only authorized sessions (or owner) can download
-    if (drop.viewLimit !== null && drop.viewCount >= drop.viewLimit) {
-      if (!hasValidToken && !isOwner) {
+    // View-limit check: authorized session/download tokens and owners pass; direct untokenized hits consume a view atomically
+    if (drop.viewLimit !== null && !hasValidToken && !isOwner) {
+      const viewResult = await this.dropRepo.atomicIncrementViewIfAllowed(
+        drop._id.toString(),
+        drop.viewLimit
+      );
+      if (!viewResult.allowed) {
         throw new DropServiceError(
           410,
           'VIEW_LIMIT_REACHED',
@@ -890,7 +904,9 @@ export class DropService {
     }
 
     const tokenToCheck = options?.unlockToken || options?.viewToken;
-    const hasValidToken = tokenToCheck ? verifyUnlockToken(tokenToCheck, drop.code, env.JWT_SECRET) : false;
+    const hasValidToken = tokenToCheck
+      ? verifyUnlockToken(tokenToCheck, drop.code, env.JWT_SECRET, 'download')
+      : false;
     const isOwner = options?.ownerToken ? verifyDeletionToken(options.ownerToken, drop.ownerDeleteTokenHash) : false;
 
     if (drop.passwordHash) {
@@ -900,9 +916,13 @@ export class DropService {
       }
     }
 
-    // View-limit check: if view limit is reached, only authorized sessions (or owner) can download
-    if (drop.viewLimit !== null && drop.viewCount >= drop.viewLimit) {
-      if (!hasValidToken && !isOwner) {
+    // View-limit check: authorized session/download tokens and owners pass; direct untokenized hits consume a view atomically
+    if (drop.viewLimit !== null && !hasValidToken && !isOwner) {
+      const viewResult = await this.dropRepo.atomicIncrementViewIfAllowed(
+        drop._id.toString(),
+        drop.viewLimit
+      );
+      if (!viewResult.allowed) {
         throw new DropServiceError(
           410,
           'VIEW_LIMIT_REACHED',

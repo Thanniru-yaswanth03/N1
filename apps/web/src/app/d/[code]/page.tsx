@@ -89,7 +89,7 @@ export default function ViewDropPage() {
   const [isExpired, setIsExpired] = useState(false);
   const [expiredReason, setExpiredReason] = useState<'EXPIRED' | 'VIEW_LIMIT_REACHED' | 'DESTROYED'>('EXPIRED');
   const [expiredExplanation, setExpiredExplanation] = useState<string>(
-    'All associated files and encrypted text have been automatically deleted from our servers.'
+    'All associated files and text payloads have been removed from server storage.'
   );
   const [errorStatus, setErrorStatus] = useState<{
     code: string;
@@ -179,7 +179,7 @@ export default function ViewDropPage() {
           headers['Authorization'] = `Bearer ${activeToken}`;
         }
 
-        const res = await fetch(`/api/drop/${code}`, { headers });
+        const res = await fetch(`/api/drop/${code}`, { headers, cache: 'no-store' });
         const json = await res.json().catch(() => null);
 
         if (res.status === 410) {
@@ -237,7 +237,7 @@ export default function ViewDropPage() {
           return;
         }
 
-        if (json.data?.viewToken) {
+        if (json.data?.viewToken && !json.data?.requiresPassword) {
           setViewToken(json.data.viewToken);
           if (typeof window !== 'undefined') {
             try {
@@ -284,6 +284,7 @@ export default function ViewDropPage() {
       const res = await fetch(`/api/drop/${code}/unlock`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
         body: JSON.stringify({ password: unlockPassword }),
       });
 
@@ -291,6 +292,14 @@ export default function ViewDropPage() {
 
       if (res.status === 410) {
         setIsExpired(true);
+        const errCode = json?.error?.code;
+        if (errCode === 'VIEW_LIMIT_REACHED') {
+          setExpiredReason('VIEW_LIMIT_REACHED');
+        } else if (errCode === 'DROP_BURNED' || errCode === 'DROP_DELETED') {
+          setExpiredReason('DESTROYED');
+        } else {
+          setExpiredReason('EXPIRED');
+        }
         if (json?.error?.message) {
           setExpiredExplanation(json.error.message);
         }
@@ -587,7 +596,7 @@ export default function ViewDropPage() {
     return (
       <div className="max-w-[640px] mx-auto px-4 py-20">
         <Breadcrumbs items={[{ label: 'Drop', href: '/drop' }, { label: 'Loading', active: true }]} className="mb-6 justify-center" />
-        <LoadingOverlay message="Decrypting confidential drop payload..." />
+        <LoadingOverlay message="Loading Drop content..." />
       </div>
     );
   }
@@ -649,7 +658,7 @@ export default function ViewDropPage() {
             </h1>
             <p className="text-sm font-semibold text-rose-400">
               {isViewLimit
-                ? 'View limit reached.'
+                ? 'Maximum opening limit reached. Fresh unlocks and openings are now blocked.'
                 : isDestroyed
                 ? 'This Drop has been destroyed.'
                 : 'Expiration time elapsed.'}
@@ -658,8 +667,9 @@ export default function ViewDropPage() {
               {expiredExplanation}
             </p>
             <p className="text-xs text-n1-text-muted max-w-sm mx-auto">
-              N1 automatically purges all expired physical files and decrypted payload data to
-              ensure zero residue.
+              Expired, burned, or deleted Drops have their physical files unlinked from disk and
+              text payloads cleared from the database, while status metadata or moderation records
+              may remain.
             </p>
           </div>
 
@@ -755,8 +765,8 @@ export default function ViewDropPage() {
                 Passphrase Required
               </h1>
               <p className="text-xs text-n1-text-secondary mt-1 max-w-sm mx-auto">
-                The uploader protected this Drop with an end-to-end passphrase. Enter it below to
-                unlock and decrypt the content.
+                The uploader protected this Drop with a passphrase. Enter it below to unlock &amp;
+                download the content.
               </p>
             </div>
 
@@ -1045,7 +1055,7 @@ export default function ViewDropPage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-n1-text-secondary uppercase tracking-wider">
-                  Decrypted Text Payload
+                  Text Payload
                 </span>
                 {textStats && (
                   <span className="text-[11px] text-n1-text-muted">

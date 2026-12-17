@@ -16,58 +16,53 @@ import {
 
 const VIEW_MODE_STORAGE_KEY = 'n1_tools_view_mode';
 
-const PLANNED_STUDIOS: Array<{
-  phase: string;
+const DEDICATED_STUDIOS: Array<{
+  routeTag: string;
   name: string;
   summary: string;
-  href?: string;
+  href: string;
 }> = [
   {
-    phase: 'Phase 08 · Live',
+    routeTag: '/studio/image',
     name: 'Image Studio',
     summary: 'Non-destructive crop, resize, filters, target compression, watermarks, redaction, duplicates, palette & collage.',
     href: '/studio/image',
   },
   {
-    phase: 'Phase 09 · Live',
+    routeTag: '/studio/pdf',
     name: 'PDF Studio',
     summary: 'Merge, split, reorder, rotate, image/PDF convert, extract text, optimize, annotate, visually sign & scrub metadata.',
     href: '/studio/pdf',
   },
   {
-    phase: 'Phase 10 · Live',
+    routeTag: '/studio/developer',
     name: 'Developer Studio',
     summary: 'Data transforms (JSON/YAML/TOML/XML/CSV/TS), isolated code sandbox, browser API client, SQLite WASM, diff, JWT, logs & diagrams.',
     href: '/studio/developer',
   },
   {
-    phase: 'Phase 11 · Live',
+    routeTag: '/studio/file',
     name: 'File Studio',
-    summary: 'Non-destructive batch rename, safe ZIP manager, folder analytics, SHA-256 duplicates, integrity manifests, encoding normalization & AES-GCM encryption.',
+    summary: 'Non-destructive batch rename, safe ZIP manager, folder analytics, SHA-256 duplicates, integrity manifests, encoding normalization & AES-256-GCM encryption.',
     href: '/studio/file',
   },
   {
-    phase: 'Phase 12 · Live',
+    routeTag: '/studio/ocr',
     name: 'Local OCR Studio',
     summary: 'On-device Tesseract.js WASM OCR for English, Hindi & Telugu images and scanned PDFs with region crop, preprocessing, bounding boxes & searchable PDF export.',
     href: '/studio/ocr',
   },
   {
-    phase: 'Phase 13 · Live',
+    routeTag: '/studio/media',
     name: 'Audio & Video Studio',
     summary: 'Browser-local trimming, volume/normalize/fades, MP3/WAV/WebM/MP4/GIF transcoding, frame/audio extraction, mic/screen capture & SRT/VTT subtitles.',
     href: '/studio/media',
   },
   {
-    phase: 'Phase 14 · Live',
+    routeTag: '/flow',
     name: 'N1 Flow Automation',
     summary: 'Visual DAG workflow composer chaining local Image, PDF, Developer, File, OCR & Audio/Video steps with conditional branching, retry & JSON portability.',
     href: '/flow',
-  },
-  {
-    phase: 'Phase 13',
-    name: 'Audio & Video Studio',
-    summary: 'Isolated browser-local trimming, waveform inspection, and media extraction.',
   },
 ];
 
@@ -424,7 +419,7 @@ function ToolsCatalogContent() {
           })}
         </div>
       </div>
-      {/* ── Planned Future Studios (Honest Roadmap Disclosure) ── */}
+      {/* ── Dedicated N1 Studios ── */}
       <div className="mt-14 pt-8 border-t border-n1-border-subtle">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
           <div>
@@ -432,51 +427,33 @@ function ToolsCatalogContent() {
               N1 Dedicated Studios
             </h2>
             <p className="text-xs text-n1-text-secondary">
-              Image Studio is live in Phase 08; PDF, Developer, and Audio/Video Studios remain planned for Phases 09–13.
+              All six browser-local studios (Image, PDF, Developer, File, Local OCR, Audio &amp; Video) plus N1 Flow are live alongside the {TOOLS.length} standalone utilities above.
             </p>
           </div>
           <span className="self-start sm:self-auto px-2.5 py-1 rounded-md bg-n1-surface border border-n1-border text-[11px] font-mono text-n1-text-muted">
-            Studio Index
+            6 Studios + Flow
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {PLANNED_STUDIOS.map(studio =>
-            studio.href ? (
-              <Link
-                key={studio.name}
-                href={studio.href}
-                className="p-4 rounded-xl border border-n1-accent-border bg-n1-accent-soft/30 hover:border-n1-accent space-y-1.5 transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-n1-accent-text">
-                    {studio.phase}
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded bg-n1-success-soft border border-n1-success-border text-[10px] font-mono text-n1-success-text">
-                    Live →
-                  </span>
-                </div>
-                <h3 className="text-sm font-semibold text-n1-text-primary">{studio.name}</h3>
-                <p className="text-xs text-n1-text-secondary leading-relaxed">{studio.summary}</p>
-              </Link>
-            ) : (
-              <div
-                key={studio.name}
-                className="p-4 rounded-xl border border-dashed border-n1-border bg-n1-surface-recessed/50 space-y-1.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-n1-text-muted">
-                    {studio.phase}
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded bg-n1-surface border border-n1-border-subtle text-[10px] font-mono text-n1-text-muted">
-                    Planned
-                  </span>
-                </div>
-                <h3 className="text-sm font-semibold text-n1-text-primary">{studio.name}</h3>
-                <p className="text-xs text-n1-text-secondary leading-relaxed">{studio.summary}</p>
+          {DEDICATED_STUDIOS.map(studio => (
+            <Link
+              key={studio.name}
+              href={studio.href}
+              className="p-4 rounded-xl border border-n1-accent-border bg-n1-accent-soft/30 hover:border-n1-accent space-y-1.5 transition-colors focus-ring"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-mono text-n1-accent-text">
+                  {studio.routeTag}
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-n1-success-soft border border-n1-success-border text-[10px] font-mono text-n1-success-text">
+                  Live →
+                </span>
               </div>
-            )
-          )}
+              <h3 className="text-sm font-semibold text-n1-text-primary">{studio.name}</h3>
+              <p className="text-xs text-n1-text-secondary leading-relaxed">{studio.summary}</p>
+            </Link>
+          ))}
         </div>
       </div>
     </WorkspaceContainer>

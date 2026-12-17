@@ -36,6 +36,8 @@ interface ActiveDuelState {
   matchFinished: boolean;
   isFinalizing: boolean;
   rematchOfferedByPlayerId: string | null;
+  rematchCreating?: boolean;
+  rematchNextCode?: string;
   answerQueue?: Promise<void>;
 }
 
@@ -443,6 +445,12 @@ export class DuelWebSocketManager {
     } else if (state.matchFinished) {
       const results = duelRoomService.compileMatchResults(state.roomDoc);
       this.sendToWs(ws, { type: 'MATCH_FINISHED', results });
+      if (state.rematchOfferedByPlayerId && state.rematchOfferedByPlayerId !== playerId) {
+        this.sendToWs(ws, {
+          type: 'REMATCH_OFFERED',
+          fromPlayerId: state.rematchOfferedByPlayerId,
+        });
+      }
     }
   }
 
@@ -698,6 +706,16 @@ export class DuelWebSocketManager {
         if (!session) return;
         const state = this.activeRooms.get(session.roomCode);
         if (!state || !state.matchFinished) return;
+        if (state.rematchCreating || state.rematchNextCode) return;
+
+        // If the rival had already requested a rematch, mutual click accepts cleanly once
+        if (
+          state.rematchOfferedByPlayerId &&
+          state.rematchOfferedByPlayerId !== session.playerId
+        ) {
+          await this.executeRematchCreation(state, ws);
+          return;
+        }
 
         state.rematchOfferedByPlayerId = session.playerId;
         const otherWs = session.isHost ? state.opponentWs : state.hostWs;
@@ -720,6 +738,9 @@ export class DuelWebSocketManager {
           });
           return;
         }
+        if (state.rematchCreating || state.rematchNextCode) {
+          return;
+        }
         if (
           !state.rematchOfferedByPlayerId ||
           state.rematchOfferedByPlayerId === session.playerId
@@ -731,21 +752,45 @@ export class DuelWebSocketManager {
           return;
         }
 
-        try {
-          state.rematchOfferedByPlayerId = null;
-          const { room: newRoom } = await duelRoomService.createRematch(state.roomDoc);
-          this.broadcastToRoom(session.roomCode, {
-            type: 'REMATCH_ACCEPTED',
-            nextRoomCode: newRoom.code,
-          });
-        } catch (err: unknown) {
-          this.sendToWs(ws, {
-            type: 'ERROR',
-            message: err instanceof Error ? err.message : 'Failed to generate rematch',
-          });
-        }
+        await this.executeRematchCreation(state, ws);
         break;
       }
+    }
+  }
+
+  private async executeRematchCreation(state: ActiveDuelState, triggerWs: SessionWebSocket): Promise<void> {
+    if (state.rematchCreating || state.rematchNextCode) {
+      return;
+    }
+    state.rematchCreating = true;
+    try {
+      state.rematchOfferedByPlayerId = null;
+      const { room: newRoom, hostToken, opponentToken } = await duelRoomService.createRematch(
+        state.roomDoc
+      );
+      state.rematchNextCode = newRoom.code;
+
+      if (state.hostWs) {
+        this.sendToWs(state.hostWs, {
+          type: 'REMATCH_ACCEPTED',
+          nextRoomCode: newRoom.code,
+          sessionToken: hostToken,
+        });
+      }
+      if (state.opponentWs) {
+        this.sendToWs(state.opponentWs, {
+          type: 'REMATCH_ACCEPTED',
+          nextRoomCode: newRoom.code,
+          ...(opponentToken ? { sessionToken: opponentToken } : {}),
+        });
+      }
+    } catch (err: unknown) {
+      this.sendToWs(triggerWs, {
+        type: 'ERROR',
+        message: err instanceof Error ? err.message : 'Failed to generate rematch',
+      });
+    } finally {
+      state.rematchCreating = false;
     }
   }
 

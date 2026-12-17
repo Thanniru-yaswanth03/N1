@@ -129,9 +129,11 @@ export default function DuelRoomPage() {
 
   const connectWebSocket = (token?: string, customName?: string) => {
     let localPlayerId = '';
+    let localPlayerName = customName || '';
     const client = new DuelSocketClient({
       onLobbyState: data => {
         localPlayerId = data.currentUser.id;
+        localPlayerName = data.currentUser.name;
         setRoom(data.room);
         setPlayers(data.players);
         setCurrentUser(data.currentUser);
@@ -212,8 +214,17 @@ export default function DuelRoomPage() {
         setRematchOfferedBy(fromId);
       },
 
-      onRematchAccepted: nextCode => {
-        router.push(`/duel/${nextCode}`);
+      onRematchAccepted: ({ nextRoomCode, sessionToken }) => {
+        if (typeof window !== 'undefined') {
+          if (sessionToken) {
+            sessionStorage.setItem(`duel_token_${nextRoomCode}`, sessionToken);
+          }
+          const preservedName = localPlayerName || sessionStorage.getItem(`duel_name_${roomCode}`);
+          if (preservedName) {
+            sessionStorage.setItem(`duel_name_${nextRoomCode}`, preservedName);
+          }
+        }
+        router.push(`/duel/${nextRoomCode}`);
       },
 
       onError: msg => {

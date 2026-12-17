@@ -236,7 +236,7 @@ export async function extractEmbeddedPdfText(params: {
 
     const ocrNote =
       scannedPageNumbers.length > 0
-        ? `No embedded text layer found on page(s) ${scannedPageNumbers.join(', ')}. These pages appear scanned or raster-only; Phase 12 Local OCR is required to extract text from images without fabricating output.`
+        ? `No embedded text layer found on page(s) ${scannedPageNumbers.join(', ')}. These pages appear scanned or raster-only; open Local OCR Studio (/studio/ocr) to extract text from raster pages.`
         : undefined;
 
     const plainText = pages

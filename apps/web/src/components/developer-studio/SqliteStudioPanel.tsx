@@ -87,7 +87,15 @@ export function SqliteStudioPanel({
       const nextSchema = await client.inspectSchema();
       setSchema(nextSchema);
     } catch (err) {
+      // Clear stale results from prior runs so failed queries never display old rows
+      setExecution(null);
       setErrorMsg(err instanceof Error ? err.message : String(err));
+      try {
+        const nextSchema = await getClient().inspectSchema();
+        setSchema(nextSchema);
+      } catch {
+        // Ignore schema refresh error if worker was terminated
+      }
     } finally {
       setRunning(false);
     }

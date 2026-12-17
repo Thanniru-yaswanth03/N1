@@ -10,7 +10,7 @@ import { clipboardStore } from '../../../lib/clipboard/clipboard-store';
 export function WordCounterTool() {
   const [text, setText] = useWorkspaceScopedState(
     'word_counter_text',
-    'N1 is a privacy-first, zero-cost temporary file and text sharing platform. It delivers rapid, client-side encryption and processing with no tracking or data hoarding.'
+    'N1 pairs browser-local utilities and studios (including File Studio AES-256-GCM encryption) with temporary server-mediated Drop sharing and no tracking or user accounts.'
   );
 
   useIncomingToolHandoff('word-counter', handoff => {

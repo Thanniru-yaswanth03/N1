@@ -86,9 +86,13 @@ const DuelRoomSchema = new Schema<IDuelRoomDocument>(
     questionCount: {
       type: Number,
       required: true,
-      min: 3,
+      min: 1,
       max: 20,
       default: 10,
+    },
+    requestedQuestionCount: {
+      type: Number,
+      default: undefined,
     },
     status: {
       type: String,

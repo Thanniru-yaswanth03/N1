@@ -345,7 +345,7 @@ export function PdfStudioWorkbench({ instanceId }: { instanceId?: string }) {
       </nav>
 
       {/* Main 3-Pane Studio Workspace (Desktop) / Responsive Mobile Stage */}
-      <div className="grid grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)_328px] gap-3 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[204px_minmax(0,1fr)_292px] xl:grid-cols-[220px_minmax(0,1fr)_312px] gap-3 items-start">
         <div className="hidden lg:block h-full">
           <PdfThumbnailsRail
             controller={controller}
@@ -382,7 +382,7 @@ export function PdfStudioWorkbench({ instanceId }: { instanceId?: string }) {
 
         <aside
           aria-label="PDF Studio Inspector"
-          className="hidden lg:block rounded-2xl border border-n1-border bg-n1-surface p-3.5 max-h-[74vh] overflow-y-auto"
+          className="hidden lg:block rounded-2xl border border-n1-border bg-n1-surface p-3 max-h-[78vh] overflow-y-auto"
         >
           <PdfStudioInspectors
             controller={controller}

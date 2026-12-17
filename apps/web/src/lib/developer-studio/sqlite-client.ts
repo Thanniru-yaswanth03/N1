@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS tools_catalog (
   avg_latency_ms REAL NOT NULL
 );
 
-INSERT INTO tools_catalog (slug, category, offline_ready, avg_latency_ms) VALUES
+INSERT OR IGNORE INTO tools_catalog (slug, category, offline_ready, avg_latency_ms) VALUES
   ('json-formatter', 'developer', 1, 1.4),
   ('regex-tester', 'developer', 1, 2.8),
   ('pdf-studio', 'document', 1, 98.0),

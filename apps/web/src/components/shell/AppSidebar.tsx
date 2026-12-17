@@ -12,6 +12,7 @@ import { useWorkspaceState } from '../../lib/workspace/workspace-store';
 import { openClipboardDrawer, useClipboardItems } from '../../lib/clipboard/clipboard-store';
 import { openActivityDrawer, useProcessingJobs } from '../../lib/activity/activity-manager';
 import { useOfflinePwaState } from '../../lib/pwa/offline-manager';
+import { useCommandShortcutLabel } from '../../hooks/useCommandShortcutLabel';
 import { cn } from '../../lib/utils';
 
 interface SidebarQuickTool {
@@ -166,6 +167,7 @@ export function AppSidebar({
   const { stats: clipStats } = useClipboardItems();
   const { summary: jobSummary } = useProcessingJobs();
   const pwa = useOfflinePwaState();
+  const { keycap: shortcutKeycap, readable: shortcutReadable } = useCommandShortcutLabel();
   const [quickTools, setQuickTools] = useState<SidebarQuickTool[]>([]);
 
   useEffect(() => {
@@ -382,7 +384,7 @@ export function AppSidebar({
         <button
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('n1:open-command-palette'))}
-          title="Quick Search (Ctrl+K)"
+          title={`Quick Search (${shortcutReadable})`}
           className={cn(
             'w-full flex items-center min-h-[40px] rounded-lg text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised transition-colors focus-ring cursor-pointer',
             collapsed ? 'justify-center px-0' : 'justify-between px-3'
@@ -396,7 +398,7 @@ export function AppSidebar({
           </span>
           {!collapsed && (
             <kbd className="text-[10px] font-mono px-1 rounded bg-n1-surface-recessed border border-n1-border-subtle text-n1-text-muted">
-              ⌘K
+              {shortcutKeycap}
             </kbd>
           )}
         </button>

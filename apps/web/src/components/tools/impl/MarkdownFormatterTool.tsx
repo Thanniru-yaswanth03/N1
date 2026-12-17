@@ -14,7 +14,7 @@ export function MarkdownFormatterTool() {
   const isNarrowPane = Boolean(workspaceMeta?.isNarrowPane);
   const [md, setMd] = useWorkspaceScopedState(
     'markdown_src',
-    '# N1 Privacy Platform\n\n> Zero cost, privacy-first temporary text and file sharing.\n\n## Core Features\n\n- **Client-Side Encryption**\n- *Ephemeral Drops*\n- Reusable ToolCard & ToolLayout components\n\n```json\n{\n  "status": "ready",\n  "tools": 32\n}\n```\n'
+    '# N1 Privacy Platform\n\n> Free, privacy-first browser utilities and temporary sharing.\n\n## Core Features\n\n- **File Studio AES-256-GCM Encryption** (browser-local)\n- *Temporary Server-Mediated Drops*\n- Reusable ToolCard & ToolLayout components\n\n```json\n{\n  "status": "ready",\n  "tools": 32\n}\n```\n'
   );
 
   useIncomingToolHandoff('markdown-formatter', handoff => {
