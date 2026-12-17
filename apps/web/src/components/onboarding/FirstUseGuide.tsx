@@ -4,11 +4,13 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { TOOLS } from '../../lib/tools-data';
 import { BrandMark } from '../brand/BrandLogo';
+import { useCommandShortcutLabel } from '../../hooks/useCommandShortcutLabel';
 
 const STORAGE_KEY = 'n1_onboarding_dismissed_v1';
 
 export function FirstUseGuide() {
   const [isDismissed, setIsDismissed] = useState<boolean>(true);
+  const { keycap } = useCommandShortcutLabel();
 
   useEffect(() => {
     try {
@@ -120,11 +122,7 @@ export function FirstUseGuide() {
           <span>
             Tip: Press{' '}
             <kbd className="font-mono bg-n1-surface-raised px-1.5 py-0.5 rounded border border-n1-border text-n1-text-primary">
-              Ctrl
-            </kbd>{' '}
-            +{' '}
-            <kbd className="font-mono bg-n1-surface-raised px-1.5 py-0.5 rounded border border-n1-border text-n1-text-primary">
-              K
+              {keycap}
             </kbd>{' '}
             anywhere to open the Quick Launcher.
           </span>

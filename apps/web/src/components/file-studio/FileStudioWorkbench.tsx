@@ -217,16 +217,16 @@ export function FileStudioWorkbench() {
 
   return (
     <div className="space-y-4 pb-16 lg:pb-6">
-      <header className="rounded-2xl border border-n1-border bg-n1-surface p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="space-y-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-n1-text-primary">
-              N1 File Studio
-            </h1>
-            <Badge variant="success">100% Browser-Local</Badge>
-            <Badge variant="muted">{files.length} staged</Badge>
-          </div>
-          <p className="text-xs text-n1-text-secondary truncate">{activeMeta.description}</p>
+      <header className="rounded-2xl border border-n1-border bg-n1-surface px-4 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-n1-text-primary">
+            N1 File Studio
+          </h1>
+          <Badge variant="success">100% Browser-Local</Badge>
+          <Badge variant="muted">{files.length} staged</Badge>
+          <span className="hidden xl:inline text-xs text-n1-text-muted truncate">
+            {activeMeta.description}
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -325,8 +325,8 @@ export function FileStudioWorkbench() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <aside className="hidden lg:flex lg:col-span-3 xl:col-span-2 flex-col gap-1.5 p-2.5 rounded-2xl border border-n1-border bg-n1-surface sticky top-4">
+      <div className="grid grid-cols-1 lg:grid-cols-[192px_minmax(0,1fr)] gap-3 items-start">
+        <aside className="hidden lg:flex flex-col gap-1 p-2 rounded-2xl border border-n1-border bg-n1-surface sticky top-4">
           {SECTIONS.map(item => {
             const active = section === item.id;
             return (
@@ -357,7 +357,7 @@ export function FileStudioWorkbench() {
           })}
         </aside>
 
-        <section className="lg:col-span-9 xl:col-span-10 min-w-0 rounded-2xl border border-n1-border bg-n1-surface-recessed p-3 sm:p-4">
+        <section className="min-w-0 rounded-2xl border border-n1-border bg-n1-surface-recessed p-2.5 sm:p-3">
           {section === 'rename' && (
             <RenamePanel
               files={files}

@@ -2,6 +2,14 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.3-phase22] — 2026-12-17 (Branch: `n1-v2-refinement`)
+
+### Added & Refined
+- **Homepage Redesign (`apps/web/src/app/page.tsx`, `FirstUseGuide.tsx`):** Re-established first-viewport action hierarchy (**Primary:** `Share a file`, **Secondary:** compact `Enter Drop Code`, **Demonstration:** `Try a sample workflow ↓`) alongside interactive 3D `N1 Spatial Core`, replaced repetitive feature card grids with compact hairline module and studio directories, and adapted `FirstUseGuide` shortcut hint to platform labels.
+- **Genuine Interactive Local Flow Demo (`SampleWorkflowDemo.tsx`, `public/samples/n1-sample-photo.jpg`):** Added lazy-loaded browser-local N1 Flow demonstration running the `Apple Photo Optimizer` 4-node DAG against an original bundled `1920×1280` JPEG (`127,410 B`) or user-selected photo with adjustable output format (`JPEG`/`WebP`/`PNG`), max dimension (`800`/`1200`/`1600 px`), quality slider, EXIF metadata stripping, live node status stepper, visual preview comparison, and downloadable ZIP/image output with zero external uploads.
+- **Six-Studio Editing Proportions (`ImageStudioWorkbench`, `PdfStudioWorkbench`, `DeveloperStudioWorkbench`, `FileStudioWorkbench`, `OcrStudioWorkbench`, `MediaStudioWorkbench`):** Compacted top headers and narrowed left/right side rails so the primary editing canvas/code/media/PDF stage dominates desktop viewports while maintaining mobile sheets/switchers without overflow.
+- **Verification & Screenshots:** Passed `pnpm build` (`60/60` routes; `/` `8.92 kB` / `182 kB`, shared `106 kB`), `pnpm typecheck`, root & `@n1/web` `lint` (`0` errors), `7/7` `@n1/web` Vitest checks (`phase22-demo-and-layout`, `phase21-privacy-and-usability`), and `15/15` Chromium Playwright tests (`phase22-redesign-and-demo`, `phase21-consistency`, `homepage-onboarding`, `mobile-pillars`) across `320px–1440px` (`docs/n1-v2/PHASE_22_REPORT.md`, `docs/screenshots/n1-v2-phase22/`).
+
 ## [2.0.2-phase21] — 2026-12-17 (Branch: `n1-v2-refinement`)
 
 ### Fixed & Refined

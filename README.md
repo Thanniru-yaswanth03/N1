@@ -4,18 +4,22 @@
 
 N1 is an anonymous privacy instrument and browser-local creative/developer workbench uniting four ephemeral network & utility pillars (**Drop**, **Study Board**, **Quably Duel**, **32 Developer Tools**), **six full processing studios** (**Image**, **PDF**, **Developer**, **File**, **Local OCR**, **Audio & Video**), the **N1 Flow** DAG visual automation engine, **QR Device Pairing**, an **installable offline PWA**, opt-in **Session Recovery**, and a transparent **Privacy Center**.
 
-> **Current Development (`n1-v2-refinement`):** Live N1 2.0 on `main` (`4953841`) with Phase 20 functional fixes and Phase 21 privacy, terminology, catalog, Workspace duplication, Dashboard accessibility, and platform shortcut refinements ([Phase 20 Report](docs/n1-v2/PHASE_20_REPORT.md), [Phase 21 Report](docs/n1-v2/PHASE_21_REPORT.md)).
+> **Current Development (`n1-v2-refinement`):** Live N1 2.0 on `main` (`4953841`) with Phase 20 functional fixes, Phase 21 privacy/UX consistency fixes, and Phase 22 Portal redesign, interactive local sample workflow demo, and studio stage refinement ([Phase 20 Report](docs/n1-v2/PHASE_20_REPORT.md), [Phase 21 Report](docs/n1-v2/PHASE_21_REPORT.md), [Phase 22 Report](docs/n1-v2/PHASE_22_REPORT.md)).
 
 ---
 
 ## Visual Showcase
 
-![N1 2.0 Portal & Spatial Core](docs/screenshots/n1-v2-phase18/portal-desktop-dark.png)
-*Portal Workspace (`Precision Obsidian Dark`) — Interactive WebGL `N1 Spatial Core` synchronized bidirectionally with the Quick Studio Dock and SVG fallback (`Warm Mineral Paper Light` also supported across all routes).*
+![N1 2.0 Portal & Spatial Core](docs/screenshots/n1-v2-phase22/homepage-desktop.png)
+*Portal Workspace (`Warm Mineral Paper Light` & `Precision Obsidian Dark`) — Clear hierarchy (`Share a file`, `Enter Drop Code`, `Try a sample workflow`) paired with interactive WebGL `N1 Spatial Core` and SVG fallback.*
 
-| N1 Developer Studio (Obsidian Dark) | N1 Image Studio (Warm Mineral Paper Light) |
+| Sample Local Flow Demo (`/`) | N1 Image Studio Workbench (`/studio/image`) |
 |---|---|
-| ![Developer Studio Dark](docs/screenshots/n1-v2-phase18/developer-studio-desktop-dark.png) | ![Image Studio Light](docs/screenshots/n1-v2-phase18/image-studio-desktop-light.png) |
+| ![Sample Workflow Demo](docs/screenshots/n1-v2-phase22/sample-workflow-demo.png) | ![Image Studio Desktop](docs/screenshots/n1-v2-phase22/studio-redesigned-desktop.png) |
+
+| Mobile Homepage (`390×844`) | Developer Studio (`Obsidian Dark`) |
+|---|---|
+| ![Mobile Homepage](docs/screenshots/n1-v2-phase22/homepage-mobile.png) | ![Developer Studio Dark](docs/screenshots/n1-v2-phase18/developer-studio-desktop-dark.png) |
 
 ---
 

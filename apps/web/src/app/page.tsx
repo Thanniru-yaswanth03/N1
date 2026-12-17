@@ -1,15 +1,71 @@
 'use client';
 
 import React, { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button, Badge, Card } from '../components/ui';
+import { Button, Badge } from '../components/ui';
 import { FirstUseGuide } from '../components/onboarding/FirstUseGuide';
-import { PillarMotif } from '../components/brand/Graphics';
 import { N1SpatialCore } from '../components/spatial/N1SpatialCore';
 import type { BrandPillar } from '../components/brand/BrandLogo';
 import { PortalQuickStudioDock } from '../components/shell/PortalQuickStudioDock';
 import { TOOLS } from '../lib/tools-data';
+
+const SampleWorkflowDemo = dynamic(
+  () => import('../components/portal/SampleWorkflowDemo').then(m => m.SampleWorkflowDemo),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[360px] rounded-2xl border border-n1-border bg-n1-surface animate-pulse" />
+    ),
+  }
+);
+
+const PILLAR_INDEX = [
+  {
+    href: '/drop',
+    title: 'N1 Drop',
+    tag: 'Server-Mediated',
+    accent: 'text-n1-drop',
+    summary:
+      'Temporary HTTPS transfers up to 10 files / 200 MB or 10,000 text chars, 15m–7d expiry, salted bcryptjs passphrases, single-opening view limits & ZIP bundles.',
+  },
+  {
+    href: '/board',
+    title: 'Study Board',
+    tag: 'Live WebSocket',
+    accent: 'text-n1-board',
+    summary:
+      'Collaborative vector whiteboard with host kick & edit locks, follow-mode presentation, 9 academic templates, and PNG/SVG export.',
+  },
+  {
+    href: '/duel',
+    title: 'Quably Duel',
+    tag: '60s 1v1 Arena',
+    accent: 'text-n1-duel',
+    summary:
+      'Timed 1v1 technical sprints across 10 engineering tracks with unique deduplicated rounds and synchronized two-player rematches.',
+  },
+  {
+    href: '/tools',
+    title: 'Developer Toolbox',
+    tag: `${TOOLS.length} Browser-Local`,
+    accent: 'text-n1-tools',
+    summary:
+      'Zero-upload client utilities: Batch Image Converter (HEIC/AAE/WebP/AVIF), JSON, JWT, Regex Worker, Cron Parser, Diff & Calculators.',
+  },
+] as const;
+
+const STUDIO_INDEX = [
+  { href: '/studio/image', name: 'Image Studio', detail: 'Non-destructive edits, redaction, EXIF strip & ZIP' },
+  { href: '/studio/pdf', name: 'PDF Studio', detail: 'Thumbnails, merge, split, annotate & visual sign' },
+  { href: '/studio/developer', name: 'Developer Studio', detail: 'JSON/YAML/SQLite WASM, API client & sandbox' },
+  { href: '/studio/file', name: 'File Studio', detail: 'Batch rename, SHA-256 duplicates & AES-256-GCM' },
+  { href: '/studio/ocr', name: 'Local OCR Studio', detail: 'Browser WASM OCR (EN / HI / TE) & scanned PDFs' },
+  { href: '/studio/media', name: 'Audio & Video Studio', detail: 'Trim, normalize, MP3/MP4/GIF & SRT/VTT' },
+  { href: '/flow', name: 'N1 Flow', detail: '23-node visual DAG automation & preset library' },
+  { href: '/pair', name: 'QR Device Pair', detail: 'Single-use QR codes & WebRTC P2P file handoff' },
+] as const;
 
 export default function HomePage() {
   const router = useRouter();
@@ -32,12 +88,12 @@ export default function HomePage() {
   };
 
   return (
-    <div className="max-w-[1120px] mx-auto px-4 sm:px-6">
-      {/* ── Asymmetric Split Workspace Hero ── */}
-      <section className="pt-4 pb-10 md:pt-12 md:pb-16 border-b border-n1-border-subtle">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left Column: Editorial Statement + Instant Transfer Terminal */}
-          <div className="lg:col-span-7 space-y-6 text-left">
+    <div className="max-w-[1160px] mx-auto px-4 sm:px-6">
+      {/* ── First Viewport: Clear Action Hierarchy + Interactive Spatial Core ── */}
+      <section className="pt-4 pb-10 md:pt-10 md:pb-14 border-b border-n1-border-subtle">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          {/* Left Column: Primary / Secondary / Demo Hierarchy */}
+          <div className="lg:col-span-7 space-y-5 text-left">
             <div className="inline-flex flex-wrap items-center gap-2">
               <Badge variant="primary" dot>
                 Anonymous • Zero-Account Platform
@@ -50,14 +106,13 @@ export default function HomePage() {
               <span className="block text-n1-accent-text mt-1">Browser-local studios.</span>
             </h1>
 
-            <p className="max-w-[60ch] text-base sm:text-[17px] text-n1-text-secondary leading-relaxed">
-              An anonymous privacy instrument combining {TOOLS.length} browser-local tools and studios
-              with temporary server-mediated Drop transfers, Study Boards, and 1v1 Duels. Zero user
-              accounts and zero tracking cookies.
+            <p className="max-w-[58ch] text-base sm:text-[17px] text-n1-text-secondary leading-relaxed">
+              Send expiring files via Drop, collaborate on real-time whiteboards, or edit media,
+              PDFs, and code inside your browser—with zero sign-up or tracking cookies.
             </p>
 
-            {/* Primary Actions */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+            {/* Tier 1 (Primary) + Tier 3 (Product Demonstration) Actions */}
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1">
               <Link href="/drop" className="w-full sm:w-auto">
                 <Button
                   size="lg"
@@ -69,36 +124,44 @@ export default function HomePage() {
                     </svg>
                   }
                 >
-                  Create a Drop
+                  Share a file
                 </Button>
               </Link>
-              <Link href="/tools" className="w-full sm:w-auto">
-                <Button size="lg" variant="secondary" className="w-full sm:w-auto">
-                  Developer Toolbox ({TOOLS.length} Tools)
-                </Button>
+
+              <a
+                href="#sample-workflow"
+                className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-semibold text-n1-text-primary hover:bg-n1-surface-overlay hover:border-n1-accent-border transition-colors focus-ring w-full sm:w-auto"
+              >
+                Try a sample workflow ↓
+              </a>
+
+              <Link
+                href="/tools"
+                className="inline-flex items-center justify-center min-h-[44px] px-3.5 text-sm font-medium text-n1-text-secondary hover:text-n1-text-primary transition-colors focus-ring rounded-lg w-full sm:w-auto"
+              >
+                {TOOLS.length} Local Tools →
               </Link>
             </div>
 
-            {/* Integrated Drop Code Lookup Terminal */}
-            <div className="max-w-lg p-4 rounded-xl bg-n1-surface border border-n1-border shadow-sm">
-              <div className="flex items-center justify-between gap-2 mb-2.5">
+            {/* Tier 2: Secondary Action — Compact Drop Code Retrieval */}
+            <div className="max-w-lg rounded-xl bg-n1-surface border border-n1-border p-3.5">
+              <form
+                onSubmit={handleQuickLookup}
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
+              >
                 <label
                   htmlFor="homepage-drop-code-input"
-                  className="type-meta text-n1-text-secondary flex items-center gap-2"
+                  className="type-meta text-n1-text-secondary flex items-center gap-2 shrink-0 sm:pr-2"
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-n1-drop" aria-hidden="true" />
                   <span>Enter Drop Code</span>
                 </label>
-                <span className="text-[11px] font-mono text-n1-text-muted">6-char retrieval</span>
-              </div>
-
-              <form onSubmit={handleQuickLookup} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <input
                   id="homepage-drop-code-input"
                   name="dropCode"
                   aria-label="Enter 6-character Drop Code"
                   type="text"
-                  placeholder="e.g. 7K2M9X"
+                  placeholder="7K2M9X"
                   value={quickCode}
                   onChange={e => {
                     setQuickCode(e.target.value.toUpperCase());
@@ -107,9 +170,14 @@ export default function HomePage() {
                   maxLength={6}
                   autoComplete="off"
                   spellCheck="false"
-                  className="w-full sm:flex-1 min-h-[44px] bg-n1-surface-recessed border border-n1-border rounded-lg px-4 py-2 text-center sm:text-left text-base sm:text-sm font-mono tracking-[0.2em] uppercase text-n1-text-primary font-bold placeholder:tracking-normal placeholder:font-normal placeholder:text-n1-text-muted focus-ring"
+                  className="w-full sm:flex-1 min-h-[42px] bg-n1-surface-recessed border border-n1-border rounded-lg px-3.5 py-2 text-center sm:text-left text-base sm:text-sm font-mono tracking-[0.2em] uppercase text-n1-text-primary font-bold placeholder:tracking-normal placeholder:font-normal placeholder:text-n1-text-muted focus-ring"
                 />
-                <Button type="submit" variant="primary" size="md" className="w-full sm:w-auto shrink-0 font-semibold">
+                <Button
+                  type="submit"
+                  variant="secondary"
+                  size="md"
+                  className="w-full sm:w-auto shrink-0 font-semibold"
+                >
                   Open Drop →
                 </Button>
               </form>
@@ -122,24 +190,24 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Right Column: Progressive N1 Spatial Core (3D on capable GPUs, instant SVG fallback) */}
-          <div className="lg:col-span-5 space-y-3">
+          {/* Right Column: Interactive 3D Spatial Core Navigator */}
+          <div className="lg:col-span-5 space-y-2.5">
             <N1SpatialCore
               selectedPillar={activePillar}
               onSelectPillar={setActivePillar}
             />
-            <div className="grid grid-cols-2 gap-2.5 text-left">
-              <div className="p-3 rounded-lg bg-n1-surface border border-n1-border-subtle">
-                <span className="type-meta text-n1-text-muted block">Local Tools</span>
-                <span className="type-stat text-sm font-bold text-n1-text-primary mt-0.5 block">
-                  {TOOLS.length} Zero-Upload
-                </span>
+            <div className="grid grid-cols-3 divide-x divide-n1-border-subtle rounded-lg border border-n1-border-subtle bg-n1-surface text-left">
+              <div className="px-3 py-2">
+                <span className="text-[10px] font-mono uppercase text-n1-text-muted block">Local</span>
+                <span className="text-xs font-bold text-n1-text-primary">{TOOLS.length} Tools</span>
               </div>
-              <div className="p-3 rounded-lg bg-n1-surface border border-n1-border-subtle">
-                <span className="type-meta text-n1-text-muted block">Max Payload</span>
-                <span className="type-stat text-sm font-bold text-n1-text-primary mt-0.5 block">
-                  200 MB / 10 Files
-                </span>
+              <div className="px-3 py-2">
+                <span className="text-[10px] font-mono uppercase text-n1-text-muted block">Studios</span>
+                <span className="text-xs font-bold text-n1-text-primary">6 + Flow</span>
+              </div>
+              <div className="px-3 py-2">
+                <span className="text-[10px] font-mono uppercase text-n1-text-muted block">Drop Cap</span>
+                <span className="text-xs font-bold text-n1-text-primary">200 MB</span>
               </div>
             </div>
           </div>
@@ -155,169 +223,123 @@ export default function HomePage() {
         <FirstUseGuide />
       </div>
 
-      {/* ── Asymmetric Four-Pillar Studio Grid ── */}
-      <section id="capabilities" className="py-14 md:py-16">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+      {/* ── Interactive Browser-Local Flow Demonstration ── */}
+      <section id="sample-workflow" className="py-12 border-b border-n1-border-subtle space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <span className="type-meta text-n1-accent-text block mb-1.5">Modular Workspace</span>
-            <h2 className="type-title text-n1-text-primary">Platform Capabilities</h2>
+            <span className="type-meta text-n1-accent-text block mb-1">Interactive Product Demo</span>
+            <h2 className="type-title text-n1-text-primary">Try a sample workflow</h2>
           </div>
-          <p className="text-sm text-n1-text-secondary max-w-md">
-            Four distinct workspaces sharing one privacy architecture and semantic design token system.
+          <p className="text-xs text-n1-text-secondary max-w-md">
+            Adjust real optimization settings and execute the bundled N1 Flow pipeline right here—nothing leaves your device.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-          {/* Pillar 1: N1 Drop (7 cols) */}
-          <Link href="/drop" className="md:col-span-7 group focus-ring rounded-xl">
-            <Card variant="default" interactive className="p-6 h-full flex flex-col justify-between border-n1-border hover:border-n1-drop-border">
-              <div>
-                <div className="flex items-start justify-between gap-4 mb-5">
-                  <PillarMotif pillar="drop" />
-                  <Badge variant="drop" size="sm">
-                    Ephemeral Sharing
-                  </Badge>
-                </div>
-                <h3 className="text-xl font-display font-bold text-n1-text-primary mb-2 group-hover:text-n1-drop transition-colors">
-                  N1 Drop
-                </h3>
-                <p className="text-sm text-n1-text-secondary leading-relaxed mb-6 max-w-xl">
-                  Transfer up to 10 files (50 MB each, 200 MB total) or 10,000 characters of confidential text.
-                  Includes countdown presets (15m to 7d), salted bcryptjs passphrases, burn-after-reading,
-                  and streaming ZIP bundles.
-                </p>
-              </div>
-              <div className="text-xs text-n1-drop font-semibold flex items-center justify-between pt-3 border-t border-n1-border-subtle">
-                <span>Launch Drop Creator</span>
-                <span className="transition-transform group-hover:translate-x-1">→</span>
-              </div>
-            </Card>
-          </Link>
+        <SampleWorkflowDemo />
+      </section>
 
-          {/* Pillar 2: Developer Toolbox (5 cols) */}
-          <Link href="/tools" className="md:col-span-5 group focus-ring rounded-xl">
-            <Card variant="raised" interactive className="p-6 h-full flex flex-col justify-between border-n1-border hover:border-n1-tools-border">
-              <div>
-                <div className="flex items-start justify-between gap-4 mb-5">
-                  <PillarMotif pillar="tools" />
-                  <Badge variant="tools" size="sm">
-                    {TOOLS.length} Local Tools
-                  </Badge>
-                </div>
-                <h3 className="text-xl font-display font-bold text-n1-text-primary mb-2 group-hover:text-n1-tools transition-colors">
-                  Developer Toolbox
-                </h3>
-                <p className="text-sm text-n1-text-secondary leading-relaxed mb-6">
-                  {TOOLS.length} privacy-first utilities executing purely in browser memory and Web Workers:
-                  HEIC/AAE Batch Image Converter, JSON, JWT, Regex Worker, Cron scheduler, and PDF tools.
-                </p>
-              </div>
-              <div className="text-xs text-n1-tools font-semibold flex items-center justify-between pt-3 border-t border-n1-border-subtle">
-                <span>Browse All {TOOLS.length} Tools</span>
-                <span className="transition-transform group-hover:translate-x-1">→</span>
-              </div>
-            </Card>
+      {/* ── Structured Modular Directory (Replaces Repetitive Card Grids) ── */}
+      <section id="capabilities" className="py-12 border-b border-n1-border-subtle space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <span className="type-meta text-n1-accent-text block mb-1">Architecture Directory</span>
+            <h2 className="type-title text-n1-text-primary">Four pillars, six studios</h2>
+          </div>
+          <Link href="/workspace" className="text-xs font-semibold text-n1-accent-text hover:underline focus-ring rounded">
+            Open Multi-Tool Workspace →
           </Link>
+        </div>
 
-          {/* Pillar 3: Study Board (5 cols) */}
-          <Link href="/board" className="md:col-span-5 group focus-ring rounded-xl">
-            <Card variant="raised" interactive className="p-6 h-full flex flex-col justify-between border-n1-border hover:border-n1-board-border">
-              <div>
-                <div className="flex items-start justify-between gap-4 mb-5">
-                  <PillarMotif pillar="board" />
-                  <Badge variant="board" size="sm">
-                    Real-Time Canvas
-                  </Badge>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Core 4 Pillars Hairline Index */}
+          <div className="lg:col-span-6 rounded-xl border border-n1-border bg-n1-surface divide-y divide-n1-border-subtle">
+            {PILLAR_INDEX.map(item => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="flex items-start justify-between gap-4 p-4 hover:bg-n1-surface-raised transition-colors group focus-ring first:rounded-t-xl last:rounded-b-xl"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-display font-bold text-n1-text-primary group-hover:text-n1-accent-text transition-colors">
+                      {item.title}
+                    </h3>
+                    <span className={`text-[10px] font-mono ${item.accent}`}>{item.tag}</span>
+                  </div>
+                  <p className="text-xs text-n1-text-secondary leading-relaxed">{item.summary}</p>
                 </div>
-                <h3 className="text-xl font-display font-bold text-n1-text-primary mb-2 group-hover:text-n1-board transition-colors">
-                  Study Board
-                </h3>
-                <p className="text-sm text-n1-text-secondary leading-relaxed mb-6">
-                  Spatial collaborative whiteboard with 9 academic presets, WebSocket cursor presence,
-                  presenter follow mode, host moderation, and PNG/SVG/JSON exports.
-                </p>
-              </div>
-              <div className="text-xs text-n1-board font-semibold flex items-center justify-between pt-3 border-t border-n1-border-subtle">
-                <span>Open Collaborative Board</span>
-                <span className="transition-transform group-hover:translate-x-1">→</span>
-              </div>
-            </Card>
-          </Link>
+                <span className="text-xs font-mono text-n1-text-muted group-hover:text-n1-text-primary group-hover:translate-x-0.5 transition-transform pt-0.5 shrink-0">
+                  →
+                </span>
+              </Link>
+            ))}
+          </div>
 
-          {/* Pillar 4: Quably Duel (7 cols) */}
-          <Link href="/duel" className="md:col-span-7 group focus-ring rounded-xl">
-            <Card variant="default" interactive className="p-6 h-full flex flex-col justify-between border-n1-border hover:border-n1-duel-border">
-              <div>
-                <div className="flex items-start justify-between gap-4 mb-5">
-                  <PillarMotif pillar="duel" />
-                  <Badge variant="duel" size="sm">
-                    1v1 Live Arena
-                  </Badge>
+          {/* Dedicated Studios + Flow Compact Index */}
+          <div className="lg:col-span-6 rounded-xl border border-n1-border bg-n1-surface overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-n1-border-subtle bg-n1-surface-raised flex items-center justify-between text-xs">
+              <span className="font-semibold text-n1-text-primary">Browser-Local Studios &amp; Automation</span>
+              <Link href="/tools" className="text-n1-accent-text font-medium hover:underline">
+                View all →
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-n1-border-subtle">
+              {[0, 1].map(colIdx => (
+                <div key={colIdx} className="divide-y divide-n1-border-subtle">
+                  {STUDIO_INDEX.slice(colIdx * 4, colIdx * 4 + 4).map(st => (
+                    <Link
+                      key={st.href}
+                      href={st.href}
+                      className="flex items-center justify-between gap-2 px-4 py-3 hover:bg-n1-surface-raised transition-colors group focus-ring"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-n1-text-primary group-hover:text-n1-accent-text truncate">
+                          {st.name}
+                        </div>
+                        <div className="text-[11px] text-n1-text-muted truncate">{st.detail}</div>
+                      </div>
+                      <span className="text-xs text-n1-text-muted group-hover:text-n1-text-primary shrink-0">
+                        →
+                      </span>
+                    </Link>
+                  ))}
                 </div>
-                <h3 className="text-xl font-display font-bold text-n1-text-primary mb-2 group-hover:text-n1-duel transition-colors">
-                  Quably Duel
-                </h3>
-                <p className="text-sm text-n1-text-secondary leading-relaxed mb-6 max-w-xl">
-                  60-second real-time 1v1 technical sprint arena. Authoritative server timer,
-                  synchronized WebSocket scoring, speed bonuses, and instant peer rematches across 10 engineering tracks.
-                </p>
-              </div>
-              <div className="text-xs text-n1-duel font-semibold flex items-center justify-between pt-3 border-t border-n1-border-subtle">
-                <span>Enter Duel Arena</span>
-                <span className="transition-transform group-hover:translate-x-1">→</span>
-              </div>
-            </Card>
-          </Link>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* ── Architectural Principles Strip (Flat Hairline Table Grid) ── */}
-      <section className="pb-16">
-        <div className="rounded-xl border border-n1-border bg-n1-surface overflow-hidden">
-          <div className="px-6 py-5 border-b border-n1-border-subtle bg-n1-surface-raised flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h2 className="type-section text-n1-text-primary">Local Tools &amp; Temporary Server Pillars</h2>
-              <p className="text-xs text-n1-text-secondary mt-0.5">
-                Browser-local tools never upload files; Drop, Board, and Duel hold data temporarily on servers until expiry, burn, or cleanup.
-              </p>
-            </div>
-            <Badge variant="gold" size="sm">
-              Explicit Privacy Boundaries
-            </Badge>
+      {/* ── Explicit Privacy Boundaries Table ── */}
+      <section className="py-10">
+        <div className="rounded-xl border border-n1-border bg-n1-surface grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-n1-border-subtle">
+          <div className="p-4 space-y-1">
+            <span className="type-meta text-n1-accent-text block">01 • Identity</span>
+            <h3 className="text-xs font-bold text-n1-text-primary">Zero Accounts</h3>
+            <p className="text-xs text-n1-text-secondary leading-relaxed">
+              No sign-ups, tracking cookies, or user profiles across tools or rooms.
+            </p>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-n1-border-subtle">
-            <div className="p-5 space-y-2">
-              <span className="type-meta text-n1-accent-text block">01 • Identity</span>
-              <h3 className="text-sm font-bold text-n1-text-primary">Zero Accounts</h3>
-              <p className="text-xs text-n1-text-secondary leading-relaxed">
-                No sign-ups, email lists, tracking cookies, or persistent user profiles.
-              </p>
-            </div>
-
-            <div className="p-5 space-y-2">
-              <span className="type-meta text-n1-error-text block">02 • Server Drop</span>
-              <h3 className="text-sm font-bold text-n1-text-primary">Temporary Storage</h3>
-              <p className="text-xs text-n1-text-secondary leading-relaxed">
-                Drop files unlink and text clears on expiry, view limit, or deletion; minimal status and moderation records may remain.
-              </p>
-            </div>
-
-            <div className="p-5 space-y-2">
-              <span className="type-meta text-n1-tools block">03 • Execution</span>
-              <h3 className="text-sm font-bold text-n1-text-primary">Browser-Local Computing</h3>
-              <p className="text-xs text-n1-text-secondary leading-relaxed">
-                All {TOOLS.length} tools and File Studio AES-256-GCM encryption compute strictly in local Workers, Canvas, and Web Crypto.
-              </p>
-            </div>
-
-            <div className="p-5 space-y-2">
-              <span className="type-meta text-n1-success-text block">04 • Passphrases</span>
-              <h3 className="text-sm font-bold text-n1-text-primary">Salted bcryptjs Protection</h3>
-              <p className="text-xs text-n1-text-secondary leading-relaxed">
-                Drop passphrases use 12-round salted bcryptjs verification with scoped HMAC tokens.
-              </p>
-            </div>
+          <div className="p-4 space-y-1">
+            <span className="type-meta text-n1-error-text block">02 • Server Drop</span>
+            <h3 className="text-xs font-bold text-n1-text-primary">Temporary Storage</h3>
+            <p className="text-xs text-n1-text-secondary leading-relaxed">
+              Files unlink and text clears on expiry, view limit, or burn; minimal status/moderation logs may remain.
+            </p>
+          </div>
+          <div className="p-4 space-y-1">
+            <span className="type-meta text-n1-tools block">03 • Local Processing</span>
+            <h3 className="text-xs font-bold text-n1-text-primary">Zero-Upload Studios</h3>
+            <p className="text-xs text-n1-text-secondary leading-relaxed">
+              All {TOOLS.length} tools, 6 studios &amp; File Studio AES-256-GCM run inside browser Workers/Crypto.
+            </p>
+          </div>
+          <div className="p-4 space-y-1">
+            <span className="type-meta text-n1-success-text block">04 • Passphrases</span>
+            <h3 className="text-xs font-bold text-n1-text-primary">12-Round bcryptjs</h3>
+            <p className="text-xs text-n1-text-secondary leading-relaxed">
+              Protected Drops verify passphrases with salted bcryptjs and single-opening view limits.
+            </p>
           </div>
         </div>
       </section>
