@@ -67,7 +67,8 @@ export class DuelRoomService {
       connected: true,
     };
 
-    const questions = sampleDuelQuestions(params.category, params.difficulty, params.questionCount);
+    const requestedQuestionCount = params.questionCount ?? 10;
+    const questions = sampleDuelQuestions(params.category, params.difficulty, requestedQuestionCount);
     const now = new Date();
     // Duel rooms expire after 2 hours
     const expiresAt = new Date(now.getTime() + 2 * 60 * 60 * 1000);
@@ -77,6 +78,7 @@ export class DuelRoomService {
       category: params.category,
       difficulty: params.difficulty,
       questionCount: questions.length,
+      ...(questions.length < requestedQuestionCount ? { requestedQuestionCount } : {}),
       status: 'WAITING_FOR_OPPONENT',
       host: hostPlayer,
       opponent: null,
@@ -129,6 +131,9 @@ export class DuelRoomService {
       category: room.category,
       difficulty: room.difficulty,
       questionCount: room.questionCount,
+      ...(room.requestedQuestionCount && room.requestedQuestionCount > room.questionCount
+        ? { requestedQuestionCount: room.requestedQuestionCount }
+        : {}),
       status: room.status,
       hostName: room.host.name,
       opponentName: room.opponent?.name,
@@ -334,18 +339,84 @@ export class DuelRoomService {
   }
 
   /**
-   * Creates a rematch room using the settings of an existing room.
+   * Creates a synchronized rematch room preserving both authenticated players' names/colors,
+   * issuing distinct fresh bearer credentials for host and opponent, and resetting scores/questions.
    */
   async createRematch(
     oldRoom: IDuelRoomDocument,
     hostPlayerName?: string
-  ): Promise<{ room: IDuelRoomDocument; hostToken: string }> {
-    return this.createRoom({
+  ): Promise<{ room: IDuelRoomDocument; hostToken: string; opponentToken: string | null }> {
+    let code = generateDropCode();
+    let attempts = 0;
+    while (await this.roomRepo.findByCode(code)) {
+      attempts++;
+      if (attempts > 10) {
+        throw new Error('Failed to generate unique rematch room code');
+      }
+      code = generateDropCode();
+    }
+
+    const hostPublicId = `host_${crypto.randomBytes(8).toString('hex')}`;
+    const hostToken = `dt_${crypto.randomBytes(24).toString('hex')}`;
+    const hostTokenHash = hashToken(hostToken);
+
+    const hostPlayer: DuelPlayer = {
+      id: hostPublicId,
+      name: (hostPlayerName || oldRoom.host.name || 'Challenger').trim().slice(0, 24) || 'Challenger',
+      color: oldRoom.host.color || '#6366f1',
+      isHost: true,
+      score: 0,
+      currentQuestionIndex: 0,
+      answers: [],
+      isFinished: false,
+      connected: false,
+    };
+
+    let opponentToken: string | null = null;
+    let opponentTokenHash: string | null = null;
+    let opponentPlayer: DuelPlayer | null = null;
+
+    if (oldRoom.opponent) {
+      const oppPublicId = `opp_${crypto.randomBytes(8).toString('hex')}`;
+      opponentToken = `dt_${crypto.randomBytes(24).toString('hex')}`;
+      opponentTokenHash = hashToken(opponentToken);
+      opponentPlayer = {
+        id: oppPublicId,
+        name: (oldRoom.opponent.name || 'Rival').trim().slice(0, 24) || 'Rival',
+        color: oldRoom.opponent.color || '#ec4899',
+        isHost: false,
+        score: 0,
+        currentQuestionIndex: 0,
+        answers: [],
+        isFinished: false,
+        connected: false,
+      };
+    }
+
+    const targetCount = oldRoom.requestedQuestionCount ?? oldRoom.questionCount ?? 10;
+    const questions = sampleDuelQuestions(oldRoom.category, oldRoom.difficulty, targetCount);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+
+    const room = await this.roomRepo.create({
+      code,
       category: oldRoom.category,
       difficulty: oldRoom.difficulty,
-      questionCount: oldRoom.questionCount,
-      hostName: hostPlayerName || oldRoom.host.name,
+      questionCount: questions.length,
+      ...(questions.length < targetCount ? { requestedQuestionCount: targetCount } : {}),
+      status: 'WAITING_FOR_OPPONENT',
+      host: hostPlayer,
+      opponent: opponentPlayer,
+      hostTokenHash,
+      opponentTokenHash,
+      questions,
+      matchDurationSeconds: 60,
+      createdAt: now,
+      expiresAt,
+      isExpired: false,
     });
+
+    return { room, hostToken, opponentToken };
   }
 }
 

@@ -73,6 +73,7 @@ export interface IDuelRoom {
   category: DuelCategory;
   difficulty: DuelDifficulty;
   questionCount: number;
+  requestedQuestionCount?: number;
   status: DuelRoomStatus;
   host: DuelPlayer;
   opponent: DuelPlayer | null;
@@ -92,6 +93,7 @@ export interface DuelRoomSummary {
   category: DuelCategory;
   difficulty: DuelDifficulty;
   questionCount: number;
+  requestedQuestionCount?: number;
   status: DuelRoomStatus;
   hostName: string;
   opponentName?: string;
@@ -180,5 +182,5 @@ export type DuelSocketServerMessage =
   | { type: 'OPPONENT_RECONNECTED' }
   | { type: 'OPPONENT_FORFEITED'; winnerId: string }
   | { type: 'REMATCH_OFFERED'; fromPlayerId: string }
-  | { type: 'REMATCH_ACCEPTED'; nextRoomCode: string }
+  | { type: 'REMATCH_ACCEPTED'; nextRoomCode: string; sessionToken?: string }
   | { type: 'ERROR'; message: string };

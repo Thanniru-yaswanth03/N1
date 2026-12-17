@@ -25,6 +25,7 @@ export function DuelResults({
 }: DuelResultsProps) {
   const router = useRouter();
   const [rematchRequested, setRematchRequested] = useState(false);
+  const [rematchAccepting, setRematchAccepting] = useState(false);
   const [expandedQuestion, setExpandedQuestion] = useState<string | null>(null);
   const [boardRoomInput, setBoardRoomInput] = useState('');
   const [boardHandoffFeedback, setBoardHandoffFeedback] = useState<string | null>(null);
@@ -38,8 +39,11 @@ export function DuelResults({
 
   const handleRematchClick = () => {
     if (rematchOfferedBy) {
+      if (rematchAccepting) return;
+      setRematchAccepting(true);
       onAcceptRematch();
     } else {
+      if (rematchRequested) return;
       setRematchRequested(true);
       onRequestRematch();
     }
@@ -182,10 +186,13 @@ export function DuelResults({
           <Button
             variant="primary"
             size="md"
+            disabled={rematchAccepting || (rematchRequested && !rematchOfferedBy)}
             onClick={handleRematchClick}
             className="w-full sm:w-auto gap-2"
           >
-            {rematchOfferedBy ? (
+            {rematchAccepting ? (
+              'Starting Rematch...'
+            ) : rematchOfferedBy ? (
               'Accept Rematch Offer!'
             ) : rematchRequested ? (
               'Waiting for Rival...'

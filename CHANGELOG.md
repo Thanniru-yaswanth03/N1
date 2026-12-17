@@ -2,6 +2,15 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.1-phase20] — 2026-12-17 (Branch: `n1-v2-refinement`)
+
+### Fixed
+- **Drop One-Opening Max View Enforcement (`tokens.ts`, `drop.service.ts`, `drop.router.ts`, `d/[code]/page.tsx`, `drop/page.tsx`, `api-client.ts`):** Removed the reusable pre-minted `session` unlock bypass in `unlockDrop()`; passphrase unlocks now execute atomic view consumption (`atomicIncrementViewIfAllowed` / atomic burn) before releasing content, enforce `download`-scoped unlock tokens (max 15m TTL) for multi-file and ZIP downloads only, enforce atomic view checks on direct untokenized file/ZIP hits, set `Cache-Control: no-store, no-cache, must-revalidate, private` + `Pragma: no-cache`, prevent `sessionStorage` replay (`n1_vt_${code}`) on passphrase-protected Drops, clarify view-limit UI copy, and fix `apiClient.deleteDrop()` failing on `200 { success: true }` responses without `data`.
+- **Duel Unique Question Selection & Bank Expansion (`duel-question-bank.ts`, `duel-room.service.ts`, `duel.schema.ts`, `duel-room.model.ts`, `duel.ts`, `DuelLobby.tsx`):** Deduplicated questions via normalized content+snippet keys (`normalizeQuestionContentKey`), enforced strict category/difficulty filtering without replacement or `-dupN` looping, lowered validation/room schema constraints to `min(3)` HTTP / `min(1)` shortened DB rounds with clear `DuelLobby` notice (`requestedQuestionCount`), and expanded `python` (+7), `java` (+8), `javascript` (+11), `sql` (+6), and `brain-puzzles` (+1).
+- **Duel Synchronized Rematch Lifecycle (`duel-room.service.ts`, `duel.socket.ts`, `duel-client.ts`, `duel/[code]/page.tsx`, `DuelResults.tsx`):** Pre-populated preserved host/opponent identities (`host`, `opponent`) with fresh per-player `sessionToken`s delivered directly over each authenticated socket, reset round scores/answers, added `rematchCreating`/`rematchNextCode` guards and UI button lock against duplicate rematch rooms, and skipped nickname entry on Round 2 transition.
+- **SQLite Studio Idempotent Seed & Failure Clearing (`sqlite-client.ts`, `SqliteStudioPanel.tsx`):** Updated starter `tools_catalog` seed to `INSERT OR IGNORE INTO tools_catalog` so user rows/tables remain intact on rerun, and cleared stale `Result Set #1` state (`setExecution(null)`) on SQL errors.
+- **Verification:** Passed `pnpm build` (`60/60` routes, `106 kB` shared First Load JS), `pnpm typecheck`, root & web `lint` (`0` errors), `43/43` `@n1/validation` tests, `89/89` targeted `@n1/api` tests (5 suites including `phase20-functionality-fixes.test.ts`), `1/1` `@n1/web` test (`phase20-sqlite-and-duel-ui.test.ts`), and `15/15` focused Chromium Playwright tests (`phase20-fixes.spec.ts`, `features.spec.ts`, `duel-multiplayer.spec.ts`, `phase10-developer-studio.spec.ts`) (`docs/n1-v2/PHASE_20_REPORT.md`).
+
 ## [2.0.0-phase19-rc] — 2026-12-17 (Branch: `n1-v2`)
 
 ### Security, QA & Release Candidate Hardening

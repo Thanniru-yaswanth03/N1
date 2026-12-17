@@ -127,6 +127,16 @@ export function DuelLobby({ room, players, currentUser, countdownSeconds }: Duel
                   <div className="text-sm font-semibold text-n1-success-text">100 + Speed Bonus</div>
                 </div>
               </div>
+
+              {room.requestedQuestionCount && room.questionCount < room.requestedQuestionCount && (
+                <div
+                  role="status"
+                  className="rounded-lg border border-n1-warning-border bg-n1-warning-soft px-3 py-2 text-[11px] text-n1-warning-text leading-snug"
+                >
+                  Shortened round: {room.questionCount} of {room.requestedQuestionCount} requested unique{' '}
+                  {categoryMeta?.name || room.category} ({room.difficulty}) questions available without repeats.
+                </div>
+              )}
             </div>
           </div>
 

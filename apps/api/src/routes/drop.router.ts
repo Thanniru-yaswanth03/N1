@@ -275,6 +275,8 @@ dropRouter.post(
   unlockRateLimiter,
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+      res.setHeader('Pragma', 'no-cache');
       const code = req.params['code'] as string;
       const password = req.body?.password;
       const result = await dropService.unlockDrop(code, password);
@@ -308,6 +310,8 @@ dropRouter.get(
       const isInline = req.query['inline'] === 'true' || req.query['preview'] === 'true';
       const dispositionType = isInline ? 'inline' : 'attachment';
 
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+      res.setHeader('Pragma', 'no-cache');
       const safeOriginalName = sanitizeFilename(fileDoc.originalName);
       res.setHeader('Content-Type', fileDoc.mimeType || 'application/octet-stream');
       res.setHeader('Content-Length', fileDoc.fileSizeBytes);
@@ -350,6 +354,8 @@ async function handleZipDownload(req: Request, res: Response, next: NextFunction
 
     const { drop, files } = await dropService.getFilesForZip(code, auth);
 
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', `attachment; filename="${drop.code}_files.zip"`);
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -410,6 +416,8 @@ dropRouter.get(
   codeLookupRateLimiter,
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+      res.setHeader('Pragma', 'no-cache');
       const rawCode = req.params['code'];
       const code = typeof rawCode === 'string' ? rawCode : '';
       const result = await dropService.getDropMetadata(code);
@@ -434,6 +442,8 @@ dropRouter.get(
   codeLookupRateLimiter,
   async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+      res.setHeader('Pragma', 'no-cache');
       const rawCode = req.params['code'];
       const code = typeof rawCode === 'string' ? rawCode : '';
       const auth = extractAuth(req, res);

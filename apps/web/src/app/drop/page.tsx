@@ -753,12 +753,16 @@ export default function CreateDropPage() {
                   className="w-full bg-n1-surface-raised border border-n1-border text-n1-text-primary text-xs rounded-lg px-3 py-2 focus-ring"
                 >
                   <option value="none">Unlimited views</option>
-                  <option value="1">1 view (Auto-expire after 1 view)</option>
+                  <option value="1">1 view (Locks after 1 opening)</option>
                   <option value="2">2 views</option>
                   <option value="5">5 views</option>
                   <option value="10">10 views</option>
                   <option value="custom">Custom view limit...</option>
                 </select>
+
+                <p className="text-[11px] text-n1-text-muted leading-snug">
+                  Counts once per opening or successful unlock. Failed passphrases, metadata checks, and multi-file/ZIP downloads in that opened session do not use extra views.
+                </p>
 
                 {viewLimitOption === 'custom' && (
                   <input

@@ -179,7 +179,7 @@ export default function ViewDropPage() {
           headers['Authorization'] = `Bearer ${activeToken}`;
         }
 
-        const res = await fetch(`/api/drop/${code}`, { headers });
+        const res = await fetch(`/api/drop/${code}`, { headers, cache: 'no-store' });
         const json = await res.json().catch(() => null);
 
         if (res.status === 410) {
@@ -237,7 +237,7 @@ export default function ViewDropPage() {
           return;
         }
 
-        if (json.data?.viewToken) {
+        if (json.data?.viewToken && !json.data?.requiresPassword) {
           setViewToken(json.data.viewToken);
           if (typeof window !== 'undefined') {
             try {
@@ -284,6 +284,7 @@ export default function ViewDropPage() {
       const res = await fetch(`/api/drop/${code}/unlock`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
         body: JSON.stringify({ password: unlockPassword }),
       });
 
@@ -291,6 +292,14 @@ export default function ViewDropPage() {
 
       if (res.status === 410) {
         setIsExpired(true);
+        const errCode = json?.error?.code;
+        if (errCode === 'VIEW_LIMIT_REACHED') {
+          setExpiredReason('VIEW_LIMIT_REACHED');
+        } else if (errCode === 'DROP_BURNED' || errCode === 'DROP_DELETED') {
+          setExpiredReason('DESTROYED');
+        } else {
+          setExpiredReason('EXPIRED');
+        }
         if (json?.error?.message) {
           setExpiredExplanation(json.error.message);
         }
@@ -649,7 +658,7 @@ export default function ViewDropPage() {
             </h1>
             <p className="text-sm font-semibold text-rose-400">
               {isViewLimit
-                ? 'View limit reached.'
+                ? 'Maximum opening limit reached. Fresh unlocks and openings are now blocked.'
                 : isDestroyed
                 ? 'This Drop has been destroyed.'
                 : 'Expiration time elapsed.'}

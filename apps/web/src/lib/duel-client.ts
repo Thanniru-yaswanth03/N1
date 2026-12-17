@@ -136,7 +136,7 @@ export interface DuelSocketCallbacks {
   onOpponentReconnected?: () => void;
   onOpponentForfeited?: (winnerId: string) => void;
   onRematchOffered?: (fromPlayerId: string) => void;
-  onRematchAccepted?: (nextRoomCode: string) => void;
+  onRematchAccepted?: (data: { nextRoomCode: string; sessionToken?: string }) => void;
   onError?: (message: string) => void;
   onConnectionChange?: (connected: boolean) => void;
 }
@@ -308,7 +308,10 @@ export class DuelSocketClient {
         this.callbacks.onRematchOffered?.(message.fromPlayerId);
         break;
       case 'REMATCH_ACCEPTED':
-        this.callbacks.onRematchAccepted?.(message.nextRoomCode);
+        this.callbacks.onRematchAccepted?.({
+          nextRoomCode: message.nextRoomCode,
+          sessionToken: message.sessionToken,
+        });
         break;
       case 'ERROR':
         this.callbacks.onError?.(message.message);

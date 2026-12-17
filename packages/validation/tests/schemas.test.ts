@@ -244,6 +244,17 @@ describe('N1 Phase 15: Validation Schemas Unit Tests', () => {
         hostName: 'SpeedCoder',
       });
       expect(result.success).toBe(true);
+
+      const threeQ = createDuelRoomSchema.safeParse({
+        category: 'java',
+        difficulty: 'medium',
+        questionCount: 3,
+        hostName: 'ShortMatch',
+      });
+      expect(threeQ.success).toBe(true);
+
+      expect(createDuelRoomSchema.safeParse({ questionCount: 2 }).success).toBe(false);
+      expect(createDuelRoomSchema.safeParse({ questionCount: 21 }).success).toBe(false);
     });
 
     it('validates joinDuelRoomSchema', () => {

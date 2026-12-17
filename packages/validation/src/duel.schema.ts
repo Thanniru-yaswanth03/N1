@@ -21,8 +21,8 @@ export const createDuelRoomSchema = z.object({
   questionCount: z
     .number()
     .int('Question count must be an integer')
-    .min(5, 'Minimum 5 questions')
-    .max(15, 'Maximum 15 questions')
+    .min(3, 'Minimum 3 questions')
+    .max(20, 'Maximum 20 questions')
     .optional()
     .default(10),
   hostName: z
