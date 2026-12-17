@@ -89,7 +89,7 @@ export default function ViewDropPage() {
   const [isExpired, setIsExpired] = useState(false);
   const [expiredReason, setExpiredReason] = useState<'EXPIRED' | 'VIEW_LIMIT_REACHED' | 'DESTROYED'>('EXPIRED');
   const [expiredExplanation, setExpiredExplanation] = useState<string>(
-    'All associated files and encrypted text have been automatically deleted from our servers.'
+    'All associated files and text payloads have been removed from server storage.'
   );
   const [errorStatus, setErrorStatus] = useState<{
     code: string;
@@ -596,7 +596,7 @@ export default function ViewDropPage() {
     return (
       <div className="max-w-[640px] mx-auto px-4 py-20">
         <Breadcrumbs items={[{ label: 'Drop', href: '/drop' }, { label: 'Loading', active: true }]} className="mb-6 justify-center" />
-        <LoadingOverlay message="Decrypting confidential drop payload..." />
+        <LoadingOverlay message="Loading Drop content..." />
       </div>
     );
   }
@@ -667,8 +667,9 @@ export default function ViewDropPage() {
               {expiredExplanation}
             </p>
             <p className="text-xs text-n1-text-muted max-w-sm mx-auto">
-              N1 automatically purges all expired physical files and decrypted payload data to
-              ensure zero residue.
+              Expired, burned, or deleted Drops have their physical files unlinked from disk and
+              text payloads cleared from the database, while status metadata or moderation records
+              may remain.
             </p>
           </div>
 
@@ -764,8 +765,8 @@ export default function ViewDropPage() {
                 Passphrase Required
               </h1>
               <p className="text-xs text-n1-text-secondary mt-1 max-w-sm mx-auto">
-                The uploader protected this Drop with an end-to-end passphrase. Enter it below to
-                unlock and decrypt the content.
+                The uploader protected this Drop with a passphrase. Enter it below to unlock &amp;
+                download the content.
               </p>
             </div>
 
@@ -1054,7 +1055,7 @@ export default function ViewDropPage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-n1-text-secondary uppercase tracking-wider">
-                  Decrypted Text Payload
+                  Text Payload
                 </span>
                 {textStats && (
                   <span className="text-[11px] text-n1-text-muted">

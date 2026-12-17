@@ -33,7 +33,7 @@ const PILLAR_ITEMS: Array<{
     id: 'drop',
     label: 'Drop',
     route: '/drop',
-    caption: 'Encrypted expiring payloads up to 200 MB',
+    caption: 'Expiring shared payloads up to 200 MB',
     activeClass: 'bg-n1-drop-soft text-n1-drop border-n1-drop-border',
   },
   {

@@ -30,6 +30,7 @@ export interface OfflineFeatureStatus {
   feature: string;
   availableOffline: boolean;
   requiresNetwork: boolean;
+  statusBadge?: 'Network Only' | 'Offline Ready' | 'Needs Pack' | 'Conditional Offline';
   missingPackIds: OfflinePackId[];
   reason: string;
 }
@@ -474,16 +475,18 @@ class N1OfflinePwaManager {
 
     return [
       {
-        feature: 'Drop (Encrypted Ephemeral File/Text Transfer)',
+        feature: 'Drop (Temporary Server File/Text Transfer)',
         availableOffline: false,
         requiresNetwork: true,
+        statusBadge: 'Network Only',
         missingPackIds: [],
-        reason: 'Requires live backend API and remote recipient exchange.',
+        reason: 'Uploads temporarily to N1 servers over HTTPS and exchanges 6-character recipient codes.',
       },
       {
         feature: 'Study Board & Quably Duel',
         availableOffline: false,
         requiresNetwork: true,
+        statusBadge: 'Network Only',
         missingPackIds: [],
         reason: 'Requires WebSocket room synchronization.',
       },
@@ -491,6 +494,7 @@ class N1OfflinePwaManager {
         feature: 'QR Device Pairing (/pair)',
         availableOffline: false,
         requiresNetwork: true,
+        statusBadge: 'Network Only',
         missingPackIds: [],
         reason: 'Requires short-lived server token & WebRTC/LAN signaling.',
       },
@@ -498,6 +502,7 @@ class N1OfflinePwaManager {
         feature: 'Core Client Tools, Workspace, Image/File/Dev Studio, N1 Flow',
         availableOffline: hasShell,
         requiresNetwork: false,
+        statusBadge: hasShell ? 'Offline Ready' : 'Needs Pack',
         missingPackIds: hasShell ? [] : ['core-shell'],
         reason: hasShell
           ? 'Cached for local offline execution.'
@@ -507,6 +512,7 @@ class N1OfflinePwaManager {
         feature: 'PDF Studio Visual Viewer',
         availableOffline: hasShell && hasPdf,
         requiresNetwork: false,
+        statusBadge: hasShell && hasPdf ? 'Offline Ready' : 'Needs Pack',
         missingPackIds: [
           ...(hasShell ? [] : (['core-shell'] as OfflinePackId[])),
           ...(hasPdf ? [] : (['pdf-worker'] as OfflinePackId[])),
@@ -520,6 +526,7 @@ class N1OfflinePwaManager {
         feature: 'SQLite Playground',
         availableOffline: hasShell && hasSqlite,
         requiresNetwork: false,
+        statusBadge: hasShell && hasSqlite ? 'Offline Ready' : 'Needs Pack',
         missingPackIds: [
           ...(hasShell ? [] : (['core-shell'] as OfflinePackId[])),
           ...(hasSqlite ? [] : (['sqlite-wasm'] as OfflinePackId[])),
@@ -531,12 +538,16 @@ class N1OfflinePwaManager {
       },
       {
         feature: 'Local OCR Studio',
-        availableOffline: false,
-        requiresNetwork: !hasOcr,
-        missingPackIds: hasOcr ? [] : ['ocr-runtime'],
-        reason: hasOcr
-          ? 'WASM core is cached; English/Hindi/Telugu recognition works offline only for languages already fetched once online.'
-          : 'Requires Local OCR Engine Core pack + at least one fetched language pack.',
+        availableOffline: hasShell && hasOcr,
+        requiresNetwork: false,
+        statusBadge: hasShell && hasOcr ? 'Conditional Offline' : 'Needs Pack',
+        missingPackIds: [
+          ...(hasShell ? [] : (['core-shell'] as OfflinePackId[])),
+          ...(hasOcr ? [] : (['ocr-runtime'] as OfflinePackId[])),
+        ],
+        reason: hasShell && hasOcr
+          ? 'Recognition runs 100% locally via WASM. Initial runtime & language traineddata (~10–15 MB each for English/Hindi/Telugu) download once online; cached languages work offline.'
+          : 'Recognition runs locally in browser WASM, not on servers. Install Local OCR Engine Core + load each language once online for conditional offline use.',
       },
     ];
   }

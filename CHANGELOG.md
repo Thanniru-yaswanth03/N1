@@ -2,6 +2,16 @@
 
 All notable changes to **N1** are documented in this file.
 
+## [2.0.2-phase21] — 2026-12-17 (Branch: `n1-v2-refinement`)
+
+### Fixed & Refined
+- **Privacy & Terminology Accuracy:** Replaced `Encrypted Vault Conduit` -> `Create a share link` (`DropTransferVisual.tsx`), `Decrypt & download` -> `Unlock & download`, and removed unsupported `end-to-end`, `client-side encryption` (on Drop/sample content/board templates), `Share without trace.`, `zero residue`, and `5 minutes to 7 days` expiry claims across Homepage, Drop, Help, Privacy Center, Terms, Admin, Design System, and `README.md`. Clearly separated 100% browser-local tools/studios (and File Studio `AES-256-GCM` + `PBKDF2-SHA-256`) from server-mediated Drop storage (`15m–7d`, 12-round `bcryptjs` passphrases, one-opening view limits, unencrypted `localStorage` Recent Drops, and post-purge status/moderation metadata).
+- **OCR & Recovery Descriptions:** Removed erroneous `Network Only` badge from `Local OCR Studio` (`offline-manager.ts`, `PrivacyCenterWorkbench.tsx`), clarifying local WASM recognition with initial runtime/traineddata fetches and conditional offline support; updated Session Recovery copy to distinguish tab layouts, opt-in non-secret inputs, opt-in IndexedDB file refs, and non-auto-resumed interrupted jobs; removed stale future-phase wording (`ActivityDrawer.tsx`, `SafeFilePreview.tsx`, `PdfStudioInspectors.tsx`, `renderer.ts`).
+- **Toolbox & Studio Catalog (`apps/web/src/app/tools/page.tsx`):** Removed stale `Planned` studio badge and duplicate `Audio & Video Studio` entry while preserving all `32` utilities and clickable links to all `6` live studios + `N1 Flow`.
+- **Workspace Duplication & Shared Asset Ownership (`workspace-store.ts`, `asset-store.ts`, `WorkspaceShell.tsx`, `registry.ts`):** Cloned serializable `instanceStates` independently in `duplicateTab()` and added multi-owner tracking (`owners` + `retain(id, ownerId)`) in `SharedLocalAssetStore` so shared assets remain alive until all owning instances close; marked heavy raw-File/Blob tools (`supportsStateDuplication: false`) with `"Open another ... instance"`.
+- **Dashboard Link Accessibility & Platform Shortcuts:** Removed nested `<Button>` elements inside `<Link>` across `DashboardShell.tsx` quick-launch items (single semantic `<Link>` focus stop each), added hydration-safe `useCommandShortcutLabel` (`Ctrl+K` on Windows/Linux, `⌘K` / `Cmd+K` on macOS) across `Navbar`, `AppSidebar`, `DashboardShell`, `WorkspaceShell`, and `/help`.
+- **Verification:** Passed `pnpm build` (`60/60` routes, `106 kB` shared JS), `pnpm typecheck`, root & web `lint` (`0` errors), `17/17` targeted `@n1/web` Vitest tests (`phase21-privacy-and-usability`, `phase17-pwa-recovery-privacy`, `recent-drops`), and `19/19` Chromium Playwright tests (`phase21-consistency`, `phase06-workspace-dashboard`, `homepage-onboarding`, `mobile-pillars`, `phase17-pwa-privacy`) (`docs/n1-v2/PHASE_21_REPORT.md`).
+
 ## [2.0.1-phase20] — 2026-12-17 (Branch: `n1-v2-refinement`)
 
 ### Fixed

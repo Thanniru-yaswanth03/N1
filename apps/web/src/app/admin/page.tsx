@@ -497,7 +497,7 @@ export default function AdminDashboardPage() {
                     options={[
                       { value: 'all', label: 'All Types' },
                       { value: 'file', label: 'Files' },
-                      { value: 'text', label: 'Encrypted Text' },
+                      { value: 'text', label: 'Text Drop' },
                     ]}
                   />
                 </div>
@@ -1161,9 +1161,9 @@ export default function AdminDashboardPage() {
       >
         <div className="space-y-4 text-left">
           <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-n1-error-text text-xs space-y-1">
-            <p className="font-bold text-n1-error-text">⚠️ Irreversible Deletion</p>
+            <p className="font-bold text-n1-error-text">⚠️ Permanent Content Purge</p>
             <p>
-              This will permanently delete the Drop metadata and all physical stored file blobs from disk.
+              This will unlink physical files from disk, clear text payloads, and log this moderation action in the admin audit trail.
             </p>
           </div>
 

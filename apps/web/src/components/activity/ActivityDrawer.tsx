@@ -185,7 +185,7 @@ export function ActivityDrawer({
 
         {/* Honest Background Boundary Notice */}
         <div className="mx-3.5 mt-3 p-2.5 rounded-lg border border-n1-border-subtle bg-n1-surface-recessed text-[11px] text-n1-text-muted shrink-0">
-          Tasks continue while switching tabs or routes in this open N1 window; full browser-restart/crash recovery belongs to Phase 17.
+          Tasks continue across routes in this open window. If interrupted by reload or tab close, Session Recovery marks jobs as interrupted (never auto-retrying Drops or uploads) so local jobs can be explicitly restarted.
         </div>
 
         {/* Job List */}

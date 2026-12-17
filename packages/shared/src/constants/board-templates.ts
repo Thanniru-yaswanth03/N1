@@ -172,7 +172,7 @@ export function getTemplateElements(template: BoardTemplate): BoardElement[] {
           color: '#fbbf24',
           fillColor: 'rgba(251, 191, 36, 0.2)',
           strokeWidth: 2,
-          content: '3. Security Controls\n• Client-Side Encryption\n• Rate Limiting\n• Auto Expiration',
+          content: '3. Security Controls\n• Salted bcryptjs Passphrases\n• Rate Limiting\n• Auto Expiration',
           fontSize: 13,
           zIndex: 2,
           updatedAt: now,

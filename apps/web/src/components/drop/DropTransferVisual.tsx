@@ -34,7 +34,7 @@ export function DropTransferVisual({
           ? `${itemCount} ${itemCount === 1 ? 'Payload' : 'Payloads'} Queued`
           : stage === 'error'
             ? 'Transfer Interrupted'
-            : 'Encrypted Vault Conduit';
+            : 'Create a share link';
 
   const nodeColor =
     stage === 'complete'

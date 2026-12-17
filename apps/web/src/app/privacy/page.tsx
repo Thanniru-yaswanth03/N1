@@ -49,17 +49,20 @@ export default function PrivacyCenterPage() {
 
           <Card variant="raised" className="p-5 space-y-3">
             <h3 className="text-base font-bold flex items-center gap-2">
-              <span className="text-n1-accent-text">2.</span> Data Processed &amp; Hashing
+              <span className="text-n1-accent-text">2.</span> Data Processed, Encryption &amp; Hashing
             </h3>
             <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-n1-text-secondary leading-relaxed">
               <li>
-                <strong className="text-n1-text-primary">Drop Content:</strong> Uploaded files and text snippets are saved strictly for their configured expiry (5 minutes to 7 days) and deleted upon expiry or Burn-After-Reading consumption.
+                <strong className="text-n1-text-primary">Browser-Local Tools &amp; Studios:</strong> All 32 tools and 6 studios process inputs inside your browser. File Studio supports genuine client-side <code className="font-mono text-xs">AES-256-GCM</code> encryption (<code className="font-mono text-xs">PBKDF2-HMAC-SHA-256</code>, 600,000 iterations). Local OCR fetches WASM and language packs once online, then recognizes locally.
               </li>
               <li>
-                <strong className="text-n1-text-primary">Password Protection:</strong> Drop passphrases are never stored in plaintext on the server; they are verified via salted <code className="font-mono text-xs">bcryptjs</code> hashes.
+                <strong className="text-n1-text-primary">Drop Server Storage:</strong> Drop transfers travel over HTTPS and are stored temporarily on N1 servers (15 minutes to 7 days), unencrypted at rest unless you encrypt files beforehand (e.g., via File Studio). View limits enforce single-opening session semantics; expiry, burn-after-reading, or deletion unlinks disk files and clears text payloads while minimal status and moderation records may remain.
               </li>
               <li>
-                <strong className="text-n1-text-primary">Real-Time Rooms:</strong> Study Board and Quably Duel state lives in ephemeral server memory for active room sessions and expires automatically.
+                <strong className="text-n1-text-primary">Passphrases &amp; Recent Drops:</strong> Optional Drop passphrases are hashed server-side using 12-round salted <code className="font-mono text-xs">bcryptjs</code> with scoped HMAC tokens. Browser &ldquo;Recent Drops&rdquo; stores codes and owner deletion tokens in plain <code className="font-mono text-xs">localStorage</code> on your device only.
+              </li>
+              <li>
+                <strong className="text-n1-text-primary">Real-Time Rooms:</strong> Study Board and Quably Duel state lives temporarily on N1 servers/memory for active room sessions until expiration.
               </li>
             </ul>
           </Card>

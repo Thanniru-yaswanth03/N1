@@ -46,14 +46,14 @@ export default function HomePage() {
             </div>
 
             <h1 className="type-display text-n1-text-primary">
-              Share without trace.{' '}
-              <span className="block text-n1-accent-text mt-1">Temporary by design.</span>
+              Temporary file sharing.{' '}
+              <span className="block text-n1-accent-text mt-1">Browser-local studios.</span>
             </h1>
 
             <p className="max-w-[60ch] text-base sm:text-[17px] text-n1-text-secondary leading-relaxed">
-              An anonymous privacy instrument for expiring file transfers, real-time collaborative
-              study boards, timed 1v1 duels, and {TOOLS.length} browser-local utilities. Zero accounts,
-              zero tracking cookies, zero residual storage.
+              An anonymous privacy instrument combining {TOOLS.length} browser-local tools and studios
+              with temporary server-mediated Drop transfers, Study Boards, and 1v1 Duels. Zero user
+              accounts and zero tracking cookies.
             </p>
 
             {/* Primary Actions */}
@@ -276,13 +276,13 @@ export default function HomePage() {
         <div className="rounded-xl border border-n1-border bg-n1-surface overflow-hidden">
           <div className="px-6 py-5 border-b border-n1-border-subtle bg-n1-surface-raised flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="type-section text-n1-text-primary">Built on Zero-Retention Principles</h2>
+              <h2 className="type-section text-n1-text-primary">Local Tools &amp; Temporary Server Pillars</h2>
               <p className="text-xs text-n1-text-secondary mt-0.5">
-                Every workflow in N1 is engineered to leave no persistent user trace.
+                Browser-local tools never upload files; Drop, Board, and Duel hold data temporarily on servers until expiry, burn, or cleanup.
               </p>
             </div>
             <Badge variant="gold" size="sm">
-              Zero-Retention Architecture
+              Explicit Privacy Boundaries
             </Badge>
           </div>
 
@@ -296,18 +296,18 @@ export default function HomePage() {
             </div>
 
             <div className="p-5 space-y-2">
-              <span className="type-meta text-n1-error-text block">02 • Storage</span>
-              <h3 className="text-sm font-bold text-n1-text-primary">Physical Disk Purge</h3>
+              <span className="type-meta text-n1-error-text block">02 • Server Drop</span>
+              <h3 className="text-sm font-bold text-n1-text-primary">Temporary Storage</h3>
               <p className="text-xs text-n1-text-secondary leading-relaxed">
-                Uploaded files and records purge cleanly on expiry, view limit, or burn-after-reading.
+                Drop files unlink and text clears on expiry, view limit, or deletion; minimal status and moderation records may remain.
               </p>
             </div>
 
             <div className="p-5 space-y-2">
               <span className="type-meta text-n1-tools block">03 • Execution</span>
-              <h3 className="text-sm font-bold text-n1-text-primary">Pure Browser Execution</h3>
+              <h3 className="text-sm font-bold text-n1-text-primary">Browser-Local Computing</h3>
               <p className="text-xs text-n1-text-secondary leading-relaxed">
-                All {TOOLS.length} tools compute strictly in local Workers, Canvas, and Web Crypto.
+                All {TOOLS.length} tools and File Studio AES-256-GCM encryption compute strictly in local Workers, Canvas, and Web Crypto.
               </p>
             </div>
 

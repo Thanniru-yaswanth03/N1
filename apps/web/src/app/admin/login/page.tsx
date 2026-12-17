@@ -63,7 +63,7 @@ export default function AdminLoginPage() {
         <div className="flex flex-col items-center gap-3">
           <Spinner size="lg" />
           <span className="text-xs text-n1-text-secondary font-mono tracking-wider uppercase">
-            Verifying encrypted session...
+            Verifying admin session...
           </span>
         </div>
       </div>

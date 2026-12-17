@@ -346,7 +346,7 @@ export default function DesignSystemPage() {
                 />
 
                 <Textarea
-                  label="Encrypted Payload Preview"
+                  label="Drop Payload Preview"
                   value={notesInput}
                   onChange={e => setNotesInput(e.target.value)}
                   rows={3}
@@ -622,7 +622,7 @@ export default function DesignSystemPage() {
         <TabsContent value="motion" className="space-y-8 pt-6">
           <WorkspacePanel
             title="Motion Scale & Reduced-Motion Foundations"
-            subtitle="Shared timing and spring specifications consumed across CSS transitions and Phase 03 scenes."
+            subtitle="Shared timing and spring specifications consumed across CSS transitions and adaptive 3D scenes."
             actions={
               <Button size="sm" variant="secondary" onClick={() => setMotionPulse(p => !p)}>
                 Trigger Transition

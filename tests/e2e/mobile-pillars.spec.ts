@@ -7,7 +7,7 @@ test.describe('N1 Mobile Cross-Pillars Responsiveness & Layout Suite', () => {
 
   test('Mobile: Homepage renders with zero horizontal overflow', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('h1', { hasText: 'Share without trace.' })).toBeVisible();
+    await expect(page.locator('h1', { hasText: 'Temporary file sharing.' })).toBeVisible();
 
     const hasHorizontalOverflow = await page.evaluate(() => {
       return document.documentElement.scrollWidth > document.documentElement.clientWidth;

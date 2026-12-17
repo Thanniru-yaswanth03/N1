@@ -46,8 +46,8 @@ export default function TermsOfServicePage() {
                 Never use N1 as a sole repository or permanent backup for critical data.
               </li>
               <li>
-                <strong className="text-n1-text-primary">Irreversible Destruction:</strong> Once a Drop expires
-                or is burned, its contents are unlinked from physical storage and cannot be restored.
+                <strong className="text-n1-text-primary">Unrecoverable Drop Content:</strong> Once a Drop expires,
+                is burned, or is manually deleted, physical files are unlinked and text content is cleared and cannot be restored (minimal status or moderation records may remain).
               </li>
             </ul>
           </div>

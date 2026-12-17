@@ -134,6 +134,7 @@ export interface ToolRegistryEntry extends ToolDefinition {
   supportedOutputs: ToolOutput[];
   privacy: PrivacyClassification;
   processing: ProcessingRequirements;
+  supportsStateDuplication?: boolean;
   operations: string[];
 }
 

@@ -455,7 +455,7 @@ export function PrivacyCenterWorkbench() {
               Opt-In Session Recovery Controls
             </h2>
             <p className="text-xs text-n1-text-secondary">
-              Non-sensitive Workspace tab layout persists by default. Private drafts and local file retention require explicit opt-in. Passwords, tokens, auth headers, and clipboard items are{' '}
+              Workspace layout (tabs &amp; split geometry) persists locally when enabled. Unsaved non-secret inputs and retained IndexedDB file references require explicit opt-in; missing files are reported if evicted. Interrupted background jobs are marked clearly—only local retryable jobs offer manual restart, never auto-retrying Drops or network uploads. Passwords, tokens, auth headers, and clipboard items are{' '}
               <strong className="text-n1-text-primary">never</strong> saved.
             </p>
           </div>
@@ -550,12 +550,23 @@ export function PrivacyCenterWorkbench() {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-n1-text-primary">{row.feature}</span>
-                <Badge variant={row.requiresNetwork ? 'muted' : row.availableOffline ? 'success' : 'warning'}>
-                  {row.requiresNetwork
-                    ? 'Network Only'
-                    : row.availableOffline
-                      ? 'Offline Ready'
-                      : 'Needs Pack'}
+                <Badge
+                  variant={
+                    row.statusBadge === 'Network Only' || row.requiresNetwork
+                      ? 'muted'
+                      : row.statusBadge === 'Conditional Offline'
+                        ? 'gold'
+                        : row.availableOffline
+                          ? 'success'
+                          : 'warning'
+                  }
+                >
+                  {row.statusBadge ??
+                    (row.requiresNetwork
+                      ? 'Network Only'
+                      : row.availableOffline
+                        ? 'Offline Ready'
+                        : 'Needs Pack')}
                 </Badge>
               </div>
               <p className="text-[11px] text-n1-text-muted">{row.reason}</p>

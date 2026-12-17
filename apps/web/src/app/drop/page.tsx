@@ -110,13 +110,13 @@ export default function CreateDropPage() {
       setActiveTab('files');
       addCandidateFiles(handoff.files);
       setStagedHandoffNotice(
-        `Staged ${handoff.files.length} local file(s) from ${handoff.title || 'N1 Workspace'}. Nothing is uploaded until you click "Create Encrypted Drop".`
+        `Staged ${handoff.files.length} local file(s) from ${handoff.title || 'N1 Workspace'}. Nothing is uploaded until you click "Create Drop".`
       );
     } else if (handoff.textPayload) {
       setActiveTab('text');
       setTextContent(handoff.textPayload.slice(0, MAX_TEXT_LENGTH));
       setStagedHandoffNotice(
-        `Staged local text from ${handoff.title || 'N1 Workspace'}. Review retention settings and click "Create Encrypted Drop" to upload.`
+        `Staged local text from ${handoff.title || 'N1 Workspace'}. Review retention settings and click "Create Text Drop" to upload.`
       );
     }
   });
@@ -396,7 +396,7 @@ export default function CreateDropPage() {
           Create an Anonymous Drop
         </h1>
         <p className="text-sm text-n1-text-secondary max-w-lg mx-auto">
-          Stage files or confidential text over encrypted transport with hashed passphrases and automatic physical purge upon expiration or view-limit burn.
+          Stage files or text for temporary server storage over HTTPS with optional salted bcryptjs passphrases and automatic purge upon expiry, view limit, or burn.
         </p>
       </div>
 
@@ -681,7 +681,7 @@ export default function CreateDropPage() {
                     <label htmlFor="password-toggle" className="text-sm font-semibold text-n1-text-primary cursor-pointer select-none">
                       Passphrase Protection
                     </label>
-                    <p className="text-xs text-n1-text-secondary">Require passphrase to decrypt & download</p>
+                    <p className="text-xs text-n1-text-secondary">Require passphrase to unlock &amp; download</p>
                   </div>
                 </div>
 

@@ -246,7 +246,7 @@ export function SafeFilePreview({ item }: { item: InspectedFileRecord }) {
             </p>
           </div>
           <span className="text-[11px] font-mono px-2 py-1 rounded bg-n1-surface border border-n1-border-subtle text-n1-text-muted">
-            Full PDF Studio: Phase 09
+            PDF Studio (/studio/pdf)
           </span>
         </div>
         {item.pdf?.hasJavaScriptMarkers && (
