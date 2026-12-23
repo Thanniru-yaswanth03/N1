@@ -49,7 +49,7 @@ export function PdfStudioWorkbench({ instanceId }: { instanceId?: string }) {
 
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [drawModeActive, setDrawModeActive] = useState(false);
-  const [drawColor, setDrawColor] = useState('#7C3AED');
+  const [drawColor, setDrawColor] = useState('#ff7138');
   const [drawStrokeWidth, setDrawStrokeWidth] = useState(2.5);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);

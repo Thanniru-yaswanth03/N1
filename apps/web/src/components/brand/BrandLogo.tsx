@@ -61,27 +61,32 @@ export function BrandMark({
   className,
 }: BrandMarkProps) {
   const s = sizeMap[size];
-  const cfg = pillarConfig[pillar];
 
-  const surfaceStyles: Record<BrandThemeVariant, { container: string; nStroke: string; oneStroke: string; dotColor: string }> = {
-    auto: {
-      container: 'bg-n1-surface-raised border-n1-border-strong shadow-sm',
-      nStroke: 'var(--n1-text-primary)',
-      oneStroke: cfg.accentColor,
-      dotColor: cfg.accentColor,
-    },
-    dark: {
-      container: 'bg-[#11131B] border-[#2C3144] shadow-sm',
-      nStroke: '#F2F4FA',
-      oneStroke: cfg.accentColor,
-      dotColor: cfg.accentColor,
-    },
-    light: {
-      container: 'bg-white border-[#CBD5E1] shadow-sm',
-      nStroke: '#0E111B',
-      oneStroke: cfg.accentColor,
-      dotColor: cfg.accentColor,
-    },
+  // Use the approved silver N + orange 1 artwork for standard surfaces
+  if (themeVariant !== 'monochrome' && themeVariant !== 'high-contrast') {
+    return (
+      <span
+        data-pillar={pillar}
+        className={cn(
+          'relative inline-flex items-center justify-center overflow-hidden bg-[#09090b] border border-n1-border shrink-0 transition-transform duration-150 group-hover:scale-[1.03]',
+          s.box,
+          className
+        )}
+        aria-hidden="true"
+      >
+        <img
+          src="/icons/n1-192.png"
+          alt=""
+          width={192}
+          height={192}
+          className="w-full h-full object-contain scale-[1.08]"
+          draggable={false}
+        />
+      </span>
+    );
+  }
+
+  const surfaceStyles: Record<'monochrome' | 'high-contrast', { container: string; nStroke: string; oneStroke: string; dotColor: string }> = {
     monochrome: {
       container: 'bg-transparent border-current',
       nStroke: 'currentColor',
@@ -115,7 +120,6 @@ export function BrandMark({
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        {/* Outer precision corner bracket */}
         <path
           d="M5 9V5H9M23 5H27V9M5 23V27H9"
           stroke={palette.nStroke}
@@ -123,7 +127,6 @@ export function BrandMark({
           strokeWidth="1.6"
           strokeLinecap="square"
         />
-        {/* Sharp geometric N glyph */}
         <path
           d="M7.5 23.5V8.5L16.5 23.5V8.5"
           stroke={palette.nStroke}
@@ -131,7 +134,6 @@ export function BrandMark({
           strokeLinecap="square"
           strokeLinejoin="miter"
         />
-        {/* Cantilevered precision 1 blade */}
         <path
           d="M21 11.5L24.5 8.5V23.5"
           stroke={palette.oneStroke}
@@ -139,7 +141,6 @@ export function BrandMark({
           strokeLinecap="square"
           strokeLinejoin="miter"
         />
-        {/* Active telemetry reticle pip */}
         <rect x="23" y="23.5" width="3.5" height="3.5" rx="0.75" fill={palette.dotColor} />
       </svg>
     </span>

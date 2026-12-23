@@ -6,7 +6,7 @@ export const TOOL_CATEGORIES: CategoryInfo[] = [
     name: 'Developer Tools',
     description: 'Formatters, decoders, generators, and debugging utilities for software engineers.',
     icon: 'code',
-    color: '#7C3AED',
+    color: '#ff7138',
   },
   {
     id: 'text',

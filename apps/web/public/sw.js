@@ -5,8 +5,8 @@
  * 3. NEVER calls skipWaiting() unsolicited while tabs hold unsaved work
  */
 
-const SW_VERSION = '2026-12-17-v1';
-const SHELL_CACHE = 'n1-shell-v1';
+const SW_VERSION = '2026-12-23-icons-v1';
+const SHELL_CACHE = 'n1-shell-v2';
 const PACKS_CACHE = 'n1-offline-packs-v1';
 
 const PRECACHE_SHELL_URLS = [
@@ -14,9 +14,13 @@ const PRECACHE_SHELL_URLS = [
   '/tools',
   '/privacy',
   '/manifest.webmanifest',
-  '/favicon.svg',
-  '/icon-192.png',
-  '/icon-512.png',
+  '/favicon.ico',
+  '/apple-touch-icon.png',
+  '/icons/n1-32.png',
+  '/icons/n1-192.png',
+  '/icons/n1-512.png',
+  '/icons/n1-maskable-192.png',
+  '/icons/n1-maskable-512.png',
 ];
 
 const NEVER_CACHE_PREFIXES = [
@@ -67,6 +71,9 @@ function isNeverCacheRequest(request, url) {
 function isStaticAsset(pathname) {
   return (
     pathname.startsWith('/_next/static/') ||
+    pathname === '/favicon.ico' ||
+    pathname === '/apple-touch-icon.png' ||
+    pathname.startsWith('/icons/') ||
     pathname === '/favicon.svg' ||
     pathname === '/icon.svg' ||
     pathname === '/icon-192.png' ||

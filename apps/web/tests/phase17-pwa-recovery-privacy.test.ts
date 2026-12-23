@@ -31,11 +31,17 @@ describe('Phase 17 — PWA Manifest, Service Worker Policy, Session Recovery & P
     expect(m.start_url).toBe('/');
     expect(Array.isArray(m.icons)).toBe(true);
     const srcs = (m.icons ?? []).map(i => i.src);
-    expect(srcs).toContain('/icon-192.png');
-    expect(srcs).toContain('/icon-512.png');
-    expect(srcs).toContain('/favicon.svg');
+    expect(srcs).toContain('/icons/n1-192.png');
+    expect(srcs).toContain('/icons/n1-512.png');
+    expect(srcs).toContain('/icons/n1-maskable-192.png');
+    expect(srcs).toContain('/icons/n1-maskable-512.png');
 
-    for (const file of ['icon-192.png', 'icon-512.png']) {
+    for (const file of [
+      'icons/n1-192.png',
+      'icons/n1-512.png',
+      'icons/n1-maskable-192.png',
+      'icons/n1-maskable-512.png',
+    ]) {
       const bytes = readFileSync(resolve(process.cwd(), 'public', file));
       // PNG signature: 89 50 4E 47
       expect(bytes[0]).toBe(0x89);

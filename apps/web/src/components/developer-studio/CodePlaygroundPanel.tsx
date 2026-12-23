@@ -45,7 +45,7 @@ button {
   padding: 8px 14px;
   border-radius: 8px;
   border: none;
-  background: #7c3aed;
+  background: #ff7138; color: #1a100b;
   color: #fff;
   cursor: pointer;
 }`,

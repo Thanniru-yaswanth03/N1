@@ -178,13 +178,18 @@ describe('N1 2.0 Phase 02: Visual Identity, Tokens, Fonts & Component Verificati
         const html = renderToStaticMarkup(
           React.createElement(BrandLogo, { themeVariant, size: 'md' })
         );
-        expect(html).toContain('<svg');
+        if (themeVariant === 'monochrome' || themeVariant === 'high-contrast') {
+          expect(html).toContain('<svg');
+        } else {
+          expect(html).toContain('/icons/n1-192.png');
+        }
         expect(html).toContain('N1');
       }
 
       for (const pillar of pillars) {
         const markHtml = renderToStaticMarkup(React.createElement(BrandMark, { pillar }));
-        expect(markHtml).toContain('<svg');
+        expect(markHtml).toContain(`data-pillar="${pillar}"`);
+        expect(markHtml).toContain('/icons/n1-192.png');
       }
     });
 

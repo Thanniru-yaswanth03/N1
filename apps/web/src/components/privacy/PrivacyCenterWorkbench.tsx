@@ -375,77 +375,89 @@ export function PrivacyCenterWorkbench() {
         </div>
       </Card>
 
-      {/* Optional Offline Resource Packs */}
-      <Card variant="raised" className="p-5 sm:p-6 space-y-4" data-testid="privacy-offline-packs">
-        <div className="space-y-1">
-          <h2 className="text-base sm:text-lg font-bold text-n1-text-primary">
-            Optional Offline Resource Packs
+      {/* Optional Offline Resource Packs (Reference #offline hairline layout) */}
+      <section
+        className="grid grid-cols-1 lg:grid-cols-[31%_1fr] gap-8 lg:gap-14 pt-8 border-t border-n1-border"
+        data-testid="privacy-offline-packs"
+      >
+        <div className="space-y-3">
+          <h2 className="type-section font-bold text-n1-text-primary">
+            Keep tools on this device
           </h2>
-          <p className="text-xs text-n1-text-secondary">
-            Download only the heavy browser workers you need offline. Exact file sizes reflect self-hosted <code className="font-mono">/workers/</code> assets.
+          <p className="text-sm text-n1-text-secondary leading-relaxed">
+            Choose what to save for use without a connection. Sharing and live rooms still need internet access. Exact file sizes reflect self-hosted <code className="font-mono text-xs">/workers/</code> assets.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="divide-y divide-n1-border">
           {pwa.packs.map(pack => {
             const def = pack.definition;
             return (
               <div
                 key={def.id}
                 data-testid={`offline-pack-${def.id}`}
-                className="rounded-xl border border-n1-border bg-n1-surface p-4 flex flex-col justify-between gap-3"
+                className="py-5 first:pt-0 space-y-2.5"
               >
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="text-sm font-bold text-n1-text-primary">{def.title}</span>
-                    <Badge variant={pack.installed ? 'success' : 'muted'}>
-                      {pack.installed
-                        ? `Cached (${formatBytesDisplay(pack.measuredBytes)})`
-                        : `~${formatBytesDisplay(def.expectedBytes)}`}
-                    </Badge>
-                  </div>
-                  <p className="text-xs text-n1-text-secondary leading-relaxed">{def.description}</p>
-                  {pack.downloading && (
-                    <div className="space-y-1 pt-1">
-                      <div className="h-1.5 rounded-full bg-n1-surface-recessed overflow-hidden">
-                        <div
-                          className="h-full bg-n1-accent transition-all"
-                          style={{ width: `${pack.progressPct}%` }}
-                        />
-                      </div>
-                      <div className="text-[11px] font-mono text-n1-text-muted">
-                        Caching {pack.cachedUrlCount}/{pack.totalUrlCount} asset(s) ({pack.progressPct}%)
-                      </div>
-                    </div>
-                  )}
-                  {pack.error && (
-                    <div className="text-xs text-n1-danger-text">{pack.error}</div>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-n1-border-subtle">
-                  <span className="text-[11px] text-n1-text-muted truncate">
-                    {def.urls.length} asset(s)
+                <div className="flex items-baseline justify-between gap-4">
+                  <h3 className="text-base font-bold tracking-[-0.02em] text-n1-text-primary">
+                    {def.title}
+                  </h3>
+                  <span className="text-xs font-mono text-n1-text-muted whitespace-nowrap">
+                    {pack.installed
+                      ? formatBytesDisplay(pack.measuredBytes)
+                      : `~${formatBytesDisplay(def.expectedBytes)}`}
                   </span>
+                </div>
+                <p className="text-sm text-n1-text-secondary leading-relaxed">
+                  {def.description}
+                </p>
+                {pack.downloading && (
+                  <div className="space-y-1 pt-1">
+                    <div className="h-1.5 rounded-full bg-n1-surface-recessed overflow-hidden">
+                      <div
+                        className="h-full bg-n1-accent transition-all"
+                        style={{ width: `${pack.progressPct}%` }}
+                      />
+                    </div>
+                    <div className="text-[11px] font-mono text-n1-text-muted">
+                      Caching {pack.cachedUrlCount}/{pack.totalUrlCount} asset(s) ({pack.progressPct}%)
+                    </div>
+                  </div>
+                )}
+                {pack.error && (
+                  <p className="text-xs text-n1-warning-text">{pack.error}</p>
+                )}
+
+                <div className="flex items-center gap-3 flex-wrap pt-1.5">
                   <Button
-                    variant={pack.installed ? 'ghost' : 'primary'}
+                    variant={pack.error ? 'primary' : 'secondary'}
                     size="sm"
                     disabled={pack.downloading || (!pack.installed && !pwa.isOnline)}
                     onClick={() => void handleTogglePack(def.id, pack.installed)}
                     data-testid={`offline-pack-btn-${def.id}`}
                   >
                     {pack.downloading
-                      ? 'Downloading…'
-                      : pack.installed
-                        ? 'Remove Pack'
-                        : 'Download Offline'}
+                      ? 'Saving…'
+                      : pack.error
+                        ? 'Try again'
+                        : pack.installed
+                          ? 'Remove'
+                          : 'Save offline'}
                   </Button>
+                  {pack.installed && (
+                    <span className="text-xs font-medium text-n1-success-text">
+                      Saved offline
+                    </span>
+                  )}
+                  <span className="text-[11px] font-mono text-n1-text-muted ml-auto">
+                    {def.urls.length} asset(s)
+                  </span>
                 </div>
               </div>
             );
           })}
         </div>
-      </Card>
+      </section>
 
       {/* Session Recovery Configuration */}
       <Card variant="raised" className="p-5 sm:p-6 space-y-4" data-testid="privacy-recovery-controls">

@@ -63,14 +63,14 @@ interface HandleInfo {
 
 // Quick color palette presets for the floating toolbar & canvas objects
 export const PALETTE_COLORS = [
-  '#00f0ff',
+  '#ff8048',
+  '#e8e8e6',
+  '#28292b',
+  '#94a3b8',
+  '#34d399',
   '#38bdf8',
-  '#a855f7',
-  '#ec4899',
-  '#10b981',
-  '#f59e0b',
-  '#ef4444',
-  '#ffffff',
+  '#fbbf24',
+  '#f43f5e',
 ];
 
 // Word wrapping helper for canvas text rendering with unbreakable long-word splitting
@@ -1074,7 +1074,7 @@ export function BoardCanvas({
     const endX = startX + width / zoom + gridSize * 4;
     const endY = startY + height / zoom + gridSize * 4;
 
-    ctx.fillStyle = isLightBoard ? 'rgba(15, 23, 42, 0.14)' : 'rgba(255, 255, 255, 0.055)';
+    ctx.fillStyle = isLightBoard ? 'rgba(33, 37, 45, 0.145)' : 'rgba(255, 255, 255, 0.13)';
     for (let x = startX; x < endX; x += gridSize) {
       for (let y = startY; y < endY; y += gridSize) {
         ctx.beginPath();
@@ -1085,10 +1085,10 @@ export function BoardCanvas({
 
     const adaptCanvasColor = (rawColor?: string) => {
       const c = (rawColor || '').trim().toLowerCase();
-      if (isLightBoard && (c === '#ffffff' || c === '#fff')) return '#0e111b';
+      if (isLightBoard && (c === '#ffffff' || c === '#fff' || c === '#e8e8e6')) return '#131516';
       if (isLightBoard && c === '#00f0ff') return '#0e7490';
-      if (!isLightBoard && (c === '#0e111b' || c === '#000000' || c === '#000')) return '#f2f4fa';
-      return rawColor || (isLightBoard ? '#4338ca' : '#a855f7');
+      if (!isLightBoard && (c === '#0e111b' || c === '#000000' || c === '#000' || c === '#28292b')) return '#f7f7f4';
+      return rawColor || (isLightBoard ? '#c34409' : '#ff8048');
     };
 
     // Sort elements by zIndex
@@ -1345,7 +1345,7 @@ export function BoardCanvas({
       // Selection bounding box & functional resize handles (suppressed when actively editing)
       if (selectedIds.has(el.id) && el.id !== editingId) {
         const isSingleSelected = selectedIds.size === 1;
-        const selectionAccent = isLightBoard ? '#0e7490' : '#00f0ff';
+        const selectionAccent = isLightBoard ? '#c34409' : '#ff8048';
         ctx.strokeStyle = selectionAccent;
         ctx.lineWidth = 1.2 / zoom;
         ctx.setLineDash([4 / zoom, 4 / zoom]);
@@ -2534,33 +2534,28 @@ export function BoardCanvas({
         </div>
       )}
 
-      {/* Empty State Onboarding Overlay */}
+      {/* Empty State Onboarding Overlay — calm, uncluttered graphite/silver prompt */}
       {elements.length === 0 && !isDrawing && (
-        <div className="absolute inset-0 flex items-center justify-center p-4 pointer-events-none z-10 select-none animate-in fade-in duration-300">
-          <div className="max-w-md w-full p-5 sm:p-7 rounded-panel border border-n1-board-border bg-n1-surface/95 backdrop-blur-xl text-center space-y-4 shadow-2xl">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-n1-board-soft border border-n1-board-border flex items-center justify-center text-n1-board text-xl shadow-inner">
-              🎨
-            </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-n1-text-primary">Collaborative Canvas Ready</h3>
-              <p className="text-xs text-n1-text-secondary mt-1 leading-relaxed">
-                Pick a text box, sticky note, shape, or pen from the toolbar below. Click anywhere or double click any text to type.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-left">
-              <div className="p-2.5 rounded-xl bg-n1-surface-raised border border-n1-border-subtle space-y-1">
-                <span className="text-[10px] font-mono text-n1-board font-bold uppercase block">1. Text (T)</span>
-                <p className="text-[11px] text-n1-text-muted leading-tight">Click canvas &amp; start typing immediately</p>
-              </div>
-              <div className="p-2.5 rounded-xl bg-n1-surface-raised border border-n1-border-subtle space-y-1">
-                <span className="text-[10px] font-mono text-n1-board font-bold uppercase block">2. Double Click</span>
-                <p className="text-[11px] text-n1-text-muted leading-tight">Double-click any text to edit directly</p>
-              </div>
-              <div className="p-2.5 rounded-xl bg-n1-surface-raised border border-n1-border-subtle space-y-1">
-                <span className="text-[10px] font-mono text-n1-board font-bold uppercase block">3. Resize &amp; Drag</span>
-                <p className="text-[11px] text-n1-text-muted leading-tight">Drag handles to resize or reposition</p>
-              </div>
-            </div>
+        <div className="absolute inset-0 flex items-center justify-center p-6 pointer-events-none z-10 select-none">
+          <div className="max-w-sm w-full text-center space-y-2">
+            <h3
+              className="text-[19px] sm:text-[22px] font-semibold tracking-[-0.03em] m-0"
+              style={{ color: 'var(--n1b-ink, var(--n1-text-primary))' }}
+            >
+              Blank board ready
+            </h3>
+            <p
+              className="text-[13.5px] leading-[1.55] m-0"
+              style={{ color: 'var(--n1b-dim, var(--n1-text-secondary))' }}
+            >
+              Pick the pen, shape, or text tool to start sketching. Double-click any text to edit it.
+            </p>
+            <p
+              className="text-[12px] font-mono pt-1 m-0"
+              style={{ color: 'var(--n1b-soft, var(--n1-text-muted))' }}
+            >
+              P Pen · R Shape · T Text · E Eraser
+            </p>
           </div>
         </div>
       )}
@@ -2649,10 +2644,10 @@ export function BoardCanvas({
             }}
             className={`w-full resize-none outline-none transition-none shadow-2xl break-words whitespace-pre-wrap ${
               editingElement.type === 'sticky'
-                ? 'p-2.5 rounded-xl bg-n1-warning-soft border-2 border-n1-warning text-n1-text-primary placeholder-n1-text-muted'
+                ? 'p-2.5 rounded-xl bg-n1-warning-soft border-2 border-[#ff8048] text-n1-text-primary placeholder-n1-text-muted'
                 : editingElement.type === 'shape'
-                ? 'p-1 rounded bg-n1-surface/90 border border-dashed border-n1-board text-center text-n1-text-primary placeholder-n1-text-muted'
-                : 'p-1.5 rounded-lg bg-n1-surface/95 border-2 border-n1-board text-n1-text-primary placeholder-n1-text-muted'
+                ? 'p-1 rounded bg-n1-surface/90 border border-dashed border-[#ff8048] text-center text-n1-text-primary placeholder-n1-text-muted'
+                : 'p-1.5 rounded-lg bg-n1-surface/95 border-2 border-[#ff8048] text-n1-text-primary placeholder-n1-text-muted'
             }`}
             style={{
               fontSize: `${Math.max(12, (editingElement.fontSize || 16) * zoom)}px`,
@@ -2662,12 +2657,12 @@ export function BoardCanvas({
               color:
                 editingElement.type === 'sticky'
                   ? isLightBoard
-                    ? '#0e111b'
-                    : '#ffffff'
+                    ? '#131516'
+                    : '#f7f7f4'
                   : isLightBoard && (editingElement.color || '').toLowerCase() === '#ffffff'
-                  ? '#0e111b'
-                  : editingElement.color || (isLightBoard ? '#0e7490' : '#00f0ff'),
-              caretColor: editingElement.color || (isLightBoard ? '#0e7490' : '#00f0ff'),
+                  ? '#131516'
+                  : editingElement.color || (isLightBoard ? '#c34409' : '#ff8048'),
+              caretColor: editingElement.color || (isLightBoard ? '#c34409' : '#ff8048'),
               minHeight: `${editingScreenPos.minHeight}px`,
               boxSizing: 'border-box',
               textAlign: isShape ? 'center' : 'left',

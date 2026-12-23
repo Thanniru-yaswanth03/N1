@@ -4,9 +4,7 @@ import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ToolDefinition } from '../../types/tool';
-import { ToolIcon } from './ToolIcons';
 import { ToolCard } from './ToolCard';
-import { Badge } from '../ui/Badge';
 import { Breadcrumbs } from '../ui/Breadcrumbs';
 import { WorkspaceContainer } from '../shell/WorkspacePrimitives';
 import { TOOLS } from '../../lib/tools-data';
@@ -118,42 +116,30 @@ export function ToolLayout({ tool, actions, children }: ToolLayoutProps) {
       </div>
 
       {/* ── Tool Header ── */}
-      <div className="animate-in relative rounded-panel p-6 sm:p-8 mb-8 border border-n1-border bg-n1-surface shadow-n1-sm overflow-hidden">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-start gap-4">
-            <div className="flex-shrink-0 flex items-center justify-center w-14 h-14 rounded-xl bg-n1-tools-soft border border-n1-tools-border text-n1-tools shadow-inner">
-              <ToolIcon name={tool.icon} className="w-7 h-7" />
-            </div>
-
-            <div>
-              <div className="flex flex-wrap items-center gap-2 mb-1">
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-n1-text-primary">
-                  {tool.title}
-                </h1>
-                <Badge variant="primary" size="sm">
-                  {categoryLabels[tool.category] || tool.category}
-                </Badge>
-                {tool.badge && (
-                  <Badge variant={tool.badge === 'Popular' ? 'gold' : 'outline'} size="sm">
-                    {tool.badge}
-                  </Badge>
-                )}
-              </div>
-              <p className="text-sm text-n1-text-secondary max-w-3xl leading-relaxed">
-                {tool.description}
-              </p>
-            </div>
+      <div className="animate-in flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 mb-7 border-b border-n1-border">
+        <div className="space-y-1.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="type-display text-2xl sm:text-4xl font-bold tracking-[-0.04em] text-n1-text-primary">
+              {tool.title}
+              <span className="text-n1-accent-text">.</span>
+            </h1>
           </div>
-
-          {/* Action buttons (Clear, Sample, Copy, etc.) */}
-          {actions && (
-            <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">
-              {actions}
-            </div>
-          )}
+          <p className="text-sm text-n1-text-secondary max-w-3xl leading-relaxed">
+            {tool.description}
+          </p>
         </div>
-      {/* ── Main Tool Workspace (outer RootLayout provides single <main> landmark) ── */}
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <span className="inline-flex items-center gap-1.5 text-xs text-n1-text-secondary">
+            <svg className="w-4 h-4 text-n1-success-text shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+            <span>Processed on your device</span>
+          </span>
+          {actions}
+        </div>
       </div>
+      {/* ── Main Tool Workspace (outer RootLayout provides single <main> landmark) ── */}
       <section aria-label="Tool workspace" className="mb-14">
         {children}
       </section>

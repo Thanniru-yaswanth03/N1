@@ -54,7 +54,7 @@ export function PdfStudioInspectors({
   } = snapshot;
 
   const [annotText, setAnnotText] = useState('Approved · Review Note');
-  const [annotColor, setAnnotColor] = useState('#7C3AED');
+  const [annotColor, setAnnotColor] = useState('#ff7138');
   const [annotScopeAll, setAnnotScopeAll] = useState(false);
   const [sigText, setSigText] = useState('N1 Reviewer');
   const [sigTab, setSigTab] = useState<'drawn' | 'typed' | 'image'>('drawn');
