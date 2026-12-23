@@ -1,335 +1,420 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button } from '../components/ui';
-import { FirstUseGuide } from '../components/onboarding/FirstUseGuide';
-import { N1SpatialCore } from '../components/spatial/N1SpatialCore';
-import type { BrandPillar } from '../components/brand/BrandLogo';
-import { PortalQuickStudioDock } from '../components/shell/PortalQuickStudioDock';
 import { TOOLS } from '../lib/tools-data';
-import { getHomeDirectShortcuts, searchDestinations } from '../lib/search/task-search';
+import {
+  getHomeDirectShortcuts,
+  searchDestinations,
+  STUDIO_DESTINATIONS,
+  type SearchableDestination,
+} from '../lib/search/task-search';
+import { useActivityPreferences } from '../lib/preferences/activity-store';
+import { useCommandShortcutLabel } from '../hooks/useCommandShortcutLabel';
+import { MetallicPrism } from '../components/toolkit/MetallicPrism';
+import { getGlyphForHrefOrSlug, TkIcon } from '../components/toolkit/ToolkitIcons';
 
 const SampleWorkflowDemo = dynamic(
   () => import('../components/portal/SampleWorkflowDemo').then(m => m.SampleWorkflowDemo),
   {
     ssr: false,
     loading: () => (
-      <div className="h-[360px] rounded-2xl border border-n1-border bg-n1-surface animate-pulse" />
+      <div
+        className="h-[320px] rounded-xl animate-pulse"
+        style={{
+          backgroundColor: 'var(--tk-layer)',
+          border: '1px solid var(--tk-rule)',
+        }}
+      />
     ),
   }
 );
 
-const STUDIO_INDEX = [
-  { href: '/studio/image', name: 'Image Studio', detail: 'Non-destructive edits, redaction, EXIF strip & ZIP' },
-  { href: '/studio/pdf', name: 'PDF Studio', detail: 'Thumbnails, merge, split, annotate & visual sign' },
-  { href: '/studio/developer', name: 'Developer Studio', detail: 'JSON/YAML/SQLite WASM, API client & sandbox' },
-  { href: '/studio/file', name: 'File Studio', detail: 'Batch rename, SHA-256 duplicates & AES-256-GCM' },
-  { href: '/studio/ocr', name: 'Local OCR Studio', detail: 'Browser WASM OCR (EN / HI / TE) & scanned PDFs' },
-  { href: '/studio/media', name: 'Audio & Video Studio', detail: 'Trim, normalize, MP3/MP4/GIF & SRT/VTT' },
-  { href: '/flow', name: 'N1 Flow', detail: '23-node visual DAG automation & preset library' },
-  { href: '/pair', name: 'QR Device Pair', detail: 'Single-use QR codes & WebRTC P2P file handoff' },
-] as const;
+const QUICK_DISPLAY_LABELS = [
+  'Compress photo',
+  'Photos to PDF',
+  'Merge PDFs',
+  'Copy text',
+  'Resize photo',
+  'Make QR code',
+];
+
+const DEFAULT_SHORTCUTS: Array<{ label: string; href: string; glyph: string }> = [
+  { label: 'Check a file', href: '/inspect', glyph: 'ScanSearch' },
+  { label: 'Pair devices', href: '/pair', glyph: 'ScanLine' },
+  { label: 'Flow', href: '/flow', glyph: 'Workflow' },
+];
 
 export default function HomePage() {
   const router = useRouter();
+  const { favorites, recentTools } = useActivityPreferences();
+  const { isMac } = useCommandShortcutLabel();
+
+  const [taskQuery, setTaskQuery] = useState('');
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(-1);
   const [quickCode, setQuickCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
-  const [activePillar, setActivePillar] = useState<BrandPillar>('core');
-  const [taskQuery, setTaskQuery] = useState('');
-  const taskResults = taskQuery.trim() ? searchDestinations(taskQuery).slice(0, 6) : [];
-  const directShortcuts = getHomeDirectShortcuts();
+  const [demoOpen, setDemoOpen] = useState(false);
+
+  const finderRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const directShortcuts = useMemo(() => getHomeDirectShortcuts(), []);
+  const suggestions = useMemo<SearchableDestination[]>(() => {
+    const q = taskQuery.trim();
+    if (!q) return [];
+    return searchDestinations(q).slice(0, 5);
+  }, [taskQuery]);
+
+  const showMatches = dropdownOpen && taskQuery.trim().length > 0;
+
+  // Build real "Your shortcuts" from favorites + recent tools + defaults (up to 6)
+  const personalShortcuts = useMemo(() => {
+    const seen = new Set<string>();
+    const list: Array<{ label: string; href: string; glyph: string }> = [];
+
+    const pushItem = (label: string, href: string, glyph: string) => {
+      if (seen.has(href) || list.length >= 6) return;
+      seen.add(href);
+      list.push({ label, href, glyph });
+    };
+
+    for (const slug of favorites) {
+      const tool = TOOLS.find(t => t.slug === slug);
+      if (tool) {
+        pushItem(tool.title, `/tools/${tool.slug}`, getGlyphForHrefOrSlug(tool.slug));
+        continue;
+      }
+      const st = STUDIO_DESTINATIONS.find(s => s.id === slug || s.href === slug);
+      if (st) {
+        pushItem(st.title, st.href, getGlyphForHrefOrSlug(st.href));
+      }
+    }
+
+    for (const slug of recentTools) {
+      const tool = TOOLS.find(t => t.slug === slug);
+      if (tool) {
+        pushItem(tool.title, `/tools/${tool.slug}`, getGlyphForHrefOrSlug(tool.slug));
+      }
+    }
+
+    for (const def of DEFAULT_SHORTCUTS) {
+      pushItem(def.label, def.href, def.glyph);
+    }
+
+    return list;
+  }, [favorites, recentTools]);
+
+  // Close search suggestions on outside click or Escape
+  useEffect(() => {
+    const onPointerDown = (e: MouseEvent | TouchEvent) => {
+      if (finderRef.current && !finderRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && showMatches) {
+        e.preventDefault();
+        setDropdownOpen(false);
+        searchInputRef.current?.blur();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showMatches]);
+
+  useEffect(() => {
+    setSelectedIndex(suggestions.length > 0 ? 0 : -1);
+  }, [suggestions.length]);
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    if (!showMatches) {
+      setDropdownOpen(true);
+      return;
+    }
+    if (suggestions.length === 0) return;
+    setSelectedIndex(prev => {
+      const next = prev + (e.key === 'ArrowDown' ? 1 : -1);
+      return (next + suggestions.length) % suggestions.length;
+    });
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const target = selectedIndex >= 0 ? suggestions[selectedIndex] : suggestions[0];
+    if (target) {
+      setDropdownOpen(false);
+      router.push(target.href);
+    } else {
+      searchInputRef.current?.focus();
+    }
+  };
 
   const handleQuickLookup = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = quickCode.toUpperCase().trim();
     if (!clean) {
-      setCodeError('Please enter a 6-character Drop code');
+      setCodeError('Enter a 6-character Drop code');
       return;
     }
     if (!/^[A-Z0-9]{6}$/.test(clean)) {
-      setCodeError('Code must be exactly 6 alphanumeric characters (e.g. 7K2M9X)');
+      setCodeError('Code must be 6 letters or numbers (e.g. 7K2M9X)');
       return;
     }
     router.push(`/d/${clean}`);
   };
 
   return (
-    <div className="max-w-[1160px] mx-auto px-4 sm:px-6">
-      {/* ── First Viewport: Clear Action Hierarchy + Interactive Spatial Core ── */}
-      <section className="pt-4 pb-10 md:pt-10 md:pb-14 border-b border-n1-border-subtle">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          {/* Left Column: Primary / Secondary / Demo Hierarchy */}
-          <div className="lg:col-span-7 space-y-5 text-left">
-            <h1 className="type-display text-n1-text-primary">
-              Share files, edit photos and work together.
-            </h1>
-
-            <p className="max-w-[58ch] text-base sm:text-[17px] text-n1-text-secondary leading-relaxed">
-              No account needed. Share files with a link that expires, or open a browser tool directly below.
-            </p>
-
-            {/* Direct task search: "What do you want to do?" */}
-            <div className="max-w-xl space-y-2.5">
-              <label htmlFor="home-task-search" className="text-xs font-semibold text-n1-text-primary block">
-                What do you want to do?
-              </label>
-              <form
-                onSubmit={e => {
-                  e.preventDefault();
-                  const first = taskResults[0];
-                  if (first) router.push(first.href);
-                }}
-                className="relative"
-              >
-                <input
-                  id="home-task-search"
-                  type="text"
-                  value={taskQuery}
-                  onChange={e => setTaskQuery(e.target.value)}
-                  placeholder="Try 'compress photo' or 'merge PDF'"
-                  aria-label="What do you want to do?"
-                  className="w-full min-h-[46px] pl-4 pr-20 rounded-xl border border-n1-border bg-n1-surface text-base sm:text-sm text-n1-text-primary placeholder:text-n1-text-muted focus-ring"
-                />
-                {taskQuery && (
-                  <button
-                    type="submit"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[34px] px-3 rounded-lg bg-n1-accent text-n1-accent-fg text-xs font-semibold"
-                  >
-                    Open
-                  </button>
-                )}
-              </form>
-
-              {taskQuery.trim() && (
-                <div className="rounded-xl border border-n1-border bg-n1-surface divide-y divide-n1-border-subtle overflow-hidden">
-                  {taskResults.length === 0 ? (
-                    <div className="px-4 py-3 flex items-center justify-between text-xs text-n1-text-secondary">
-                      <span>No matching tool for &ldquo;{taskQuery.trim()}&rdquo;.</span>
-                      <button
-                        type="button"
-                        onClick={() => setTaskQuery('')}
-                        className="text-n1-accent-text font-semibold"
-                      >
-                        Clear
-                      </button>
-                    </div>
-                  ) : (
-                    taskResults.map(res => (
-                      <Link
-                        key={res.id}
-                        href={res.href}
-                        className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-n1-surface-raised transition-colors focus-ring"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold text-n1-text-primary truncate">{res.title}</div>
-                          <div className="text-[11px] text-n1-text-muted truncate">{res.description}</div>
-                        </div>
-                        <span className="text-xs font-semibold text-n1-accent-text shrink-0">→</span>
-                      </Link>
-                    ))
-                  )}
-                </div>
-              )}
-
-              <div className="flex flex-wrap gap-1.5">
-                {directShortcuts.map(shortcut => (
-                  <Link
-                    key={shortcut.href}
-                    href={shortcut.href}
-                    className="min-h-[34px] inline-flex items-center px-2.5 py-1 rounded-lg border border-n1-border bg-n1-surface hover:bg-n1-surface-raised hover:border-n1-accent-border text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary transition-colors focus-ring"
-                  >
-                    {shortcut.label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            {/* Tier 1 (Primary) + Tier 3 (Product Demonstration) Actions */}
-            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1">
-              <Link href="/drop" className="w-full sm:w-auto">
-                <Button
-                  size="lg"
-                  variant="primary"
-                  className="w-full sm:w-auto"
-                  rightIcon={
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                    </svg>
-                  }
-                >
-                  Create a link
-                </Button>
-              </Link>
-
-              <a
-                href="#sample-workflow"
-                className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-semibold text-n1-text-primary hover:bg-n1-surface-overlay hover:border-n1-accent-border transition-colors focus-ring w-full sm:w-auto"
-              >
-                Try a sample workflow ↓
-              </a>
-
-              <Link
-                href="/tools"
-                className="inline-flex items-center justify-center min-h-[44px] px-3 text-sm font-medium text-n1-text-secondary hover:text-n1-text-primary transition-colors focus-ring w-full sm:w-auto"
-              >
-                Browse tools
-              </Link>
-            </div>
-
-            {/* Tier 2: Secondary Action — Compact Drop Code Retrieval */}
-            <div className="max-w-lg rounded-xl bg-n1-surface border border-n1-border p-3.5">
-              <form
-                onSubmit={handleQuickLookup}
-                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
-              >
-                <label
-                  htmlFor="homepage-drop-code-input"
-                  className="type-meta text-n1-text-secondary flex items-center gap-2 shrink-0 sm:pr-2"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-n1-drop" aria-hidden="true" />
-                  <span>Enter Drop Code</span>
-                </label>
-                <input
-                  id="homepage-drop-code-input"
-                  name="dropCode"
-                  aria-label="Enter 6-character Drop Code"
-                  type="text"
-                  placeholder="7K2M9X"
-                  value={quickCode}
-                  onChange={e => {
-                    setQuickCode(e.target.value.toUpperCase());
-                    if (codeError) setCodeError(null);
-                  }}
-                  maxLength={6}
-                  autoComplete="off"
-                  spellCheck="false"
-                  className="w-full sm:flex-1 min-h-[42px] bg-n1-surface-recessed border border-n1-border rounded-lg px-3.5 py-2 text-center sm:text-left text-base sm:text-sm font-mono tracking-[0.2em] uppercase text-n1-text-primary font-bold placeholder:tracking-normal placeholder:font-normal placeholder:text-n1-text-muted focus-ring"
-                />
-                <Button
-                  type="submit"
-                  variant="secondary"
-                  size="md"
-                  className="w-full sm:w-auto shrink-0 font-semibold"
-                >
-                  Open Drop →
-                </Button>
-              </form>
-
-              {codeError && (
-                <p role="alert" className="text-xs text-n1-error-text mt-2 font-medium animate-fade-in">
-                  {codeError}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Right Column: Interactive 3D Spatial Core Navigator */}
-          <div className="lg:col-span-5">
-            <N1SpatialCore
-              selectedPillar={activePillar}
-              onSelectPillar={setActivePillar}
-            />
-          </div>
-        </div>
-
-        <PortalQuickStudioDock activePillar={activePillar} />
-      </section>
-
-      {/* ── Interactive Browser-Local Flow Demonstration ── */}
-      <section id="sample-workflow" className="py-10 border-b border-n1-border-subtle space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div>
-            <h2 className="type-title text-n1-text-primary">Try a sample workflow</h2>
-          </div>
-          <p className="text-xs text-n1-text-secondary max-w-md">
-            Adjust real photo resize settings and run this sample workflow directly on your device—nothing leaves your browser.
+    <div className="n1-tk-boundary pb-16">
+      {/* ── Hero: Typography + Search + Interactive Metallic Prism ── */}
+      <section className="n1-tk-hero">
+        <div className="n1-tk-lead">
+          <p className="n1-tk-eyebrow">
+            <span className="n1-tk-speed" aria-hidden="true" />
+            <span>{TOOLS.length} tools</span>
+            <span style={{ color: 'var(--tk-sub)' }}>/</span>
+            <span>6 studios</span>
           </p>
+          <h1 className="n1-tk-h1">
+            What do you
+            <br />
+            want to do<span style={{ color: 'var(--tk-mark)' }}>?</span>
+          </h1>
         </div>
 
-        <SampleWorkflowDemo />
-      </section>
+        <MetallicPrism />
 
-      {/* ── Structured Compact Directory (Thin Dividers, Zero Card Grid) ── */}
-      <section id="capabilities" className="py-10 border-b border-n1-border-subtle space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div>
-            <h2 className="type-title text-n1-text-primary">Studios &amp; Automations</h2>
-            <p className="text-xs text-n1-text-secondary mt-0.5">
-              Dedicated editors for photos, PDFs, audio, video, OCR, files, code, and multi-step workflows.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <Link href="/workspace" className="font-semibold text-n1-accent-text hover:underline focus-ring rounded">
-              Open Workspace →
-            </Link>
-            <Link href="/tools" className="font-medium text-n1-text-secondary hover:text-n1-text-primary focus-ring rounded">
-              View {TOOLS.length} tools →
-            </Link>
-          </div>
-        </div>
+        <div ref={finderRef} className="n1-tk-finder">
+          <p className="n1-tk-summary">
+            Edit photos, work with PDFs or share files. No account needed.
+          </p>
 
-        <div className="rounded-xl border border-n1-border bg-n1-surface overflow-hidden">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-n1-border-subtle">
-            {[0, 1, 2, 3].map(colIdx => (
-              <div key={colIdx} className="divide-y divide-n1-border-subtle">
-                {STUDIO_INDEX.slice(colIdx * 2, colIdx * 2 + 2).map(st => (
+          <form
+            id="hero-task-search-form"
+            role="search"
+            onSubmit={handleSearchSubmit}
+            className="n1-tk-lookup"
+          >
+            <label htmlFor="home-task-search" className="sr-only">
+              Search N1 tools, studios and actions
+            </label>
+            <span className="flex items-center shrink-0" aria-hidden="true">
+              <TkIcon name="Search" size={23} />
+            </span>
+            <input
+              ref={searchInputRef}
+              id="home-task-search"
+              type="search"
+              autoComplete="off"
+              value={taskQuery}
+              onFocus={() => setDropdownOpen(true)}
+              onClick={() => setDropdownOpen(true)}
+              onChange={e => {
+                setTaskQuery(e.target.value);
+                setDropdownOpen(true);
+              }}
+              onKeyDown={handleSearchKeyDown}
+              placeholder="Search tools or describe a task"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={showMatches}
+              aria-controls="home-search-matches"
+              aria-activedescendant={
+                showMatches && selectedIndex >= 0 ? `home-res-${selectedIndex}` : undefined
+              }
+            />
+            {taskQuery.trim().length > 0 && suggestions.length > 0 ? (
+              <button
+                type="submit"
+                className="n1-tk-primary-btn !min-h-[42px] !px-4 -mr-2"
+              >
+                Open
+              </button>
+            ) : (
+              <span className="hidden min-[901px]:flex items-center gap-1 shrink-0" aria-hidden="true">
+                <kbd className="n1-tk-kbd">{isMac ? '⌘' : 'Ctrl'}</kbd>
+                <kbd className="n1-tk-kbd">K</kbd>
+              </span>
+            )}
+          </form>
+
+          {showMatches && (
+            <div
+              id="home-search-matches"
+              role="listbox"
+              aria-label="Search suggestions"
+              className="absolute left-0 right-0 sm:right-2.5 top-[calc(100%+10px)] rounded-xl p-[7px] shadow-2xl z-30"
+              style={{
+                backgroundColor: 'var(--tk-layer)',
+                border: '1px solid var(--tk-line)',
+              }}
+            >
+              {suggestions.length === 0 ? (
+                <p className="p-4 text-[0.94rem] m-0" style={{ color: 'var(--tk-muted)' }}>
+                  No match. Try &ldquo;compress photo&rdquo; or &ldquo;merge PDF&rdquo;.
+                </p>
+              ) : (
+                suggestions.map((item, idx) => (
                   <Link
-                    key={st.href}
-                    href={st.href}
-                    className="flex items-center justify-between gap-2 px-4 py-3.5 hover:bg-n1-surface-raised transition-colors group focus-ring"
+                    key={item.id}
+                    id={`home-res-${idx}`}
+                    href={item.href}
+                    role="option"
+                    aria-selected={idx === selectedIndex}
+                    onPointerMove={() => setSelectedIndex(idx)}
+                    onClick={() => setDropdownOpen(false)}
+                    className="flex items-center gap-3.5 px-3.5 py-3.5 rounded-[7px] text-[0.97rem] leading-[1.35] transition-colors"
+                    style={{
+                      backgroundColor: idx === selectedIndex ? 'var(--tk-raised)' : 'transparent',
+                      color: 'var(--tk-ink)',
+                    }}
                   >
-                    <div className="min-w-0">
-                      <div className="text-xs font-semibold text-n1-text-primary group-hover:text-n1-accent-text truncate">
-                        {st.name}
-                      </div>
-                      <div className="text-[11px] text-n1-text-muted truncate">{st.detail}</div>
-                    </div>
-                    <span className="text-xs text-n1-text-muted group-hover:text-n1-text-primary shrink-0">
-                      →
+                    <span style={{ color: 'var(--tk-mark)' }}>
+                      <TkIcon name={getGlyphForHrefOrSlug(item.href)} size={19} />
                     </span>
+                    <span className="truncate font-medium">{item.title}</span>
+                    <em
+                      className="hidden sm:inline ml-auto not-italic text-[0.83rem] capitalize shrink-0"
+                      style={{ color: 'var(--tk-sub)' }}
+                    >
+                      {item.kind === 'studio' ? 'Studio' : item.category}
+                    </em>
                   </Link>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="pt-2">
-          <FirstUseGuide />
+                ))
+              )}
+            </div>
+          )}
         </div>
       </section>
 
-      {/* ── Explicit Privacy Boundaries ── */}
-      <section className="py-8">
-        <div className="rounded-xl border border-n1-border bg-n1-surface grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-n1-border-subtle">
-          <div className="p-4 space-y-1">
-            <h3 className="text-xs font-bold text-n1-text-primary">No accounts</h3>
-            <p className="text-xs text-n1-text-secondary leading-relaxed">
-              Use every tool and room without signing up or creating a profile.
-            </p>
-          </div>
-          <div className="p-4 space-y-1">
-            <h3 className="text-xs font-bold text-n1-text-primary">Temporary links</h3>
-            <p className="text-xs text-n1-text-secondary leading-relaxed">
-              Drop files unlink and text clears on expiry, view limit, or delete after one opening; minimal operational records may remain.
-            </p>
-          </div>
-          <div className="p-4 space-y-1">
-            <h3 className="text-xs font-bold text-n1-text-primary">On-device tools</h3>
-            <p className="text-xs text-n1-text-secondary leading-relaxed">
-              All {TOOLS.length} utilities and 6 studios process files locally in your browser without uploading them.
-            </p>
-          </div>
-          <div className="p-4 space-y-1">
-            <h3 className="text-xs font-bold text-n1-text-primary">Password locks</h3>
-            <p className="text-xs text-n1-text-secondary leading-relaxed">
-              Optional link passwords protect Drop openings alongside single-opening view enforcement.
-            </p>
-          </div>
+      {/* ── Quick Tools (6 Hairline-Divided Shortcuts) ── */}
+      <section aria-labelledby="quick-tools-heading">
+        <div className="flex items-center justify-between gap-4 mb-4">
+          <h2 id="quick-tools-heading" className="n1-tk-h2">
+            Quick tools
+          </h2>
+          <Link href="/tools" className="n1-tk-plain-link">
+            <TkIcon name="LayoutGrid" size={18} />
+            <span>All tools</span>
+          </Link>
         </div>
+
+        <div className="n1-tk-quick">
+          {directShortcuts.map((shortcut, i) => (
+            <Link
+              key={shortcut.href}
+              href={shortcut.href}
+              aria-label={shortcut.label}
+            >
+              <TkIcon
+                name={getGlyphForHrefOrSlug(shortcut.href)}
+                size={33}
+                strokeWidth={1.45}
+              />
+              <span>{QUICK_DISPLAY_LABELS[i] || shortcut.label}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ── Your Shortcuts (Favorites / Recent / Defaults) ── */}
+      <section aria-labelledby="shortcuts-heading" className="mt-14">
+        <div className="flex items-center justify-between gap-4 mb-4">
+          <h2 id="shortcuts-heading" className="n1-tk-h2">
+            Your shortcuts
+          </h2>
+          <Link href="/tools" className="n1-tk-plain-link">
+            <TkIcon name="Star" size={18} />
+            <span>Choose favorites</span>
+          </Link>
+        </div>
+
+        <div className="n1-tk-shortcuts">
+          {personalShortcuts.map(item => (
+            <Link key={item.href} href={item.href}>
+              <TkIcon name={item.glyph} size={20} />
+              <span className="truncate">{item.label}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ── Quiet Below-the-Fold Actions: Drop Code & Interactive Sample Workflow ── */}
+      <section
+        aria-label="More actions"
+        className="mt-14 pt-8"
+        style={{ borderTop: '1px solid var(--tk-rule)' }}
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <form
+            onSubmit={handleQuickLookup}
+            className="flex flex-col sm:flex-row sm:items-center gap-2.5 max-w-lg w-full"
+          >
+            <label
+              htmlFor="homepage-drop-code-input"
+              className="text-[0.9rem] font-medium shrink-0"
+              style={{ color: 'var(--tk-muted)' }}
+            >
+              Have a Drop code?
+            </label>
+            <input
+              id="homepage-drop-code-input"
+              name="dropCode"
+              type="text"
+              placeholder="7K2M9X"
+              maxLength={6}
+              autoComplete="off"
+              spellCheck="false"
+              value={quickCode}
+              onChange={e => {
+                setQuickCode(e.target.value.toUpperCase());
+                if (codeError) setCodeError(null);
+              }}
+              aria-label="Enter 6-character Drop Code"
+              className="min-h-[44px] w-full sm:w-[148px] px-3.5 rounded-lg font-mono text-sm font-bold tracking-[0.18em] uppercase text-center sm:text-left outline-none"
+              style={{
+                backgroundColor: 'var(--tk-layer)',
+                border: '1px solid var(--tk-line)',
+                color: 'var(--tk-ink)',
+              }}
+            />
+            <button type="submit" className="n1-tk-secondary-btn !min-h-[44px]">
+              Open Drop
+            </button>
+          </form>
+
+          <button
+            type="button"
+            id="try-sample-workflow-toggle"
+            aria-expanded={demoOpen}
+            onClick={() => setDemoOpen(v => !v)}
+            className="n1-tk-plain-link self-start lg:self-auto"
+          >
+            <TkIcon name="Zap" size={18} />
+            <span>{demoOpen ? 'Hide sample workflow' : 'Try a sample workflow'}</span>
+          </button>
+        </div>
+
+        {codeError && (
+          <p role="alert" className="text-xs mt-2 font-medium" style={{ color: 'var(--tk-warn)' }}>
+            {codeError}
+          </p>
+        )}
+
+        {demoOpen && (
+          <div id="sample-workflow" className="mt-6">
+            <SampleWorkflowDemo />
+          </div>
+        )}
       </section>
     </div>
   );

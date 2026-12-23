@@ -60,9 +60,13 @@ const REASON_LABELS: Record<QualityReductionReason, string> = {
 export function GraphicsSettingsControl({
   variant = 'popover',
   className,
+  triggerClassName,
+  triggerContent,
 }: {
   variant?: 'popover' | 'panel';
   className?: string;
+  triggerClassName?: string;
+  triggerContent?: React.ReactNode;
 }) {
   const {
     preference,
@@ -152,8 +156,12 @@ export function GraphicsSettingsControl({
           )}
         </div>
 
-        {/* Option Selector Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" role="radiogroup" aria-label="Graphics quality preset">
+        {/* Option Selector Grid (auto-fits cleanly inside narrow drawers or wide pages) */}
+        <div
+          className="grid grid-cols-[repeat(auto-fit,minmax(175px,1fr))] gap-2.5"
+          role="radiogroup"
+          aria-label="Graphics quality preset"
+        >
           {PREFERENCE_OPTIONS.map(opt => {
             const active = preference === opt.value;
             return (
@@ -164,7 +172,7 @@ export function GraphicsSettingsControl({
                 aria-checked={active}
                 onClick={() => setPreference(opt.value)}
                 className={cn(
-                  'min-h-[64px] text-left p-3 rounded-xl border transition-colors focus-ring cursor-pointer',
+                  'min-h-[64px] min-w-0 text-left p-3 rounded-xl border transition-colors focus-ring cursor-pointer',
                   active
                     ? 'border-n1-accent bg-n1-accent-soft/80'
                     : 'border-n1-border-subtle bg-n1-surface-recessed/70 hover:bg-n1-surface-raised hover:border-n1-border'
@@ -172,9 +180,9 @@ export function GraphicsSettingsControl({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-n1-text-primary">{opt.label}</span>
-                  {active && <span className="w-2 h-2 rounded-full bg-n1-accent" aria-hidden="true" />}
+                  {active && <span className="w-2 h-2 rounded-full bg-n1-accent shrink-0" aria-hidden="true" />}
                 </div>
-                <p className="text-[11px] text-n1-text-secondary mt-1 leading-snug">
+                <p className="text-[11px] text-n1-text-secondary mt-1 leading-snug break-words">
                   {opt.description}
                 </p>
               </button>
@@ -202,14 +210,21 @@ export function GraphicsSettingsControl({
         aria-expanded={open}
         aria-haspopup="menu"
         title={`Graphics: ${presetSpec.label}`}
-        className="min-w-[40px] min-h-[40px] px-2.5 py-1.5 inline-flex items-center justify-center gap-1.5 text-n1-text-secondary hover:text-n1-text-primary rounded-lg hover:bg-n1-surface-raised border border-n1-border-subtle transition-colors duration-150 focus-ring cursor-pointer"
+        className={
+          triggerClassName ||
+          'min-w-[40px] min-h-[40px] px-2.5 py-1.5 inline-flex items-center justify-center gap-1.5 text-n1-text-secondary hover:text-n1-text-primary rounded-lg hover:bg-n1-surface-raised border border-n1-border-subtle transition-colors duration-150 focus-ring cursor-pointer'
+        }
       >
-        <svg className="w-4 h-4 text-n1-board shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-        </svg>
-        <span className="hidden xl:inline text-[11px] font-mono font-semibold text-n1-text-secondary">
-          {presetSpec.label}
-        </span>
+        {triggerContent || (
+          <>
+            <svg className="w-4 h-4 text-n1-board shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 10l-2 1m0 0l-2-1m2 1v2.5M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+            <span className="hidden xl:inline text-[11px] font-mono font-semibold text-n1-text-secondary">
+              {presetSpec.label}
+            </span>
+          </>
+        )}
       </button>
 
       {open && (
@@ -218,7 +233,7 @@ export function GraphicsSettingsControl({
           <div
             role="menu"
             aria-label="Graphics quality selector"
-            className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-24px)] rounded-xl bg-n1-surface-raised border border-n1-border shadow-lg p-2 z-popover n1-slide-down space-y-1.5"
+            className="absolute right-0 mt-2 w-[300px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-96px)] overflow-y-auto overscroll-contain rounded-xl bg-n1-surface border border-n1-border shadow-2xl p-2 z-popover n1-slide-down space-y-1.5"
           >
             <div className="px-2 py-1.5 border-b border-n1-border-subtle flex items-center justify-between gap-2">
               <div>

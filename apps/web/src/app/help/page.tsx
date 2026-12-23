@@ -114,7 +114,7 @@ export default function HelpPage() {
         <section id="pillar-board">
           <Card variant="raised" className="p-6 sm:p-8 space-y-4 border-cyan-500/30">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-cyan-500/15 text-cyan-300 flex items-center justify-center text-lg font-bold">
+              <div className="w-10 h-10 rounded-xl bg-n1-surface-raised border border-n1-border text-n1-accent-text flex items-center justify-center text-lg font-bold">
                 🎨
               </div>
               <div>
@@ -144,7 +144,7 @@ export default function HelpPage() {
               </ul>
               <div className="pt-2">
                 <Link href="/board">
-                  <Button variant="primary" size="sm" className="bg-cyan-500 hover:bg-cyan-400 text-black font-bold">Start or join a study board →</Button>
+                  <Button variant="primary" size="sm">Start or join a study board →</Button>
                 </Link>
               </div>
             </div>

@@ -44,10 +44,9 @@ import { dispatchFilesToDropStaging } from '../../../lib/handoff/cross-pillar';
 import { BoardCanvas, RemoteLiveStroke } from '../../../components/board/BoardCanvas';
 import { BoardToolbar, CanvasTool } from '../../../components/board/BoardToolbar';
 import { BoardHeader } from '../../../components/board/BoardHeader';
-import { ShareModal } from '../../../components/board/ShareModal';
-import { BoardChatDrawer } from '../../../components/board/BoardChatDrawer';
+import { BoardSidePanel, BoardSidePane } from '../../../components/board/BoardSidePanel';
+import { BoardIcons } from '../../../components/board/BoardIcons';
 import { ReactionOverlay, FloatingReactionItem } from '../../../components/board/ReactionOverlay';
-import { Button } from '../../../components/ui/Button';
 
 export default function StudyBoardRoomPage() {
   const params = useParams();
@@ -105,7 +104,7 @@ export default function StudyBoardRoomPage() {
   // Active canvas state
   const [elements, setElements] = useState<BoardElement[]>([]);
   const [activeTool, setActiveTool] = useState<CanvasTool>('select');
-  const [activeColor, setActiveColor] = useState<string>('#00f0ff');
+  const [activeColor, setActiveColor] = useState<string>('#ff8048');
   const [strokeWidth, setStrokeWidth] = useState<number>(2);
   const [activeShape, setActiveShape] = useState<BoardShapeType>('rectangle');
   const [zoom, setZoom] = useState<number>(1.0);
@@ -123,15 +122,49 @@ export default function StudyBoardRoomPage() {
   const [currentUser, setCurrentUser] = useState<ConnectedBoardUser | null>(null);
   const socketRef = useRef<ReturnType<typeof connectBoardSocket> | null>(null);
 
-  // Modals & Classroom Interactive Panels
-  const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
+  // Unified right side panel ('people' | 'share' | 'chat' | 'templates' | null)
+  const [activePane, setActivePane] = useState<BoardSidePane | null>(null);
+  const lastPaneTriggerRef = useRef<BoardSidePane | null>(null);
   const [chatMessages, setChatMessages] = useState<BoardChatMessage[]>([]);
   const [unreadMessageCount, setUnreadMessageCount] = useState(0);
-  const chatOpenRef = useRef(chatOpen);
+  const activePaneRef = useRef<BoardSidePane | null>(activePane);
   useEffect(() => {
-    chatOpenRef.current = chatOpen;
-  }, [chatOpen]);
+    activePaneRef.current = activePane;
+    if (activePane === 'chat') {
+      setUnreadMessageCount(0);
+    }
+    requestAnimationFrame(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+  }, [activePane]);
+
+  // Open People sidebar by default on roomy desktop screens, closed on mobile/short landscape
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth > 820 && window.innerHeight > 500) {
+      setActivePane('people');
+    }
+  }, []);
+
+  const handleTogglePane = useCallback((pane: BoardSidePane) => {
+    lastPaneTriggerRef.current = pane;
+    setActivePane(prev => {
+      const next = prev === pane ? null : pane;
+      if (next === 'chat') setUnreadMessageCount(0);
+      return next;
+    });
+  }, []);
+
+  const handleClosePane = useCallback(() => {
+    const trigger = lastPaneTriggerRef.current;
+    setActivePane(null);
+    requestAnimationFrame(() => {
+      if (trigger === 'share') {
+        document.getElementById('board-share-btn')?.focus();
+      } else if (trigger === 'people') {
+        document.getElementById('board-people-toggle')?.focus();
+      }
+    });
+  }, []);
 
   // Raise hand & Reactions state
   const [handRaised, setHandRaised] = useState<boolean>(false);
@@ -379,7 +412,7 @@ export default function StudyBoardRoomPage() {
             next.set(chunk.strokeId, {
               userId: chunk.userId,
               userName: chunk.userName,
-              userColor: '#00f0ff',
+              userColor: '#ff8048',
               strokeId: chunk.strokeId,
               points: chunk.points,
               isHighlighter: Boolean(chunk.isHighlighter),
@@ -455,7 +488,7 @@ export default function StudyBoardRoomPage() {
           }
           return [...prev, { ...msg, status: 'sent' }];
         });
-        if (!chatOpenRef.current) {
+        if (activePaneRef.current !== 'chat') {
           setUnreadMessageCount(c => c + 1);
         }
       },
@@ -516,8 +549,8 @@ export default function StudyBoardRoomPage() {
         setIsCreator(true);
         setUserRole('admin');
         setRecentActivity({
-          userName: 'Host Authority',
-          action: 'Host privileges verified and claimed 👑',
+          userName: 'Host',
+          action: 'Host access restored',
           timestamp: Date.now(),
         });
         if (activityTimerRef.current) clearTimeout(activityTimerRef.current);
@@ -618,8 +651,8 @@ export default function StudyBoardRoomPage() {
             y: 140,
             width: 300,
             height: 200,
-            color: '#a855f7',
-            fillColor: 'rgba(168, 85, 247, 0.16)',
+            color: '#ff8048',
+            fillColor: 'rgba(255, 128, 72, 0.14)',
             strokeWidth: 2,
             content: handoff.textPayload.slice(0, 480),
             fontSize: 12,
@@ -911,7 +944,7 @@ export default function StudyBoardRoomPage() {
     setHandRaised(false);
     setRecentActivity({
       userName: 'Host',
-      action: 'lowered all student hands ✋',
+      action: 'lowered all hands',
       timestamp: Date.now(),
     });
     if (activityTimerRef.current) clearTimeout(activityTimerRef.current);
@@ -942,7 +975,7 @@ export default function StudyBoardRoomPage() {
       id: messageId,
       userId: currentUserRef.current?.id || 'me',
       userName: currentUserRef.current?.name || 'You',
-      userColor: currentUserRef.current?.color || '#00f0ff',
+      userColor: currentUserRef.current?.color || '#ff8048',
       role: userRole,
       isOwner: isCreator,
       text: trimmed,
@@ -997,34 +1030,54 @@ export default function StudyBoardRoomPage() {
   // ── Render Kicked / Removed State ──
   if (kickedModalReason) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-n1-bg text-n1-text-primary">
-        <div className="w-full max-w-md p-8 rounded-panel border border-n1-error-border bg-n1-surface text-center space-y-6 shadow-2xl animate-in zoom-in-95 duration-200">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-n1-error-soft border border-n1-error-border flex items-center justify-center text-n1-error-text text-3xl">
-            🚫
+      <div className="n1-board-surface min-h-screen flex items-center justify-center p-4">
+        <div
+          className="w-full max-w-md p-8 rounded-2xl text-center space-y-5 shadow-2xl"
+          style={{
+            backgroundColor: 'var(--n1b-panel)',
+            border: '1px solid var(--n1b-line)',
+          }}
+        >
+          <div
+            className="w-12 h-12 mx-auto rounded-full flex items-center justify-center"
+            style={{
+              backgroundColor: 'var(--n1b-ctrl)',
+              color: 'var(--n1b-danger)',
+            }}
+          >
+            <BoardIcons.X size={22} />
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-n1-text-primary">Access Denied</h1>
-            <p className="text-xs text-n1-error-text leading-relaxed font-semibold">
+            <h1 className="text-xl font-bold tracking-[-0.03em] m-0" style={{ color: 'var(--n1b-ink)' }}>
+              Access denied
+            </h1>
+            <p className="text-sm leading-relaxed font-medium" style={{ color: 'var(--n1b-danger)' }}>
               {kickedModalReason}
             </p>
-            <p className="text-xs text-n1-text-muted">
-              You were removed from this room by an admin and cannot re-enter.
+            <p className="text-[13px]" style={{ color: 'var(--n1b-dim)' }}>
+              You were removed from this board by a host and cannot rejoin while it is open.
             </p>
           </div>
 
-          <div className="p-3 rounded-xl border border-n1-border-subtle bg-n1-surface-recessed font-mono text-xs text-n1-text-muted">
-            Room Code: <span className="text-n1-text-primary font-bold">{roomCode}</span>
+          <div
+            className="p-3 rounded-xl font-mono text-xs"
+            style={{
+              backgroundColor: 'var(--n1b-paper)',
+              border: '1px solid var(--n1b-hair)',
+              color: 'var(--n1b-dim)',
+            }}
+          >
+            Room code: <span className="font-bold" style={{ color: 'var(--n1b-ink)' }}>{roomCode}</span>
           </div>
 
-          <Button
-            variant="primary"
-            size="lg"
+          <button
+            type="button"
             onClick={() => router.replace('/board')}
-            className="w-full justify-center font-bold"
+            className="n1-board-share-btn w-full min-h-[44px]"
           >
-            Return to Study Board Hub →
-          </Button>
+            Return to Study Board hub
+          </button>
         </div>
       </div>
     );
@@ -1033,34 +1086,41 @@ export default function StudyBoardRoomPage() {
   // ── Render Expired State ──
   if (isExpired) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-n1-bg text-n1-text-primary">
-        <div className="w-full max-w-md p-8 rounded-panel border border-n1-border-subtle bg-n1-surface text-center space-y-6 shadow-2xl">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-n1-error-soft border border-n1-error-border flex items-center justify-center text-n1-error-text">
-            <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-
+      <div className="n1-board-surface min-h-screen flex items-center justify-center p-4">
+        <div
+          className="w-full max-w-md p-8 rounded-2xl text-center space-y-5 shadow-2xl"
+          style={{
+            backgroundColor: 'var(--n1b-panel)',
+            border: '1px solid var(--n1b-line)',
+          }}
+        >
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-n1-text-primary">This Study Room Has Expired</h1>
-            <p className="text-xs text-n1-text-secondary leading-relaxed">
-              All canvas content, diagrams, formulas, and sticky notes have been permanently purged
-              according to N1&apos;s zero-retention automated self-destruct policy.
+            <h1 className="text-xl font-bold tracking-[-0.03em] m-0" style={{ color: 'var(--n1b-ink)' }}>
+              This board has expired
+            </h1>
+            <p className="text-[13.5px] leading-relaxed" style={{ color: 'var(--n1b-dim)' }}>
+              Its drawings, notes, and messages are no longer available after the session time ended.
             </p>
           </div>
 
-          <div className="p-3.5 rounded-xl border border-n1-border-subtle bg-n1-surface-raised font-mono text-xs text-n1-text-muted">
-            Room Code: <span className="text-n1-text-primary font-bold">{roomCode}</span>
+          <div
+            className="p-3 rounded-xl font-mono text-xs"
+            style={{
+              backgroundColor: 'var(--n1b-paper)',
+              border: '1px solid var(--n1b-hair)',
+              color: 'var(--n1b-dim)',
+            }}
+          >
+            Room code: <span className="font-bold" style={{ color: 'var(--n1b-ink)' }}>{roomCode}</span>
           </div>
 
-          <Button
-            variant="primary"
-            size="lg"
+          <button
+            type="button"
             onClick={() => router.push('/board')}
-            className="w-full justify-center"
+            className="n1-board-share-btn w-full min-h-[44px]"
           >
-            Create a New Study Board →
-          </Button>
+            Create a new Study Board
+          </button>
         </div>
       </div>
     );
@@ -1069,11 +1129,17 @@ export default function StudyBoardRoomPage() {
   // ── Render Loading State ──
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-n1-bg text-n1-text-primary">
+      <div className="n1-board-surface min-h-screen flex items-center justify-center">
         <div className="text-center space-y-3">
-          <div className="w-8 h-8 border-2 border-n1-board-border border-t-n1-board rounded-full animate-spin mx-auto" />
-          <p className="text-xs font-mono text-n1-text-muted">
-            Connecting to Study Room {roomCode}...
+          <div
+            className="w-7 h-7 border-2 rounded-full animate-spin mx-auto"
+            style={{
+              borderColor: 'var(--n1b-line)',
+              borderTopColor: 'var(--n1b-action)',
+            }}
+          />
+          <p className="text-xs font-mono" style={{ color: 'var(--n1b-dim)' }}>
+            Connecting to board {roomCode}...
           </p>
         </div>
       </div>
@@ -1083,26 +1149,38 @@ export default function StudyBoardRoomPage() {
   // ── Render Error State ──
   if (loadError && !room) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-n1-bg text-n1-text-primary">
-        <div className="w-full max-w-md p-8 rounded-panel border border-n1-error-border bg-n1-surface text-center space-y-4">
-          <h2 className="text-lg font-bold text-n1-error-text">{loadError.title}</h2>
-          <p className="text-xs text-n1-text-secondary">{loadError.message}</p>
+      <div className="n1-board-surface min-h-screen flex items-center justify-center p-4">
+        <div
+          className="w-full max-w-md p-8 rounded-2xl text-center space-y-4 shadow-2xl"
+          style={{
+            backgroundColor: 'var(--n1b-panel)',
+            border: '1px solid var(--n1b-line)',
+          }}
+        >
+          <h2 className="text-lg font-bold tracking-[-0.02em] m-0" style={{ color: 'var(--n1b-danger)' }}>
+            {loadError.title}
+          </h2>
+          <p className="text-[13.5px]" style={{ color: 'var(--n1b-dim)' }}>
+            {loadError.message}
+          </p>
           <div className="flex items-center justify-center gap-3 pt-2">
-            <Button
-              variant="primary"
-              size="md"
+            <button
+              type="button"
               onClick={() => {
                 setLoadError(null);
                 setLoading(true);
                 window.location.reload();
               }}
+              className="n1-board-share-btn min-h-[40px]"
             >
-              Retry Connection
-            </Button>
-            <Link href="/board">
-              <Button variant="secondary" size="md">
-                Back to Study Board Hub
-              </Button>
+              Try again
+            </button>
+            <Link
+              href="/board"
+              className="n1-board-btn px-4 min-h-[40px] border"
+              style={{ borderColor: 'var(--n1b-line)' }}
+            >
+              Back to Study Board
             </Link>
           </div>
         </div>
@@ -1110,63 +1188,43 @@ export default function StudyBoardRoomPage() {
     );
   }
 
+  const connectedCount = Math.max(peerUsers.length, currentUser ? 1 : 0);
+
   return (
-    <div className="fixed inset-0 z-40 w-full h-[100dvh] overflow-hidden bg-n1-board-canvas text-n1-text-primary flex flex-col">
+    <div className="n1-board-surface fixed inset-0 z-40 w-full h-[100dvh] overflow-hidden flex flex-col">
       {/* ── Top Header ── */}
       <BoardHeader
         roomCode={roomCode}
-        roomTitle={room?.title || 'Study Session'}
-        template={room?.template || 'blank'}
+        roomTitle={room?.title || 'Study session'}
         expiresAt={room?.expiresAt || ''}
         isExpired={isExpired}
-        isConnected={isConnected}
-        connectionStatus={connectionStatus}
-        connectedUsers={peerUsers}
-        currentUser={currentUser}
+        connectedCount={connectedCount}
+        activePane={activePane}
+        onTogglePane={handleTogglePane}
+        canEdit={canEdit}
         isAdmin={isAdmin}
-        isCreator={isCreator}
-        creatorToken={getStoredCreatorToken(roomCode)}
-        presenterUserId={presenterUserId}
-        isFollowingPresenter={isFollowingPresenter}
-        onToggleFollowPresenter={handleToggleFollowPresenter}
-        onStartPresenting={handleStartPresenting}
-        onStopPresenting={handleStopPresenting}
-        onPromoteUser={handlePromoteUser}
-        onRevokeAdmin={handleRevokeAdmin}
-        onKickUser={handleKickUser}
-        onLowerHand={handleLowerHand}
-        onLowerAllHands={handleLowerAllHands}
-        onClaimHost={handleClaimHost}
-        onToggleChat={() => {
-          setChatOpen(prev => !prev);
-          setUnreadMessageCount(0);
-        }}
         unreadMessageCount={unreadMessageCount}
         handRaised={handRaised}
         onToggleRaiseHand={handleToggleRaiseHand}
-        allowParticipantEditing={allowParticipantEditing}
-        onToggleParticipantEditing={handleTogglePermissions}
-        recentActivity={recentActivity}
-        onShare={() => setShareModalOpen(true)}
         onExportPng={async () => {
           const exported = await exportBoardAsPng(elements, room?.title || roomCode);
-          if (!exported) showBoardToast('Canvas is empty. Add elements before exporting.');
+          if (!exported) showBoardToast('Board is empty. Add drawings or notes before exporting.');
         }}
         onExportSvg={() => {
           const exported = exportBoardAsSvg(elements, room?.title || roomCode);
-          if (!exported) showBoardToast('Canvas is empty. Add elements before exporting.');
+          if (!exported) showBoardToast('Board is empty. Add drawings or notes before exporting.');
         }}
         onExportJson={() =>
           exportBoardAsJson(elements, {
             code: roomCode,
-            title: room?.title || 'Study Session',
+            title: room?.title || 'Study session',
             template: room?.template || 'blank',
           })
         }
         onSendPngToImageStudio={async () => {
           const blob = await renderBoardToPngBlob(elements, room?.title || roomCode);
           if (!blob) {
-            showBoardToast('Canvas is empty. Add elements before sending to Image Studio.');
+            showBoardToast('Board is empty. Add elements before sending to Image Studio.');
             return;
           }
           const file = new File([blob], `n1-board-${roomCode}.png`, { type: 'image/png' });
@@ -1183,7 +1241,7 @@ export default function StudyBoardRoomPage() {
         onSendPngToPdfStudio={async () => {
           const blob = await renderBoardToPngBlob(elements, room?.title || roomCode);
           if (!blob) {
-            showBoardToast('Canvas is empty. Add elements before sending to PDF Studio.');
+            showBoardToast('Board is empty. Add elements before sending to PDF Studio.');
             return;
           }
           const file = new File([blob], `n1-board-${roomCode}.png`, { type: 'image/png' });
@@ -1200,7 +1258,7 @@ export default function StudyBoardRoomPage() {
         onSharePngViaDrop={async () => {
           const blob = await renderBoardToPngBlob(elements, room?.title || roomCode);
           if (!blob) {
-            showBoardToast('Canvas is empty. Add elements before sharing via Drop.');
+            showBoardToast('Board is empty. Add elements before sharing via Drop.');
             return;
           }
           const file = new File([blob], `n1-board-${roomCode}.png`, { type: 'image/png' });
@@ -1213,169 +1271,211 @@ export default function StudyBoardRoomPage() {
           if (!res.ok && res.message) showBoardToast(res.message);
         }}
         onClear={handleClear}
-        onSelectTemplate={handleSelectTemplate}
       />
 
-      {boardToast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed top-[calc(4.25rem+env(safe-area-inset-top,0px))] right-4 z-50 px-3.5 py-2 rounded-xl border border-n1-warning-border bg-n1-surface-overlay text-n1-warning-text text-xs font-medium shadow-2xl"
-        >
-          {boardToast}
-        </div>
-      )}
+      {/* ── Main Workspace Row: Canvas Stage + Unified Right Sidebar ── */}
+      <div className="relative flex flex-1 min-h-0 overflow-hidden">
+        <div className="relative flex-1 min-w-0 min-h-0 overflow-hidden">
+          <BoardCanvas
+            elements={elements}
+            setElements={setElements}
+            activeTool={activeTool}
+            setActiveTool={setActiveTool}
+            activeColor={activeColor}
+            setActiveColor={setActiveColor}
+            strokeWidth={strokeWidth}
+            activeShape={activeShape}
+            zoom={zoom}
+            setZoom={setZoom}
+            peerUsers={peerUsers.filter(u => u.id !== currentUser?.id)}
+            onElementsChange={handleElementsChange}
+            onCursorMove={handleCursorMove}
+            onHistoryPush={handleHistoryPush}
+            canEdit={canEdit}
+            isCreator={isAdmin}
+            remoteLiveStrokes={remoteLiveStrokes}
+            onLiveDrawChunk={handleLiveDrawChunk}
+            onViewportChange={handleViewportChange}
+            externalViewport={
+              !isAdmin && autoFocusEnabled && !isUserExploring && remoteViewport
+                ? { pan: { x: remoteViewport.panX, y: remoteViewport.panY }, zoom: remoteViewport.zoom }
+                : null
+            }
+            adminFocusTarget={adminFocusTarget}
+            autoFocusEnabled={autoFocusEnabled}
+            isUserExploring={isUserExploring}
+            onUserManualPan={handleUserManualPan}
+          />
 
-      {/* Non-synchronized Connection Warning Banner */}
-      {connectionStatus !== 'CONNECTED' && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed top-[calc(4rem+env(safe-area-inset-top,0px))] left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full bg-n1-warning-soft border border-n1-warning-border text-n1-warning-text text-xs font-semibold flex items-center gap-2 backdrop-blur-md shadow-xl animate-fadeIn max-w-[90vw] text-center"
-        >
-          <span className="w-2 h-2 rounded-full bg-n1-warning animate-pulse" />
-          <span>
-            {connectionStatus === 'CONNECTING'
-              ? 'Connecting to real-time session...'
-              : connectionStatus === 'RECONNECTING'
-              ? 'Connection lost. Reconnecting canvas...'
-              : 'Disconnected from real-time sync. Reconnecting...'}
-          </span>
-        </div>
-      )}
+          {/* Floating Left Drawing Palette & Bottom History/Zoom Pills */}
+          <BoardToolbar
+            activeTool={activeTool}
+            setActiveTool={setActiveTool}
+            activeColor={activeColor}
+            setActiveColor={setActiveColor}
+            strokeWidth={strokeWidth}
+            setStrokeWidth={setStrokeWidth}
+            activeShape={activeShape}
+            setActiveShape={setActiveShape}
+            zoom={zoom}
+            setZoom={setZoom}
+            resetZoom={() => setZoom(1.0)}
+            onFitToScreen={() => window.dispatchEvent(new CustomEvent('n1:board-fit-screen'))}
+            canEdit={canEdit}
+            canUndo={historyIndex > 0}
+            canRedo={historyIndex < history.length - 1}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+          />
 
-      {/* ── Canvas Stage Container (outer RootLayout provides single <main> landmark) ── */}
-      <div className="flex-1 w-full h-full pt-[calc(3.5rem+env(safe-area-inset-top,0px))]">
-        <BoardCanvas
-          elements={elements}
-          setElements={setElements}
-          activeTool={activeTool}
-          setActiveTool={setActiveTool}
-          activeColor={activeColor}
-          setActiveColor={setActiveColor}
-          strokeWidth={strokeWidth}
-          activeShape={activeShape}
-          zoom={zoom}
-          setZoom={setZoom}
-          peerUsers={peerUsers.filter(u => u.id !== currentUser?.id)}
-          onElementsChange={handleElementsChange}
-          onCursorMove={handleCursorMove}
-          onHistoryPush={handleHistoryPush}
-          canEdit={canEdit}
-          isCreator={isAdmin}
-          remoteLiveStrokes={remoteLiveStrokes}
-          onLiveDrawChunk={handleLiveDrawChunk}
-          onViewportChange={handleViewportChange}
-          externalViewport={
-            !isAdmin && autoFocusEnabled && !isUserExploring && remoteViewport
-              ? { pan: { x: remoteViewport.panX, y: remoteViewport.panY }, zoom: remoteViewport.zoom }
-              : null
-          }
-          adminFocusTarget={adminFocusTarget}
-          autoFocusEnabled={autoFocusEnabled}
-          isUserExploring={isUserExploring}
-          onUserManualPan={handleUserManualPan}
-        />
-      </div>
-
-      {/* ── Participant Auto-Focus & Free Scroll Status Pill (Top HUD, Never Collides with Toolbar) ── */}
-      {!isAdmin && (
-        <div
-          className={`fixed ${
-            connectionStatus !== 'CONNECTED'
-              ? 'top-[calc(6.5rem+env(safe-area-inset-top,0px))]'
-              : 'top-[calc(4.25rem+env(safe-area-inset-top,0px))]'
-          } left-1/2 -translate-x-1/2 z-30 pointer-events-auto animate-in fade-in slide-in-from-top-2 duration-200 select-none max-w-[94vw]`}
-        >
-          {isUserExploring ? (
-            <div className="px-3.5 py-1.5 rounded-full bg-n1-nav-bg border border-n1-accent-border text-n1-accent-text text-xs font-medium backdrop-blur-xl flex items-center gap-2 shadow-2xl">
-              <span className="flex items-center gap-1.5 text-n1-text-secondary shrink-0">
-                <span className="w-2 h-2 rounded-full bg-n1-warning" />
-                <span className="text-[11px] sm:text-xs">Exploring freely</span>
-              </span>
-              <span className="text-n1-border-strong">|</span>
-              <button
-                type="button"
-                onClick={handleSnapToAdmin}
-                className="px-2.5 py-0.5 rounded-full bg-n1-accent-soft hover:bg-n1-accent/25 text-n1-accent-text hover:text-n1-text-primary text-[11px] sm:text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer shrink-0"
-                title="Jump back to the host's view"
-              >
-                <span>Follow host again</span>
-              </button>
-            </div>
-          ) : autoFocusEnabled ? (
-            <div className="px-3.5 py-1 rounded-full bg-n1-nav-bg border border-n1-success-border text-n1-success-text text-xs font-medium backdrop-blur-md flex items-center gap-2 shadow-lg">
-              <span className="w-2 h-2 rounded-full bg-n1-success animate-pulse" />
-              <span className="text-[11px] sm:text-xs">Following the host</span>
-              <button
-                type="button"
-                onClick={() => setIsUserExploring(true)}
-                className="text-n1-text-muted hover:text-n1-text-primary text-[10px] sm:text-[11px] underline ml-1 cursor-pointer"
-                title="Look around on your own"
-              >
-                Explore
-              </button>
-            </div>
-          ) : (
-            <div className="px-3 py-1 rounded-full bg-n1-nav-bg border border-n1-border text-n1-text-secondary text-xs font-medium backdrop-blur-md flex items-center gap-2 shadow-lg">
-              <span className="text-[11px] sm:text-xs">Exploring freely</span>
-              <button
-                type="button"
-                onClick={handleSnapToAdmin}
-                className="text-n1-board hover:underline text-xs font-semibold ml-1 cursor-pointer"
-              >
-                Follow host again
-              </button>
+          {/* Subtle Transient Toast */}
+          {boardToast && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="absolute top-4 right-4 z-40 px-3.5 py-2 rounded-lg text-xs font-medium shadow-xl"
+              style={{
+                backgroundColor: 'var(--n1b-panel)',
+                border: '1px solid var(--n1b-line)',
+                color: 'var(--n1b-ink)',
+              }}
+            >
+              {boardToast}
             </div>
           )}
+
+          {/* Subtle Activity Notice (bottom-left above history pill when someone joins/leaves) */}
+          {recentActivity && !boardToast && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="hidden sm:flex absolute top-4 left-4 z-30 items-center gap-2 px-3 py-1.5 rounded-lg text-xs shadow-lg pointer-events-none"
+              style={{
+                backgroundColor: 'var(--n1b-bar)',
+                border: '1px solid var(--n1b-hair)',
+                color: 'var(--n1b-dim)',
+              }}
+            >
+              <span className="font-semibold" style={{ color: 'var(--n1b-ink)' }}>
+                {recentActivity.userName}
+              </span>
+              <span>{recentActivity.action}</span>
+            </div>
+          )}
+
+          {/* Non-synchronized Connection Warning Banner */}
+          {connectionStatus !== 'CONNECTED' && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="absolute top-4 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 rounded-full text-xs font-medium flex items-center gap-2 shadow-lg max-w-[90%]"
+              style={{
+                backgroundColor: 'var(--n1b-bar)',
+                border: '1px solid var(--n1b-line)',
+                color: 'var(--n1b-warn)',
+              }}
+            >
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: 'var(--n1b-warn)' }}
+              />
+              <span className="truncate">
+                {connectionStatus === 'CONNECTING'
+                  ? 'Connecting to board...'
+                  : 'Connection lost. Reconnecting...'}
+              </span>
+            </div>
+          )}
+
+          {/* Participant Follow Status Pill */}
+          {!isAdmin && connectionStatus === 'CONNECTED' && (
+            <div className="hidden sm:flex absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-auto select-none">
+              <div
+                className="px-3 py-1 rounded-full text-xs flex items-center gap-2 shadow-md"
+                style={{
+                  backgroundColor: 'var(--n1b-bar)',
+                  border: '1px solid var(--n1b-hair)',
+                  color: 'var(--n1b-dim)',
+                }}
+              >
+                <span
+                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                  style={{
+                    backgroundColor: isUserExploring || !autoFocusEnabled
+                      ? 'var(--n1b-soft)'
+                      : 'var(--n1b-action)',
+                  }}
+                />
+                <span>
+                  {isUserExploring || !autoFocusEnabled ? 'Exploring freely' : 'Following host'}
+                </span>
+                {isUserExploring || !autoFocusEnabled ? (
+                  <button
+                    type="button"
+                    onClick={handleSnapToAdmin}
+                    className="font-semibold underline cursor-pointer bg-transparent border-0 p-0 text-xs"
+                    style={{ color: 'var(--n1b-ink)' }}
+                  >
+                    Follow host
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsUserExploring(true)}
+                    className="underline cursor-pointer bg-transparent border-0 p-0 text-xs"
+                    style={{ color: 'var(--n1b-dim)' }}
+                  >
+                    Explore
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Floating Reaction Bursts */}
+          <ReactionOverlay reactions={floatingReactions} />
         </div>
-      )}
 
-      {/* ── Bottom Floating Toolbar ── */}
-      <BoardToolbar
-        activeTool={activeTool}
-        setActiveTool={setActiveTool}
-        activeColor={activeColor}
-        setActiveColor={setActiveColor}
-        strokeWidth={strokeWidth}
-        setStrokeWidth={setStrokeWidth}
-        activeShape={activeShape}
-        setActiveShape={setActiveShape}
-        zoom={zoom}
-        setZoom={setZoom}
-        resetZoom={() => setZoom(1.0)}
-        onFitToScreen={() => window.dispatchEvent(new CustomEvent('n1:board-fit-screen'))}
-        canEdit={canEdit}
-        canUndo={historyIndex > 0}
-        canRedo={historyIndex < history.length - 1}
-        onUndo={handleUndo}
-        onRedo={handleRedo}
-      />
-
-      {/* ── Share Modal ── */}
-      <ShareModal
-        isOpen={shareModalOpen}
-        onClose={() => setShareModalOpen(false)}
-        roomCode={roomCode}
-        roomTitle={room?.title || 'Study Session'}
-        isCreator={isCreator}
-        creatorToken={getStoredCreatorToken(roomCode)}
-      />
-
-      {/* ── Classroom Chat & Q&A Drawer ── */}
-      <BoardChatDrawer
-        isOpen={chatOpen}
-        onClose={() => setChatOpen(false)}
-        messages={chatMessages}
-        currentUser={currentUser}
-        onSendMessage={handleSendMessage}
-        onRetrySendMessage={handleRetrySendMessage}
-        onSendReaction={handleSendReaction}
-        handRaised={handRaised}
-        onToggleRaiseHand={handleToggleRaiseHand}
-        isAdmin={isAdmin}
-        onKickUser={handleKickUser}
-      />
+        {/* Unified Right Sidebar Panel (People / Share / Chat / Templates) */}
+        <BoardSidePanel
+          activePane={activePane}
+          onClose={handleClosePane}
+          onSwitchPane={pane => {
+            lastPaneTriggerRef.current = pane;
+            setActivePane(pane);
+          }}
+          roomCode={roomCode}
+          roomTitle={room?.title || 'Study session'}
+          template={room?.template || 'blank'}
+          connectionStatus={connectionStatus}
+          connectedUsers={peerUsers}
+          currentUser={currentUser}
+          isAdmin={isAdmin}
+          isCreator={isCreator}
+          canEdit={canEdit}
+          creatorToken={getStoredCreatorToken(roomCode)}
+          allowParticipantEditing={allowParticipantEditing}
+          onToggleParticipantEditing={handleTogglePermissions}
+          presenterUserId={presenterUserId}
+          isFollowingPresenter={isFollowingPresenter}
+          onToggleFollowPresenter={handleToggleFollowPresenter}
+          onStartPresenting={handleStartPresenting}
+          onStopPresenting={handleStopPresenting}
+          onPromoteUser={handlePromoteUser}
+          onRevokeAdmin={handleRevokeAdmin}
+          onKickUser={handleKickUser}
+          onLowerHand={handleLowerHand}
+          onLowerAllHands={handleLowerAllHands}
+          onClaimHost={handleClaimHost}
+          messages={chatMessages}
+          onSendMessage={handleSendMessage}
+          onRetrySendMessage={handleRetrySendMessage}
+          onSendReaction={handleSendReaction}
+          handRaised={handRaised}
+          onToggleRaiseHand={handleToggleRaiseHand}
+          onSelectTemplate={handleSelectTemplate}
+        />
+      </div>
 
       {/* ── Template Replacement Protection Dialog ── */}
       {pendingTemplate && (
@@ -1383,23 +1483,31 @@ export default function StudyBoardRoomPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="template-replace-title"
-          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-n1-backdrop backdrop-blur-md"
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
           onClick={e => {
             if (e.target === e.currentTarget) setPendingTemplate(null);
           }}
         >
-          <div className="w-full max-w-md p-5 sm:p-6 rounded-panel border border-n1-board-border bg-n1-surface shadow-2xl space-y-4 text-left">
-            <h3 id="template-replace-title" className="text-base font-bold text-n1-text-primary">
-              Replace this board with {pendingTemplate}? Everyone will see the change.
+          <div
+            className="w-full max-w-md p-6 rounded-xl shadow-2xl space-y-4 text-left"
+            style={{
+              backgroundColor: 'var(--n1b-panel)',
+              border: '1px solid var(--n1b-line)',
+              color: 'var(--n1b-ink)',
+            }}
+          >
+            <h3 id="template-replace-title" className="text-base font-bold m-0">
+              Replace this board with {pendingTemplate}?
             </h3>
-            <p className="text-xs text-n1-text-secondary leading-relaxed">
-              This board already has {elements.length} item{elements.length === 1 ? '' : 's'}. You can replace everything (one undoable step) or place the template beside your current drawings.
+            <p className="text-[13.5px] leading-[1.55]" style={{ color: 'var(--n1b-dim)' }}>
+              Everyone connected will see the change. This board already has {elements.length} item{elements.length === 1 ? '' : 's'}. You can replace everything (undoable) or add the template beside your current drawings.
             </p>
             <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setPendingTemplate(null)}
-                className="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary bg-n1-surface-raised border border-n1-border"
+                className="n1-board-btn px-4 min-h-[40px] text-sm border"
+                style={{ borderColor: 'var(--n1b-line)' }}
               >
                 Cancel
               </button>
@@ -1407,7 +1515,8 @@ export default function StudyBoardRoomPage() {
                 <button
                   type="button"
                   onClick={() => applyTemplateNow(pendingTemplate, 'add-beside')}
-                  className="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold text-n1-board bg-n1-board-soft border border-n1-board-border hover:bg-n1-board/20"
+                  className="n1-board-btn px-4 min-h-[40px] text-sm border"
+                  style={{ borderColor: 'var(--n1b-line)', color: 'var(--n1b-ink)' }}
                 >
                   Add beside drawings
                 </button>
@@ -1415,7 +1524,7 @@ export default function StudyBoardRoomPage() {
               <button
                 type="button"
                 onClick={() => applyTemplateNow(pendingTemplate, 'replace')}
-                className="px-4 py-2 min-h-[40px] rounded-xl text-xs font-bold text-n1-accent-fg bg-n1-accent hover:bg-n1-accent-hover"
+                className="n1-board-share-btn min-h-[40px] text-sm"
               >
                 Replace board
               </button>
@@ -1423,9 +1532,6 @@ export default function StudyBoardRoomPage() {
           </div>
         </div>
       )}
-
-      {/* ── Floating Reaction Bursts ── */}
-      <ReactionOverlay reactions={floatingReactions} />
     </div>
   );
 }

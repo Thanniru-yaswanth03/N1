@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { BrandLogo } from '../brand/BrandLogo';
 import { TOOLS } from '../../lib/tools-data';
 import { PageTransition } from '../motion/PageTransition';
@@ -50,6 +52,7 @@ export function ShellBottomChrome() {
  * Workspace, Tool Workspace, Fullscreen Board, Focused Duel, and Admin modes.
  */
 export function MainShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() || '/';
   const {
     mode,
     showMobileBottomNav,
@@ -57,6 +60,7 @@ export function MainShell({ children }: { children: React.ReactNode }) {
   } = useShell();
 
   const isFrameless = mode === 'board-fullscreen' || mode === 'admin';
+  const isToolkitRoute = pathname === '/' || pathname === '/tools';
 
   return (
     <main
@@ -66,11 +70,13 @@ export function MainShell({ children }: { children: React.ReactNode }) {
         'flex-1 outline-none transition-[padding] duration-200',
         isFrameless
           ? 'min-h-[100dvh]'
-          : cn(
-              'pt-20 sm:pt-24',
-              showMobileBottomNav ? 'pb-24 md:pb-14' : 'pb-14',
-              desktopOffsetClass
-            )
+          : isToolkitRoute
+            ? 'n1-tk-scope n1-tk-surface pb-0 pt-0'
+            : cn(
+                'pt-20 sm:pt-24',
+                showMobileBottomNav ? 'pb-24 md:pb-14' : 'pb-14',
+                desktopOffsetClass
+              )
       )}
     >
       {mode === 'board-fullscreen' ? (
@@ -90,6 +96,7 @@ export function MainShell({ children }: { children: React.ReactNode }) {
  * with the desktop sidebar rail when visible.
  */
 export function SiteFooter() {
+  const pathname = usePathname() || '/';
   const {
     showFooter,
     showMobileBottomNav,
@@ -98,6 +105,31 @@ export function SiteFooter() {
 
   if (!showFooter) {
     return null;
+  }
+
+  if (pathname === '/' || pathname === '/tools') {
+    return (
+      <footer
+        className="n1-tk-scope n1-tk-surface"
+        style={{ borderTop: '1px solid var(--tk-rule)' }}
+      >
+        <div className="n1-tk-boundary flex flex-wrap items-center justify-between gap-4 py-7 min-h-[92px]">
+          <span
+            className="font-mono text-[0.8rem]"
+            style={{ color: 'var(--tk-sub)' }}
+          >
+            N1 <span className="px-2" style={{ color: 'var(--tk-mark)' }}>/</span> Privacy-first tools
+          </span>
+          <nav aria-label="More" className="flex flex-wrap items-center gap-6 text-[0.88rem]">
+            <Link href="/privacy" className="n1-tk-plain-link !min-h-[44px] sm:!min-h-0">Offline tools</Link>
+            <Link href="/workspace" className="n1-tk-plain-link !min-h-[44px] sm:!min-h-0">Workspace</Link>
+            <Link href="/flow" className="n1-tk-plain-link !min-h-[44px] sm:!min-h-0">Flow</Link>
+            <Link href="/help" className="n1-tk-plain-link !min-h-[44px] sm:!min-h-0">Help</Link>
+            <Link href="/privacy" className="n1-tk-plain-link !min-h-[44px] sm:!min-h-0">Privacy</Link>
+          </nav>
+        </div>
+      </footer>
+    );
   }
 
   return (

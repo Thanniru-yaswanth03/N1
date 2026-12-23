@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useTheme, Theme } from '../theme-provider';
 import { Button } from './Button';
 import { cn } from '../../lib/utils';
@@ -14,6 +14,36 @@ import { openClipboardDrawer, useClipboardItems } from '../../lib/clipboard/clip
 import { openActivityDrawer, useProcessingJobs } from '../../lib/activity/activity-manager';
 import { useOfflinePwaState } from '../../lib/pwa/offline-manager';
 import { useCommandShortcutLabel } from '../../hooks/useCommandShortcutLabel';
+import { N1ToolkitMark, TkIcon } from '../toolkit/ToolkitIcons';
+
+function ToolkitDesktopNavLinks({ pathname }: { pathname: string }) {
+  const searchParams = useSearchParams();
+  const isStudios = pathname === '/tools' && searchParams?.get('view') === 'studios';
+  const isAllTools = pathname === '/tools' && !isStudios;
+
+  const items = [
+    { href: '/', label: 'Home', active: pathname === '/' },
+    { href: '/tools', label: 'All tools', active: isAllTools },
+    { href: '/tools?view=studios', label: 'Studios', active: isStudios },
+    { href: '/board', label: 'Study Board', active: pathname.startsWith('/board') },
+    { href: '/duel', label: 'Quiz Duel', active: pathname.startsWith('/duel') },
+  ];
+
+  return (
+    <nav aria-label="Primary" className="n1-tk-nav-links">
+      {items.map(item => (
+        <Link
+          key={item.href}
+          href={item.href}
+          aria-current={item.active ? 'page' : undefined}
+          className="n1-tk-nav-link"
+        >
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 export function Navbar() {
   const pathname = usePathname();
@@ -70,6 +100,185 @@ export function Navbar() {
 
   if (!showNavbar) {
     return null;
+  }
+
+  const isToolkitRoute = pathname === '/' || pathname === '/tools';
+
+  if (isToolkitRoute) {
+    const isLight = resolvedTheme === 'light';
+    return (
+      <header className="n1-tk-scope n1-tk-top">
+        <div className="n1-tk-boundary n1-tk-navbar">
+          <Link href="/" aria-label="N1 home" className="inline-flex items-center min-h-[44px] shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-[#ff682b]">
+            <N1ToolkitMark />
+          </Link>
+
+          <React.Suspense
+            fallback={
+              <nav aria-label="Primary" className="n1-tk-nav-links">
+                <Link href="/" className="n1-tk-nav-link">Home</Link>
+                <Link href="/tools" className="n1-tk-nav-link">All tools</Link>
+                <Link href="/tools?view=studios" className="n1-tk-nav-link">Studios</Link>
+                <Link href="/board" className="n1-tk-nav-link">Study Board</Link>
+                <Link href="/duel" className="n1-tk-nav-link">Quiz Duel</Link>
+              </nav>
+            }
+          >
+            <ToolkitDesktopNavLinks pathname={pathname || '/'} />
+          </React.Suspense>
+
+          <div className="ml-auto flex items-center gap-1 shrink-0">
+            {!pwa.isOnline && (
+              <Link
+                href="/privacy"
+                data-testid="navbar-offline-badge"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 min-h-[34px] rounded-lg border text-xs font-medium"
+                style={{
+                  borderColor: 'var(--tk-warn)',
+                  color: 'var(--tk-warn)',
+                }}
+              >
+                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--tk-warn)' }} />
+                <span>Offline</span>
+              </Link>
+            )}
+
+            <Link
+              href="/privacy"
+              title="Offline tools"
+              aria-label="Offline tools"
+              className="hidden min-[741px]:inline-flex n1-tk-icon-btn"
+            >
+              <TkIcon name="HardDriveDownload" size={20} />
+            </Link>
+
+            <div className="hidden min-[901px]:block">
+              <GraphicsSettingsControl
+                variant="popover"
+                triggerClassName="n1-tk-icon-btn"
+                triggerContent={<TkIcon name="SlidersHorizontal" size={19} />}
+              />
+            </div>
+
+            <button
+              type="button"
+              id="n1-tk-theme-toggle"
+              onClick={() => setTheme(isLight ? 'dark' : 'light')}
+              aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
+              title={isLight ? 'Dark mode' : 'Light mode'}
+              className="n1-tk-icon-btn"
+            >
+              <TkIcon name={isLight ? 'Moon' : 'Sun'} size={20} />
+            </button>
+
+            <Link href="/drop" className="n1-tk-primary-btn ml-1 sm:ml-3">
+              <TkIcon name="Send" size={17} />
+              <span>Share files</span>
+            </Link>
+
+            <button
+              type="button"
+              id="n1-tk-menu-btn"
+              onClick={() => setMobileMenuOpen(v => !v)}
+              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="n1-tk-mobile-nav"
+              className="min-[901px]:hidden n1-tk-icon-btn"
+            >
+              <TkIcon name={mobileMenuOpen ? 'X' : 'Menu'} size={21} />
+            </button>
+          </div>
+        </div>
+
+        {mobileMenuOpen && (
+          <nav
+            id="n1-tk-mobile-nav"
+            aria-label="Mobile menu"
+            className="min-[901px]:hidden absolute left-0 right-0 top-full z-50 shadow-2xl px-[6%] py-4"
+            style={{
+              backgroundColor: 'var(--tk-top)',
+              borderBottom: '1px solid var(--tk-rule)',
+            }}
+          >
+            <div className="grid grid-cols-2 gap-x-4">
+              {[
+                { href: '/', label: 'Home', active: pathname === '/' },
+                { href: '/tools', label: 'All tools', active: pathname === '/tools' },
+                { href: '/tools?view=studios', label: 'Studios', active: false },
+                { href: '/privacy', label: 'Offline tools', active: false },
+                { href: '/board', label: 'Study Board', active: false },
+                { href: '/duel', label: 'Quiz Duel', active: false },
+                { href: '/workspace', label: 'Workspace', active: false },
+                { href: '/flow', label: 'Flow', active: false },
+              ].map(link => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-current={link.active ? 'page' : undefined}
+                  className="min-h-[48px] flex items-center text-[0.95rem] font-medium"
+                  style={{ color: link.active ? 'var(--tk-mark)' : 'var(--tk-muted)' }}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+            <div
+              className="mt-3 pt-3 flex flex-wrap gap-2"
+              style={{ borderTop: '1px solid var(--tk-rule)' }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setRecentDropsOpen(true);
+                }}
+                className="n1-tk-secondary-btn !min-h-[40px] !px-3 text-xs"
+              >
+                Recent Drops
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openClipboardDrawer();
+                }}
+                className="n1-tk-secondary-btn !min-h-[40px] !px-3 text-xs"
+              >
+                Shelf ({clipStats.count})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openActivityDrawer();
+                }}
+                className="n1-tk-secondary-btn !min-h-[40px] !px-3 text-xs"
+              >
+                Tasks ({jobSummary.running + jobSummary.queued})
+              </button>
+            </div>
+            <details
+              className="mt-3 rounded-lg px-3 py-2"
+              style={{
+                backgroundColor: 'var(--tk-layer)',
+                border: '1px solid var(--tk-rule)',
+              }}
+            >
+              <summary className="text-xs font-semibold cursor-pointer list-none flex items-center justify-between min-h-[32px]">
+                <span>Graphics &amp; motion quality</span>
+                <span className="font-mono text-[11px]" style={{ color: 'var(--tk-sub)' }}>Configure</span>
+              </summary>
+              <div className="pt-2">
+                <GraphicsSettingsControl variant="panel" />
+              </div>
+            </details>
+          </nav>
+        )}
+
+        <RecentDropsDrawer isOpen={recentDropsOpen} onClose={() => setRecentDropsOpen(false)} />
+      </header>
+    );
   }
 
   const pillarTitle =

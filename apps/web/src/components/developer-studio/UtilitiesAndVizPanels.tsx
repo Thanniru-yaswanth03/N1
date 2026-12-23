@@ -575,7 +575,7 @@ export function DeveloperVisualizationPanel() {
   const [gradType, setGradType] = useState<GradientType>('linear');
   const [gradAngle, setGradAngle] = useState(135);
   const [gradStops, setGradStops] = useState<GradientStop[]>([
-    { id: 's1', color: '#7C3AED', position: 0 },
+    { id: 's1', color: '#ff7138', position: 0 },
     { id: 's2', color: '#06B6D4', position: 100 },
   ]);
   const gradientCss = useMemo(
@@ -584,7 +584,7 @@ export function DeveloperVisualizationPanel() {
   );
 
   // Color converter
-  const [colorHex, setColorHex] = useState('#7C3AED');
+  const [colorHex, setColorHex] = useState('#ff7138');
   const colorMetrics = useMemo(() => {
     try {
       return { ok: true as const, data: parseAndConvertColor(colorHex) };
@@ -769,7 +769,7 @@ export function DeveloperVisualizationPanel() {
               <input
                 type="color"
                 aria-label="Color picker"
-                value={colorMetrics.ok ? colorMetrics.data.hex : '#7C3AED'}
+                value={colorMetrics.ok ? colorMetrics.data.hex : '#ff7138'}
                 onChange={e => setColorHex(e.target.value)}
                 className="w-12 h-10 rounded cursor-pointer"
               />

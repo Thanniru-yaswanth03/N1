@@ -449,7 +449,7 @@ export function Base64Tool() {
               type="checkbox"
               checked={urlSafe}
               onChange={e => setUrlSafe(e.target.checked)}
-              className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
+              className="rounded border-[var(--color-border)] text-n1-accent focus:ring-n1-accent accent-[#ff7138]"
             />
             <span>URL-Safe Base64</span>
           </label>
@@ -551,7 +551,7 @@ export function UrlEncoderTool() {
           value={input}
           onChange={e => setInput(e.target.value)}
           placeholder="Paste URL or query string..."
-          className="w-full h-24 p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-[var(--color-text-primary)] focus:outline-none focus:border-purple-500"
+          className="w-full h-24 p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-[var(--color-text-primary)] focus:outline-none focus:border-n1-accent"
         />
       </div>
 
@@ -703,7 +703,7 @@ export function UuidGeneratorTool() {
                   setUppercase(e.target.checked);
                   generateWith(count, e.target.checked, hyphens, quotes);
                 }}
-                className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
+                className="rounded border-[var(--color-border)] text-n1-accent focus:ring-n1-accent accent-[#ff7138]"
               />
               <span>Uppercase</span>
             </label>
@@ -715,7 +715,7 @@ export function UuidGeneratorTool() {
                   setHyphens(e.target.checked);
                   generateWith(count, uppercase, e.target.checked, quotes);
                 }}
-                className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
+                className="rounded border-[var(--color-border)] text-n1-accent focus:ring-n1-accent accent-[#ff7138]"
               />
               <span>Hyphens</span>
             </label>
@@ -727,7 +727,7 @@ export function UuidGeneratorTool() {
                   setQuotes(e.target.checked);
                   generateWith(count, uppercase, hyphens, e.target.checked);
                 }}
-                className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
+                className="rounded border-[var(--color-border)] text-n1-accent focus:ring-n1-accent accent-[#ff7138]"
               />
               <span>Enclose in Quotes</span>
             </label>
@@ -754,7 +754,7 @@ export function UuidGeneratorTool() {
           {uuids.map((id, index) => (
             <div
               key={index}
-              className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--color-surface-raised)] hover:border-purple-500/30 border border-transparent transition-all group"
+              className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--color-surface-raised)] hover:border-n1-accent-border border border-transparent transition-all group"
             >
               <span className="text-n1-accent-text font-medium select-all">{id}</span>
               <button
@@ -931,7 +931,7 @@ export function HashGeneratorTool() {
           value={input}
           onChange={e => setInput(e.target.value)}
           placeholder="Enter text to generate hashes..."
-          className="w-full h-24 p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-[var(--color-text-primary)] focus:outline-none focus:border-purple-500"
+          className="w-full h-24 p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm font-mono text-[var(--color-text-primary)] focus:outline-none focus:border-n1-accent"
         />
       </div>
 

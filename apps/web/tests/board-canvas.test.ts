@@ -447,10 +447,11 @@ describe('Study Board Canvas & Visual Editor Logic', () => {
 
     it('provides complete preset PALETTE_COLORS covering brand theme', () => {
       expect(PALETTE_COLORS.length).toBeGreaterThanOrEqual(8);
-      expect(PALETTE_COLORS).toContain('#00f0ff'); // Cyan
-      expect(PALETTE_COLORS).toContain('#ffffff'); // White
-      expect(PALETTE_COLORS).toContain('#ef4444'); // Red
-      expect(PALETTE_COLORS).toContain('#10b981'); // Emerald
+      expect(PALETTE_COLORS).toContain('#ff8048'); // Orange accent
+      expect(PALETTE_COLORS).toContain('#e8e8e6'); // Chalk
+      expect(PALETTE_COLORS).toContain('#28292b'); // Graphite
+      expect(PALETTE_COLORS).toContain('#f43f5e'); // Rose
+      expect(PALETTE_COLORS).toContain('#34d399'); // Emerald
     });
   });
 

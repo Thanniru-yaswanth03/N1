@@ -82,8 +82,11 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<ShellContextValue>(() => {
     const mode = resolveShellMode(pathname);
-    const showDesktopSidebar = shouldShowDesktopSidebar(mode);
-    const showMobileBottomNav = shouldShowMobileBottomNav(mode);
+    // Keep resolveShellMode('/tools') === 'workspace' for tests, while hiding the outer
+    // AppSidebar on the /tools directory so it renders a single clean category rail.
+    const isToolkitDirectory = pathname === '/tools';
+    const showDesktopSidebar = shouldShowDesktopSidebar(mode) && !isToolkitDirectory;
+    const showMobileBottomNav = shouldShowMobileBottomNav(mode) && !isToolkitDirectory && pathname !== '/';
     const showNavbar = shouldShowNavbar(mode);
     const showFooter = shouldShowSiteFooter(mode);
     const activePillar = resolveActivePillar(pathname);

@@ -189,7 +189,7 @@ export function CaseConverterTool() {
           value={text}
           onChange={e => setText(e.target.value)}
           placeholder="Enter text to convert case..."
-          className="w-full h-24 p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm text-[var(--color-text-primary)] focus:outline-none focus:border-purple-500"
+          className="w-full h-24 p-3 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] text-sm text-[var(--color-text-primary)] focus:outline-none focus:border-n1-accent"
         />
       </div>
 
@@ -277,7 +277,7 @@ export function DuplicateLinesTool() {
               type="checkbox"
               checked={caseSensitive}
               onChange={e => setCaseSensitive(e.target.checked)}
-              className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
+              className="rounded border-[var(--color-border)] text-n1-accent focus:ring-n1-accent accent-[#ff7138]"
             />
             <span>Case Sensitive</span>
           </label>
@@ -286,7 +286,7 @@ export function DuplicateLinesTool() {
               type="checkbox"
               checked={sortAlphabetical}
               onChange={e => setSortAlphabetical(e.target.checked)}
-              className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
+              className="rounded border-[var(--color-border)] text-n1-accent focus:ring-n1-accent accent-[#ff7138]"
             />
             <span>Sort A-Z</span>
           </label>
@@ -295,7 +295,7 @@ export function DuplicateLinesTool() {
               type="checkbox"
               checked={trimWhitespace}
               onChange={e => setTrimWhitespace(e.target.checked)}
-              className="rounded border-[var(--color-border)] text-purple-600 focus:ring-purple-500"
+              className="rounded border-[var(--color-border)] text-n1-accent focus:ring-n1-accent accent-[#ff7138]"
             />
             <span>Trim Whitespace</span>
           </label>
@@ -634,7 +634,7 @@ export function SlugGeneratorTool() {
               name="sep"
               checked={separator === '-'}
               onChange={() => setSeparator('-')}
-              className="text-purple-600 focus:ring-purple-500"
+              className="text-n1-accent focus:ring-n1-accent accent-[#ff7138]"
             />
             <span>Hyphen ( - )</span>
           </label>
@@ -644,7 +644,7 @@ export function SlugGeneratorTool() {
               name="sep"
               checked={separator === '_'}
               onChange={() => setSeparator('_')}
-              className="text-purple-600 focus:ring-purple-500"
+              className="text-n1-accent focus:ring-n1-accent accent-[#ff7138]"
             />
             <span>Underscore ( _ )</span>
           </label>

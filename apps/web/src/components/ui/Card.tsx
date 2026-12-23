@@ -32,7 +32,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
           variantStyles[variant],
           interactive &&
             'cursor-pointer hover:border-n1-border-strong hover:-translate-y-0.5 hover:shadow-md',
-          glow && 'glow-purple',
+          glow && 'shadow-md border-n1-border-strong',
           className
         )}
         {...props}
