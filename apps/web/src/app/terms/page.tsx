@@ -36,7 +36,7 @@ export default function TermsOfServicePage() {
           </h2>
           <div className="space-y-3 text-sm text-n1-text-secondary leading-relaxed">
             <p>
-              N1 is intentionally built for temporary, anonymous content exchange. You acknowledge and
+              N1 is built for temporary, zero-account file and text sharing. You acknowledge and
               agree that:
             </p>
             <ul className="list-disc pl-5 space-y-2">

@@ -1,6 +1,12 @@
 import * as yaml from 'js-yaml';
 import * as smolToml from 'smol-toml';
 import {
+  analyzeJsonLossless,
+  explainLossyJsonBlockReason,
+  extractNonWhitespaceJsonTokens,
+  formatJsonLossless,
+} from './lossless-json';
+import {
   DEV_STUDIO_LIMITS,
   type CsvParseResult,
   type DataValidationError,
@@ -8,6 +14,13 @@ import {
   type JsonStructuralDiffEntry,
   type StructuredDataFormat,
 } from './types';
+
+export {
+  analyzeJsonLossless,
+  explainLossyJsonBlockReason,
+  extractNonWhitespaceJsonTokens,
+  formatJsonLossless,
+};
 
 function assertBoundedInput(text: string): void {
   if (text.length > DEV_STUDIO_LIMITS.maxDataInputChars) {
@@ -60,13 +73,12 @@ export function parseJsonSafe(raw: string): {
 }
 
 export function formatJsonText(raw: string, indent: 2 | 4 | 'minify' = 2): string {
-  const parsed = parseJsonSafe(raw);
-  if (!parsed.ok) {
-    throw new Error(parsed.error?.message || 'Invalid JSON');
+  assertBoundedInput(raw);
+  const res = formatJsonLossless(raw, indent);
+  if (!res.ok) {
+    throw new Error(res.error?.message || 'Invalid JSON');
   }
-  return indent === 'minify'
-    ? JSON.stringify(parsed.value)
-    : JSON.stringify(parsed.value, null, indent);
+  return res.formatted;
 }
 
 export function inspectJsonPaths(
@@ -686,6 +698,13 @@ export function convertStructuredData(
 
   switch (from) {
     case 'json': {
+      if (to === 'json') {
+        return formatJsonText(input, 2);
+      }
+      const lossyReason = explainLossyJsonBlockReason(input);
+      if (lossyReason) {
+        throw new Error(lossyReason);
+      }
       const parsed = parseJsonSafe(input);
       if (!parsed.ok) throw new Error(parsed.error?.message || 'Invalid JSON');
       intermediate = parsed.value;

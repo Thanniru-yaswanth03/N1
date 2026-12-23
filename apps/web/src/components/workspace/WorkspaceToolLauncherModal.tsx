@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { TOOL_REGISTRY, searchRegisteredTools } from '../../lib/tools/registry';
 import { useActivityPreferences } from '../../lib/preferences/activity-store';
 import { useCollections } from '../../lib/preferences/collections-store';
@@ -25,6 +25,26 @@ export function WorkspaceToolLauncherModal({
   const [targetMode, setTargetMode] = useState<WorkspaceOpenMode>(defaultTarget);
   const { favorites, recentTools } = useActivityPreferences();
   const { collections } = useCollections();
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      prevFocus?.focus?.();
+    };
+  }, [open, onClose]);
 
   const matches = useMemo(() => {
     const list = query.trim() ? searchRegisteredTools(query) : [...TOOL_REGISTRY];
@@ -42,7 +62,7 @@ export function WorkspaceToolLauncherModal({
 
   return (
     <div
-      className="fixed inset-0 z-modal flex items-end sm:items-center justify-center bg-[var(--n1-backdrop)] backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-[1150] flex items-end sm:items-center justify-center bg-[var(--n1-backdrop)] backdrop-blur-xs p-0 sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -53,7 +73,7 @@ export function WorkspaceToolLauncherModal({
         className="w-full sm:max-w-2xl rounded-t-2xl sm:rounded-2xl bg-n1-surface-raised border border-n1-border shadow-lg overflow-hidden flex flex-col max-h-[88dvh] pb-[env(safe-area-inset-bottom,0px)]"
         onClick={e => e.stopPropagation()}
       >
-        <div className="px-4 py-3 border-b border-n1-border-subtle bg-n1-surface flex items-center justify-between gap-3">
+        <div className="shrink-0 px-4 py-3 border-b border-n1-border-subtle bg-n1-surface flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-n1-text-primary">Add Tool to Workspace</h2>
             <p className="text-[11px] text-n1-text-muted">
@@ -61,16 +81,17 @@ export function WorkspaceToolLauncherModal({
             </p>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Close tool launcher"
-            className="min-w-[40px] min-h-[40px] rounded-lg border border-n1-border-subtle bg-n1-surface-recessed text-n1-text-secondary hover:text-n1-text-primary inline-flex items-center justify-center focus-ring cursor-pointer"
+            className="min-w-[44px] min-h-[44px] rounded-lg border border-n1-border-subtle bg-n1-surface-recessed text-n1-text-secondary hover:text-n1-text-primary inline-flex items-center justify-center focus-ring cursor-pointer"
           >
             ✕
           </button>
         </div>
 
-        <div className="p-3 border-b border-n1-border-subtle space-y-2.5 bg-n1-surface-recessed/50">
+        <div className="shrink-0 p-3 border-b border-n1-border-subtle space-y-2.5 bg-n1-surface-recessed/50">
           <input
             type="text"
             value={query}
@@ -107,7 +128,7 @@ export function WorkspaceToolLauncherModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3 space-y-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 space-y-4">
           {collections.length > 0 && !query.trim() && (
             <div className="space-y-2">
               <div className="text-[11px] font-mono uppercase tracking-wider text-n1-text-muted">

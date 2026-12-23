@@ -88,7 +88,7 @@ export default function HelpPage() {
                   <strong className="text-n1-text-primary">Payload Capacities:</strong> Up to 10 files per drop (50 MB per file, 200 MB total aggregate size), or up to 10,000 characters of text.
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Auto-Destruct Timers:</strong> Configure drops to expire in 15 minutes, 1 hour, 6 hours, 24 hours, or 7 days. Once expired, disk files unlink and text clears cleanly (minimal operational status or moderation metadata may remain).
+                  <strong className="text-n1-text-primary">Expiry timers:</strong> Configure links to expire in 15 minutes, 1 hour, 6 hours, 24 hours, or 7 days. Once expired, disk files unlink and text clears cleanly (minimal operational status or moderation metadata may remain).
                 </li>
                 <li>
                   <strong className="text-n1-text-primary">Salted bcryptjs Passphrase Protection:</strong> Optionally lock drops with a password verified via 12-round salted bcryptjs hashes and scoped HMAC tokens.

@@ -17,7 +17,7 @@ test.describe('N1 Mobile Cross-Pillars Responsiveness & Layout Suite', () => {
 
   test('Mobile: Study Board hub and canvas adapt cleanly', async ({ page }) => {
     await page.goto('/board');
-    await expect(page.locator('h1', { hasText: 'Collaborate Freely.' })).toBeVisible();
+    await expect(page.locator('h1', { hasText: /Start a shared whiteboard/i })).toBeVisible();
 
     const hasHorizontalOverflow = await page.evaluate(() => {
       return document.documentElement.scrollWidth > document.documentElement.clientWidth;
@@ -25,7 +25,7 @@ test.describe('N1 Mobile Cross-Pillars Responsiveness & Layout Suite', () => {
     expect(hasHorizontalOverflow).toBe(false);
 
     // Launch Board
-    await page.locator('button', { hasText: 'Create Anonymous Study Board →' }).click();
+    await page.locator('button', { hasText: /Create Shared Board/i }).click();
     await page.waitForURL(/\/board\/[A-Z0-9]{6}/);
 
     // Verify Board Header fits without breaking
@@ -34,7 +34,7 @@ test.describe('N1 Mobile Cross-Pillars Responsiveness & Layout Suite', () => {
 
   test('Mobile: Quably Duel lobby renders responsive challenge options', async ({ page }) => {
     await page.goto('/duel');
-    await expect(page.locator('h1', { hasText: 'Anonymous Multiplayer Quiz Arena' })).toBeVisible();
+    await expect(page.locator('h1', { hasText: /Challenge a friend to a quiz/i })).toBeVisible();
 
     const hasHorizontalOverflow = await page.evaluate(() => {
       return document.documentElement.scrollWidth > document.documentElement.clientWidth;

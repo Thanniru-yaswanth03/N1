@@ -80,7 +80,7 @@ test.describe('N1 2.0 Phase 12: Local OCR Studio E2E Verification', () => {
 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${WEB_URL}/studio/ocr`, { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { name: 'N1 Local OCR Studio' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Extract text from images and PDFs \(OCR\)/i })).toBeVisible();
 
     // Generate crisp real English PNG
     const englishPng = await renderCanvasPngBuffer(page, ['N1 LOCAL OCR', 'REPORT 2026']);
@@ -194,7 +194,7 @@ test.describe('N1 2.0 Phase 12: Local OCR Studio E2E Verification', () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${WEB_URL}/studio/ocr`, { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { name: 'N1 Local OCR Studio' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Extract text from images and PDFs \(OCR\)/i })).toBeVisible();
 
     // Malformed / 0-byte file rejection check
     const fileInput = page.locator('input[type="file"]').first();

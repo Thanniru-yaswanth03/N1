@@ -5,6 +5,12 @@ import { Button } from '../../ui/Button';
 import { useWorkspaceScopedState } from '../../../lib/workspace/instance-state';
 import { useIncomingToolHandoff } from '../../../lib/handoff/handoff-store';
 import { clipboardStore } from '../../../lib/clipboard/clipboard-store';
+import {
+  analyzeCharacterMetrics,
+  analyzeWordStats,
+  cleanTextMultilingual,
+  convertMultilingualCases,
+} from '../../../lib/text-and-time';
 
 // ── 1. Word Counter ─────────────────────────────────────────────────────────
 export function WordCounterTool() {
@@ -19,28 +25,7 @@ export function WordCounterTool() {
     }
   });
 
-  const stats = useMemo(() => {
-    const trimmed = text.trim();
-    const words = trimmed ? trimmed.split(/\s+/).filter(Boolean) : [];
-    const charsWithSpaces = text.length;
-    const charsWithoutSpaces = text.replace(/\s+/g, '').length;
-    const sentences = trimmed ? (trimmed.match(/[^.!?]+[.!?]+(\s|$)/g) || [trimmed]).length : 0;
-    const paragraphs = trimmed ? trimmed.split(/\n+/).filter(Boolean).length : 0;
-
-    // Reading speed: ~200 wpm; Speaking speed: ~130 wpm
-    const readingMinutes = Math.ceil(words.length / 200);
-    const speakingMinutes = Math.ceil(words.length / 130);
-
-    return {
-      wordCount: words.length,
-      charsWithSpaces,
-      charsWithoutSpaces,
-      sentences,
-      paragraphs,
-      readingMinutes: readingMinutes || 1,
-      speakingMinutes: speakingMinutes || 1,
-    };
-  }, [text]);
+  const stats = useMemo(() => analyzeWordStats(text), [text]);
 
   return (
     <div className="space-y-6">
@@ -78,7 +63,7 @@ export function WordCounterTool() {
             Reading Time
           </span>
           <span className="text-2xl sm:text-3xl font-bold text-n1-warning-text font-mono">
-            ~{stats.readingMinutes}m
+            {stats.readingMinutes === 0 ? '0 min' : `~${stats.readingMinutes}m`}
           </span>
         </div>
       </div>
@@ -132,39 +117,13 @@ export function CharacterCounterTool() {
     }
   });
 
-  const metrics = useMemo(() => {
-    let letters = 0;
-    let digits = 0;
-    let spaces = 0;
-    let punctuation = 0;
-    let specials = 0;
-
-    for (const char of text) {
-      if (/[a-zA-Z]/.test(char)) letters++;
-      else if (/[0-9]/.test(char)) digits++;
-      else if (/\s/.test(char)) spaces++;
-      else if (/[.,/#!$%^&*;:{}=\-_`~()]/.test(char)) punctuation++;
-      else specials++;
-    }
-
-    const utf8Bytes = new TextEncoder().encode(text).length;
-
-    return {
-      total: text.length,
-      letters,
-      digits,
-      spaces,
-      punctuation,
-      specials,
-      utf8Bytes,
-    };
-  }, [text]);
+  const metrics = useMemo(() => analyzeCharacterMetrics(text), [text]);
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
-          { label: 'Total Chars', val: metrics.total, color: 'text-n1-accent-text' },
+          { label: 'Characters', val: metrics.total, color: 'text-n1-accent-text' },
           { label: 'Letters', val: metrics.letters, color: 'text-n1-info-text' },
           { label: 'Digits', val: metrics.digits, color: 'text-n1-success-text' },
           { label: 'Spaces', val: metrics.spaces, color: 'text-n1-warning-text' },
@@ -181,6 +140,9 @@ export function CharacterCounterTool() {
           </div>
         ))}
       </div>
+      <p className="text-[11px] text-n1-text-muted">
+        Characters are counted by grapheme cluster (user-perceived characters across Latin, Telugu, Hindi, and emoji); UTF-16 code units: {metrics.codeUnits}, symbols/other: {metrics.symbolsAndOther}.
+      </p>
 
       <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
         <textarea
@@ -209,49 +171,7 @@ export function CaseConverterTool() {
     }
   });
 
-  const conversions = useMemo(() => {
-    const raw = text.trim();
-    if (!raw) return {};
-
-    const words = raw.split(/[\s_-]+/).filter(Boolean);
-
-    const upper = raw.toUpperCase();
-    const lower = raw.toLowerCase();
-
-    const title = words
-      .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-      .join(' ');
-
-    const sentence = raw
-      .toLowerCase()
-      .replace(/(^\s*\w|[.!?]\s*\w)/g, c => c.toUpperCase());
-
-    const camel = words
-      .map((w, i) => (i === 0 ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))
-      .join('');
-
-    const pascal = words
-      .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-      .join('');
-
-    const snake = words.map(w => w.toLowerCase()).join('_');
-    const constant = words.map(w => w.toUpperCase()).join('_');
-    const kebab = words.map(w => w.toLowerCase()).join('-');
-    const dot = words.map(w => w.toLowerCase()).join('.');
-
-    return {
-      'UPPERCASE': upper,
-      'lowercase': lower,
-      'Title Case': title,
-      'Sentence case': sentence,
-      'camelCase': camel,
-      'PascalCase': pascal,
-      'snake_case': snake,
-      'CONSTANT_CASE': constant,
-      'kebab-case': kebab,
-      'dot.case': dot,
-    };
-  }, [text]);
+  const conversions = useMemo(() => convertMultilingualCases(text), [text]);
 
   const copyVal = (key: string, val: string) => {
     navigator.clipboard.writeText(val);
@@ -318,7 +238,7 @@ export function DuplicateLinesTool() {
   });
 
   const { output, originalCount, uniqueCount } = useMemo(() => {
-    let lines = input.split('\n');
+    let lines = input.split(/\r?\n/);
     const orig = lines.length;
 
     if (trimWhitespace) {
@@ -329,7 +249,7 @@ export function DuplicateLinesTool() {
     const unique: string[] = [];
 
     for (const line of lines) {
-      const key = caseSensitive ? line : line.toLowerCase();
+      const key = caseSensitive ? line : line.toLocaleLowerCase();
       if (!seen.has(key)) {
         seen.add(key);
         unique.push(line);
@@ -446,25 +366,17 @@ export function TextCleanerTool() {
     }
   });
 
-  const cleaned = useMemo(() => {
-    let res = text;
-    if (stripHtml) {
-      res = res.replace(/<[^>]*>?/gm, '');
-    }
-    if (straightQuotes) {
-      res = res.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
-    }
-    if (removeEmojis) {
-      res = res.replace(/[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '');
-    }
-    if (normalizeSpaces) {
-      res = res.replace(/[ \t]+/g, ' ');
-    }
-    if (removeBlankLines) {
-      res = res.split('\n').filter(l => l.trim().length > 0).join('\n');
-    }
-    return res;
-  }, [text, stripHtml, normalizeSpaces, removeBlankLines, removeEmojis, straightQuotes]);
+  const cleaned = useMemo(
+    () =>
+      cleanTextMultilingual(text, {
+        stripHtml,
+        normalizeSpaces,
+        removeBlankLines,
+        removeEmojis,
+        straightQuotes,
+      }),
+    [text, stripHtml, normalizeSpaces, removeBlankLines, removeEmojis, straightQuotes]
+  );
 
   return (
     <div className="space-y-4">

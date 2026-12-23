@@ -134,11 +134,10 @@ export default function DuelHubPage() {
               <span>N1 Quably Duel • 1v1 Sprint</span>
             </div>
             <h1 className="type-display text-n1-text-primary">
-              Anonymous Multiplayer{' '}
-              <span className="text-n1-duel">Quiz Arena</span>
+              Challenge a friend to a quiz.
             </h1>
             <p className="text-n1-text-secondary text-sm sm:text-base leading-relaxed">
-              Launch a live 1v1 challenge, invite a peer by room code, and compete under an authoritative 60-second server clock.
+              Start a 1v1 quiz room, share the code, and answer together. You both have 60 seconds to answer.
             </p>
           </div>
 

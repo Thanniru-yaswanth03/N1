@@ -71,10 +71,10 @@ export function FirstUseGuide() {
           >
             <div className="flex items-center gap-2 mb-1">
               <span className="w-2 h-2 rounded-full bg-n1-drop shrink-0" aria-hidden="true" />
-              <span className="text-xs font-bold text-n1-text-primary">Ephemeral Drop</span>
+              <span className="text-xs font-bold text-n1-text-primary">N1 Drop</span>
             </div>
             <p className="text-[11px] text-n1-text-secondary leading-snug">
-              Passphrase-locked files or text with auto-destruct timers.
+              Password-optional files or text with links that expire.
             </p>
           </Link>
 

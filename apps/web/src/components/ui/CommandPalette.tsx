@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useShell } from '../shell/ShellProvider';
 
 const LazyCommandCenterDialog = dynamic(
   () => import('../command-center/CommandCenterDialog').then(m => m.CommandCenterDialog),
@@ -14,6 +15,12 @@ const LazyCommandCenterDialog = dynamic(
  */
 export function CommandPalette() {
   const [isOpen, setIsOpen] = useState(false);
+  const { setCommandPaletteOpen } = useShell();
+
+  useEffect(() => {
+    setCommandPaletteOpen(isOpen);
+    return () => setCommandPaletteOpen(false);
+  }, [isOpen, setCommandPaletteOpen]);
 
   useEffect(() => {
     // Pre-warm lazy Command Center chunk in browser/SW cache when online without affecting First Load JS

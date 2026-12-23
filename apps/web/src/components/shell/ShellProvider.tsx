@@ -22,7 +22,9 @@ interface ShellContextValue {
   showFooter: boolean;
   sidebarCollapsed: boolean;
   mobileDrawerOpen: boolean;
+  commandPaletteOpen: boolean;
   setMobileDrawerOpen: (open: boolean) => void;
+  setCommandPaletteOpen: (open: boolean) => void;
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   desktopOffsetClass: string;
@@ -47,6 +49,7 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/';
   const [sidebarCollapsed, setSidebarCollapsedState] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -99,12 +102,14 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
       showFooter,
       sidebarCollapsed,
       mobileDrawerOpen,
+      commandPaletteOpen,
       setMobileDrawerOpen,
+      setCommandPaletteOpen,
       toggleSidebar,
       setSidebarCollapsed,
       desktopOffsetClass,
     };
-  }, [pathname, sidebarCollapsed, mobileDrawerOpen]);
+  }, [pathname, sidebarCollapsed, mobileDrawerOpen, commandPaletteOpen]);
 
   return <ShellContext.Provider value={value}>{children}</ShellContext.Provider>;
 }
@@ -121,7 +126,9 @@ export function useShell(): ShellContextValue {
       showFooter: true,
       sidebarCollapsed: false,
       mobileDrawerOpen: false,
+      commandPaletteOpen: false,
       setMobileDrawerOpen: () => {},
+      setCommandPaletteOpen: () => {},
       toggleSidebar: () => {},
       setSidebarCollapsed: () => {},
       desktopOffsetClass: '',

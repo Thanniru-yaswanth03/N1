@@ -1112,7 +1112,7 @@ export function ImageConverterTool() {
                 Drop Images, Folders, or USB Pendrive Directories Here
               </h2>
               <p className="text-xs text-n1-text-secondary mt-1.5 leading-relaxed">
-                Supports HEIC, HEIF, JPG, JPEG, PNG, WebP, BMP, AVIF, TIFF, GIF, and Apple AAE sidecar matching. All signature inspection, decoding, EXIF sanitization, and ZIP creation happen locally inside your browser.
+                Supports HEIC, HEIF, JPG, JPEG, PNG, WebP, BMP, AVIF, TIFF, GIF, and Apple Photos. Select the original photos too: an AAE file contains edit instructions and needs its matching photo. Everything converts and cleans EXIF metadata locally in your browser.
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">

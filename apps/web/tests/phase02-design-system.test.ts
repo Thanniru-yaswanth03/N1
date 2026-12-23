@@ -148,7 +148,7 @@ describe('N1 2.0 Phase 02: Visual Identity, Tokens, Fonts & Component Verificati
       expect(layoutSrc).not.toContain('fonts.gstatic.com');
       expect(layoutSrc).toContain('skip-link');
       expect(layoutSrc).toContain('SiteFooter');
-      expect(shellSrc).toContain('Salted bcryptjs');
+      expect(shellSrc).toContain('Password-protected links');
     });
 
     it('provides original vector SVG favicon and app icon assets', () => {

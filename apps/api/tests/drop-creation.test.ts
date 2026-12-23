@@ -458,9 +458,20 @@ describe('N1 Drop Creation API (POST /api/drop)', () => {
         });
       expect(res2.status).toBe(400);
       expect(res2.body.error.code).toBe('INVALID_VIEW_LIMIT');
+
+      const res3 = await request(app)
+        .post('/api/drop')
+        .send({
+          drop_type: 'text',
+          expiry: '1h',
+          text_content: 'Invalid decimal view limit 2.5',
+          max_views: 2.5,
+        });
+      expect(res3.status).toBe(400);
+      expect(res3.body.error.code).toBe('INVALID_VIEW_LIMIT');
     });
 
-    it('creates a drop with burn-after-reading enabled', async () => {
+    it('creates a drop with burn-after-reading enabled and normalizes conflicting max_views to 1', async () => {
       const res = await request(app)
         .post('/api/drop')
         .send({
@@ -468,17 +479,20 @@ describe('N1 Drop Creation API (POST /api/drop)', () => {
           expiry: '1h',
           text_content: 'This message will self-destruct after reading',
           burn_after_reading: true,
+          max_views: 10,
         });
 
       expect(res.status).toBe(201);
       expect(res.body.success).toBe(true);
       expect(res.body.data.burnAfterReading).toBe(true);
+      expect(res.body.data.viewLimit).toBe(1);
 
       const { code } = res.body;
       createdDropCodes.push(code);
 
       const dropDoc = await Drop.findOne({ code });
       expect(dropDoc?.burnAfterReading).toBe(true);
+      expect(dropDoc?.viewLimit).toBe(1);
     });
   });
 

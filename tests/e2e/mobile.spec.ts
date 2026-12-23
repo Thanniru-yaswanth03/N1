@@ -33,7 +33,7 @@ test.describe('N1 Mobile Layout & Responsiveness Suite', () => {
     await page.goto('/drop');
 
     // Verify elements are properly sized and readable
-    await expect(page.locator('h1', { hasText: 'Create an Anonymous Drop' })).toBeVisible();
+    await expect(page.locator('h1', { hasText: /Create a share link/i })).toBeVisible();
 
     // Verify tabs are visible and clickable on mobile
     const filesTab = page.locator('button', { hasText: /Files Drop/i });

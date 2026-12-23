@@ -24,7 +24,14 @@ import { useCollections } from '../../lib/preferences/collections-store';
 import { getRegisteredTool } from '../../lib/tools/registry';
 import { useToast } from '../../hooks/use-toast';
 import { sessionRecoveryManager } from '../../lib/recovery/session-recovery';
-import { scheduleRecoveryPersist } from '../../lib/recovery/studio-draft-bridge';
+import {
+  flushSessionRecoverySnapshot,
+  isRecoveryPromptSnoozed,
+  markRecoverySessionTouched,
+  scheduleRecoveryPersist,
+  setRecoveryPromptSnoozed,
+  subscribeCrossWindowWorkspacePresence,
+} from '../../lib/recovery/studio-draft-bridge';
 import type { RecoverableAssetRef, SessionRecoverySnapshot } from '../../lib/recovery/types';
 import { WorkspaceToolLauncherModal } from './WorkspaceToolLauncherModal';
 import { useCommandShortcutLabel } from '../../hooks/useCommandShortcutLabel';
@@ -50,6 +57,7 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
   const [launcherOpen, setLauncherOpen] = useState(false);
   const [launcherTarget, setLauncherTarget] = useState<WorkspaceOpenMode>('new-tab');
   const [mobileSwitcherOpen, setMobileSwitcherOpen] = useState(false);
+  const [openTabActionsId, setOpenTabActionsId] = useState<string | null>(null);
   const [confirmCloseTab, setConfirmCloseTab] = useState<WorkspaceTab | null>(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [isDesktopSplitCapable, setIsDesktopSplitCapable] = useState(true);
@@ -62,6 +70,8 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
   const splitContainerRef = useRef<HTMLDivElement>(null);
   const resizingRef = useRef(false);
   const initialHandledRef = useRef<string | null>(null);
+  const prevTabCountRef = useRef<number>(ws.tabs.length);
+  const [recoverySnoozed, setRecoverySnoozed] = useState<boolean>(() => isRecoveryPromptSnoozed());
 
   // Sync live desktop split breakpoint cleanly (>= 1024px)
   useEffect(() => {
@@ -108,15 +118,31 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
       setOwnerProgressMap(map);
     };
 
+    const unsubPresence = subscribeCrossWindowWorkspacePresence();
     const unsubEngine = processingEngine.subscribeDiagnostics(refreshProgress);
     const unsubWs = workspaceStore.subscribe(() => {
       refreshProgress();
-      scheduleRecoveryPersist();
+      const count = workspaceStore.getSnapshot().tabs.length;
+      const hadTabs = prevTabCountRef.current > 0;
+      prevTabCountRef.current = count;
+      // Ignore the synchronous initial subscribe callback when workspace starts empty
+      // so loading /workspace with a pending IDB recovery snapshot never clears it.
+      if (!hadTabs && count === 0) {
+        return;
+      }
+      markRecoverySessionTouched();
+      if (hadTabs && count === 0) {
+        void flushSessionRecoverySnapshot({ clearWhenEmpty: true });
+      } else {
+        scheduleRecoveryPersist();
+      }
     });
     const unsubSlots = workspaceStore.subscribeSlots(() => {
+      markRecoverySessionTouched();
       scheduleRecoveryPersist();
     });
     return () => {
+      unsubPresence();
       unsubEngine();
       unsubWs();
       unsubSlots();
@@ -125,7 +151,7 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
 
   // Load any stored recoverable snapshot on clean workspace open
   useEffect(() => {
-    if (ws.tabs.length > 0 || initialToolSlug) return;
+    if (ws.tabs.length > 0 || initialToolSlug || recoverySnoozed) return;
     let active = true;
     void (async () => {
       const res = await sessionRecoveryManager.loadSnapshot();
@@ -135,15 +161,18 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
           snapshot: res.snapshot,
           missingAssets: res.missingAssets,
         });
+      } else {
+        setRecoverableSession(null);
       }
     })();
     return () => {
       active = false;
     };
-  }, [ws.tabs.length, initialToolSlug]);
+  }, [ws.tabs.length, initialToolSlug, recoverySnoozed]);
 
   const handleRestoreRecoveredSession = () => {
     if (!recoverableSession) return;
+    setRecoveryPromptSnoozed(false);
     const restoredCount = workspaceStore.restoreRecoverableSnapshot(
       recoverableSession.snapshot.workspace
     );
@@ -163,7 +192,14 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
     }
   };
 
+  const handleLaterRecoveredSession = () => {
+    setRecoveryPromptSnoozed(true);
+    setRecoverySnoozed(true);
+    setRecoverableSession(null);
+  };
+
   const handleDiscardRecoveredSession = async () => {
+    setRecoveryPromptSnoozed(false);
     setRecoverableSession(null);
     await sessionRecoveryManager.clearSnapshot();
     toast({ variant: 'info', title: 'Started fresh; previous snapshot cleared' });
@@ -549,77 +585,131 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
                     )}
                   </button>
 
-                  {/* Accessible Reorder, Pin, Duplicate, Split & Close Controls */}
-                  <div className="flex items-center pr-1 gap-0.5">
+                  {/* Overflow Tab Actions Menu & Close Control */}
+                  <div className="relative flex items-center pr-1 gap-0.5">
                     <button
                       type="button"
-                      disabled={index === 0}
-                      onClick={() => workspaceStore.reorderTab(tab.tabId, 'left')}
-                      aria-label={`Move ${tab.title} left`}
-                      title="Move tab left"
-                      className="min-w-[24px] min-h-[28px] rounded text-[10px] text-n1-text-muted hover:text-n1-text-primary disabled:opacity-25 focus-ring cursor-pointer"
+                      onClick={() =>
+                        setOpenTabActionsId(prev => (prev === tab.tabId ? null : tab.tabId))
+                      }
+                      aria-label={`Actions for ${tab.title}`}
+                      aria-expanded={openTabActionsId === tab.tabId}
+                      aria-haspopup="menu"
+                      title="Tab actions"
+                      className="min-w-[28px] min-h-[28px] px-1.5 rounded-lg text-[11px] font-medium text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-elevated focus-ring cursor-pointer"
                     >
-                      ‹
+                      ⋯
                     </button>
-                    <button
-                      type="button"
-                      disabled={index === ws.tabs.length - 1}
-                      onClick={() => workspaceStore.reorderTab(tab.tabId, 'right')}
-                      aria-label={`Move ${tab.title} right`}
-                      title="Move tab right"
-                      className="min-w-[24px] min-h-[28px] rounded text-[10px] text-n1-text-muted hover:text-n1-text-primary disabled:opacity-25 focus-ring cursor-pointer"
-                    >
-                      ›
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => workspaceStore.togglePinTab(tab.tabId)}
-                      aria-label={tab.pinned ? `Unpin ${tab.title}` : `Pin ${tab.title}`}
-                      title={tab.pinned ? 'Unpin tab' : 'Pin tab'}
-                      className="min-w-[24px] min-h-[28px] rounded text-[10px] text-n1-text-muted hover:text-n1-warning-text focus-ring cursor-pointer"
-                    >
-                      {tab.pinned ? '★' : '☆'}
-                    </button>
+
                     <button
                       type="button"
                       onClick={() => {
-                        const dup = workspaceStore.duplicateTab(tab.tabId);
-                        if (!dup.ok && dup.message) {
-                          toast({ variant: 'warning', title: 'Instance limit', description: dup.message });
-                        }
+                        setOpenTabActionsId(null);
+                        handleRequestCloseTab(tab);
                       }}
-                      aria-label={
-                        getRegisteredTool(tab.slug)?.supportsStateDuplication !== false
-                          ? `Duplicate ${tab.title}`
-                          : `Open another ${tab.title} instance`
-                      }
-                      title={
-                        getRegisteredTool(tab.slug)?.supportsStateDuplication !== false
-                          ? 'Duplicate inputs & settings into an independent tab'
-                          : 'Open another independent instance (file queue is not copied)'
-                      }
-                      className="min-w-[24px] min-h-[28px] rounded text-[10px] text-n1-text-muted hover:text-n1-accent-text focus-ring cursor-pointer"
-                    >
-                      {getRegisteredTool(tab.slug)?.supportsStateDuplication !== false ? '⧉' : '+'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => workspaceStore.moveTabToPane(tab.tabId, 'right')}
-                      aria-label={`Move ${tab.title} to split right pane`}
-                      title="Open in right split pane"
-                      className="min-w-[24px] min-h-[28px] rounded text-[10px] text-n1-text-muted hover:text-n1-text-primary focus-ring cursor-pointer"
-                    >
-                      ◫
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleRequestCloseTab(tab)}
                       aria-label={`Close ${tab.title}`}
                       title="Close tab"
                       className="min-w-[28px] min-h-[28px] rounded-lg text-xs text-n1-text-muted hover:text-n1-danger-text hover:bg-n1-danger-soft inline-flex items-center justify-center focus-ring cursor-pointer"
                     >
                       ✕
                     </button>
+
+                    {openTabActionsId === tab.tabId && (
+                      <>
+                        <div
+                          className="fixed inset-0 z-dropdown"
+                          onClick={() => setOpenTabActionsId(null)}
+                          aria-hidden="true"
+                        />
+                        <div
+                          role="menu"
+                          aria-label={`Tab actions for ${tab.title}`}
+                          className="absolute right-0 top-full mt-1.5 w-52 rounded-xl border border-n1-border bg-n1-surface-elevated p-1 shadow-lg z-popover text-xs space-y-0.5"
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setOpenTabActionsId(null);
+                              const dup = workspaceStore.duplicateTab(tab.tabId);
+                              if (!dup.ok && dup.message) {
+                                toast({
+                                  variant: 'warning',
+                                  title: 'Instance limit',
+                                  description: dup.message,
+                                });
+                              }
+                            }}
+                            aria-label={
+                              getRegisteredTool(tab.slug)?.supportsStateDuplication !== false
+                                ? `Duplicate ${tab.title}`
+                                : `Open another ${tab.title} instance`
+                            }
+                            className="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg text-left text-n1-text-primary hover:bg-n1-surface-raised focus-ring cursor-pointer"
+                          >
+                            {getRegisteredTool(tab.slug)?.supportsStateDuplication !== false
+                              ? `Duplicate ${tab.title}`
+                              : `Open another ${tab.title} instance`}
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setOpenTabActionsId(null);
+                              workspaceStore.moveTabToPane(tab.tabId, 'right');
+                            }}
+                            aria-label={`Move ${tab.title} to split right pane`}
+                            className="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg text-left text-n1-text-primary hover:bg-n1-surface-raised focus-ring cursor-pointer"
+                          >
+                            Move to split right pane
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setOpenTabActionsId(null);
+                              workspaceStore.togglePinTab(tab.tabId);
+                            }}
+                            aria-label={tab.pinned ? `Unpin ${tab.title}` : `Pin ${tab.title}`}
+                            className="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg text-left text-n1-text-primary hover:bg-n1-surface-raised focus-ring cursor-pointer"
+                          >
+                            {tab.pinned ? 'Unpin tab' : 'Pin tab'}
+                          </button>
+
+                          <div className="my-0.5 border-t border-n1-border-subtle" />
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            disabled={index === 0}
+                            onClick={() => {
+                              setOpenTabActionsId(null);
+                              workspaceStore.reorderTab(tab.tabId, 'left');
+                            }}
+                            aria-label={`Move ${tab.title} left`}
+                            className="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg text-left text-n1-text-secondary hover:bg-n1-surface-raised disabled:opacity-40 focus-ring cursor-pointer"
+                          >
+                            Move tab left
+                          </button>
+
+                          <button
+                            type="button"
+                            role="menuitem"
+                            disabled={index === ws.tabs.length - 1}
+                            onClick={() => {
+                              setOpenTabActionsId(null);
+                              workspaceStore.reorderTab(tab.tabId, 'right');
+                            }}
+                            aria-label={`Move ${tab.title} right`}
+                            className="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg text-left text-n1-text-secondary hover:bg-n1-surface-raised disabled:opacity-40 focus-ring cursor-pointer"
+                          >
+                            Move tab right
+                          </button>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
               );
@@ -730,7 +820,7 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
                   )}
                 </p>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <Button
                   variant="primary"
                   size="sm"
@@ -742,10 +832,18 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
                 <Button
                   variant="secondary"
                   size="sm"
+                  onClick={handleLaterRecoveredSession}
+                  data-testid="workspace-later-session-btn"
+                >
+                  Later
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => void handleDiscardRecoveredSession()}
                   data-testid="workspace-start-fresh-btn"
                 >
-                  Start Fresh
+                  Discard saved session
                 </Button>
               </div>
             </div>
@@ -1056,6 +1154,24 @@ export function WorkspaceShell({ initialToolSlug }: { initialToolSlug?: string |
                       className="min-w-[40px] min-h-[40px] rounded-lg border border-n1-border-subtle text-xs text-n1-text-secondary"
                     >
                       {tab.pinned ? '★' : '☆'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const dup = workspaceStore.duplicateTab(tab.tabId);
+                        if (!dup.ok && dup.message) {
+                          toast({ variant: 'warning', title: 'Instance limit', description: dup.message });
+                        }
+                      }}
+                      aria-label={
+                        getRegisteredTool(tab.slug)?.supportsStateDuplication !== false
+                          ? `Duplicate ${tab.title}`
+                          : `Open another ${tab.title} instance`
+                      }
+                      className="min-w-[40px] min-h-[40px] rounded-lg border border-n1-border-subtle text-xs text-n1-accent-text"
+                    >
+                      {getRegisteredTool(tab.slug)?.supportsStateDuplication !== false ? '⧉' : '+'}
                     </button>
 
                     <button

@@ -8,6 +8,7 @@ import { cn } from '../../lib/utils';
 import { useShell } from '../shell/ShellProvider';
 import { AppSidebar } from '../shell/AppSidebar';
 import { MobileBottomNav } from '../shell/MobileBottomNav';
+import { GlobalFlowNotices } from '../activity/GlobalFlowNotices';
 
 /**
  * Context-aware desktop sidebar and mobile bottom dock chrome driven by ShellProvider.
@@ -72,7 +73,14 @@ export function MainShell({ children }: { children: React.ReactNode }) {
             )
       )}
     >
-      {mode === 'board-fullscreen' ? children : <PageTransition>{children}</PageTransition>}
+      {mode === 'board-fullscreen' ? (
+        children
+      ) : (
+        <>
+          <GlobalFlowNotices />
+          <PageTransition>{children}</PageTransition>
+        </>
+      )}
     </main>
   );
 }
@@ -164,13 +172,13 @@ export function SiteFooter() {
                 <span className="text-n1-success-text" aria-hidden="true">
                   ✓
                 </span>
-                <span>Physical Disk Expunging</span>
+                <span>Expires automatically</span>
               </li>
               <li className="flex items-center gap-1.5 text-n1-text-secondary">
                 <span className="text-n1-success-text" aria-hidden="true">
                   ✓
                 </span>
-                <span>Salted bcryptjs Passphrases</span>
+                <span>Password-protected links</span>
               </li>
             </ul>
           </div>
@@ -204,7 +212,7 @@ export function SiteFooter() {
         </div>
 
         <div className="pt-6 border-t border-n1-border-subtle flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-n1-text-muted text-center sm:text-left">
-          <p>© 2026 N1 Platform. Built for privacy, speed, and anonymity.</p>
+          <p>© 2026 N1 Platform. Built for zero-account sharing and local tools.</p>
           <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4">
             <a href="/privacy" className="hover:text-n1-text-primary transition-colors">
               Privacy Policy
@@ -214,7 +222,7 @@ export function SiteFooter() {
               Terms of Service
             </a>
             <span aria-hidden="true">·</span>
-            <span>Self-Destructing by Design</span>
+            <span>Auto-expiring links</span>
           </div>
         </div>
       </div>

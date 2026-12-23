@@ -144,11 +144,10 @@ describe('N1 2.0 Phase 04: Adaptive Application Shell & Responsive Primitives', 
     const dockHtml = renderToStaticMarkup(
       React.createElement(PortalQuickStudioDock, {
         activePillar: 'drop',
-        onSelectPillar: () => {},
       })
     );
     expect(dockHtml).toContain('Drop Studio');
-    expect(dockHtml).toContain('Server-Mediated Ephemeral');
+    expect(dockHtml).toContain('Stored temporarily on N1');
     expect(dockHtml).toContain('Quick Utilities');
 
     const sampleTool = TOOLS[0]!;

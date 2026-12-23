@@ -308,7 +308,7 @@ describe('N1 2.0 Phase 03: Adaptive 3D, Quality Controller, Resource Lifecycle &
       );
 
       expect(html).toContain('data-testid="n1-spatial-core"');
-      expect(html).toContain('Transferring • 64%');
+      expect(html).toContain('Uploading... 64%');
       expect(html).toContain('Adaptive 3D &amp; Motion Quality');
       expect(html).toContain('<svg');
       expect(GRAPHICS_PRESET_SPECS['reduced-motion'].continuousRender).toBe(false);

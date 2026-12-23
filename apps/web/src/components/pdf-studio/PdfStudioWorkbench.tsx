@@ -214,10 +214,10 @@ export function PdfStudioWorkbench({ instanceId }: { instanceId?: string }) {
           )}
 
           <StudioPresetsPopover category="pdf" />
-          <Button size="sm" variant="ghost" onClick={() => openClipboardDrawer()}>
+          <Button size="sm" variant="ghost" className="lg:hidden" onClick={() => openClipboardDrawer()}>
             Clipboard
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => openActivityDrawer()}>
+          <Button size="sm" variant="ghost" className="lg:hidden" onClick={() => openActivityDrawer()}>
             Activity
           </Button>
           <Link href="/studio/ocr">

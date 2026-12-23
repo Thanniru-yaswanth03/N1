@@ -692,7 +692,12 @@ export class N1WorkspaceStore {
     maximizedPane: WorkspacePaneSide | null;
     tabs: Array<{ tab: WorkspaceTab; toolConfigState: Record<string, unknown> }>;
   }): number {
-    this.clearWorkspace(false);
+    for (const tab of this.state.tabs) {
+      if (!this.hasActiveJobs(tab.instanceId)) {
+        this.cleanupInstanceResources(tab.instanceId);
+      }
+    }
+    this.instanceStates.clear();
     const restoredTabs: WorkspaceTab[] = [];
     for (const item of snapshot.tabs) {
       const valid = getRegisteredTool(item.tab.slug);

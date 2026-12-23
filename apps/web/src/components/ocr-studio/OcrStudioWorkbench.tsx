@@ -948,12 +948,12 @@ export function OcrStudioWorkbench({ instanceId }: { instanceId?: string }) {
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-n1-text">
-              N1 Local OCR Studio
+              Extract text from images and PDFs (OCR)
             </h1>
-            <Badge variant="success">On-Device WASM · EN / HI / TE</Badge>
+            <Badge variant="success">Processing happens on your device · EN / HI / TE</Badge>
           </div>
           <p className="text-xs text-n1-text-muted">
-            Browser-local Tesseract.js WASM recognition (initial runtime/language-pack download) for images &amp; scanned PDFs, with crop &amp; searchable PDF export.
+            Downloads language files once, then reads images and scanned PDFs directly on your device with optional crop and searchable PDF export.
           </p>
         </div>
 
@@ -1015,10 +1015,10 @@ export function OcrStudioWorkbench({ instanceId }: { instanceId?: string }) {
             Languages &amp; Filters
           </Button>
           <StudioPresetsPopover category="ocr" />
-          <Button type="button" size="sm" variant="ghost" onClick={() => openClipboardDrawer()}>
+          <Button type="button" size="sm" variant="ghost" className="lg:hidden" onClick={() => openClipboardDrawer()}>
             Clipboard
           </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => openActivityDrawer()}>
+          <Button type="button" size="sm" variant="ghost" className="lg:hidden" onClick={() => openActivityDrawer()}>
             Activity
           </Button>
         </div>

@@ -170,7 +170,7 @@ test.describe('N1 2.0 Phase 03: Adaptive 3D Spatial Core, Quality Controller & M
 
     // Non-blocking route navigation & browser history
     await page.goto('/drop');
-    await expect(page.getByRole('heading', { name: /Create an Anonymous Drop/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Create a share link/i })).toBeVisible();
     await page.goto('/tools');
     await page.goBack();
     await expect(page).toHaveURL(/\/drop$/);

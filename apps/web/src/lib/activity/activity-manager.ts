@@ -462,6 +462,10 @@ export function subscribeActivityTransitions(
       if (j.operationId === 'studio.image.process' && j.state === 'completed' && !j.detachedFromOwnerId) {
         continue;
       }
+      // Media Studio surfaces a single actionable recovery toast + inline banner in the foreground workbench
+      if (j.operationId.startsWith('studio.media.') && !j.detachedFromOwnerId && (j.state === 'failed' || j.state === 'cancelled')) {
+        continue;
+      }
 
       const opTitle = getSafeOperationLabel(j);
       if (j.state === 'completed') {

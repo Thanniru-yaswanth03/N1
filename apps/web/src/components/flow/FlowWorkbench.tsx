@@ -572,11 +572,15 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
               N1 Flow Visual Automation
             </h1>
             <Badge variant={validation.valid ? 'success' : 'error'}>
-              {validation.valid ? 'Valid DAG' : `${validation.errors.length} Error(s)`}
+              {!validation.valid
+                ? `${validation.errors.length} issue(s)`
+                : graph.edges.length > 0
+                  ? 'Steps connected'
+                  : 'Ready to add steps'}
             </Badge>
           </div>
           <p className="text-xs text-n1-text-muted">
-            Compose local DAG workflows reusing Image, PDF, Dev, File, OCR &amp; Media engines — zero automatic execution on import.
+            Connect steps to process files on this device. Imported workflows wait until you run them.
           </p>
         </div>
 
@@ -698,10 +702,10 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
           >
             Export JSON
           </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => openClipboardDrawer()}>
+          <Button type="button" size="sm" variant="ghost" className="lg:hidden" onClick={() => openClipboardDrawer()}>
             Clipboard
           </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => openActivityDrawer()}>
+          <Button type="button" size="sm" variant="ghost" className="lg:hidden" onClick={() => openActivityDrawer()}>
             Activity
           </Button>
         </div>
@@ -794,9 +798,9 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
 
           <div className="space-y-1.5 border-t border-n1-border pt-2.5">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-n1-text">Operation Library</span>
+              <span className="font-semibold text-n1-text">Available steps</span>
               <span className="font-mono text-[11px] text-n1-text-muted">
-                {filteredCatalog.length} nodes
+                {filteredCatalog.length} steps
               </span>
             </div>
             <input

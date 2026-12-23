@@ -78,10 +78,10 @@ export default function PrivacyCenterPage() {
 
           <Card variant="raised" className="p-5 space-y-3">
             <h3 className="text-base font-bold flex items-center gap-2">
-              <span className="text-n1-accent-text">4.</span> Anonymous Sharing Caveat
+              <span className="text-n1-accent-text">4.</span> Shared Link Caveat
             </h3>
             <p className="text-xs sm:text-sm text-n1-text-secondary leading-relaxed">
-              Anyone possessing an active 6-character Drop code (and passphrase if set) can retrieve that Drop until expiry or burn. Pair Drop codes with a strong passphrase and Burn-After-Reading for sensitive transfers.
+              Temporary links do not make transfers anonymous at the network level, and anyone with an active 6-character code (and password if set) can open the link until expiry or its view limit. Set a password and single-opening removal for sensitive transfers.
             </p>
           </Card>
         </div>

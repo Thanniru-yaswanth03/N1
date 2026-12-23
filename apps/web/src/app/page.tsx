@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button, Badge } from '../components/ui';
+import { Button } from '../components/ui';
 import { FirstUseGuide } from '../components/onboarding/FirstUseGuide';
 import { N1SpatialCore } from '../components/spatial/N1SpatialCore';
 import type { BrandPillar } from '../components/brand/BrandLogo';
@@ -20,41 +20,6 @@ const SampleWorkflowDemo = dynamic(
     ),
   }
 );
-
-const PILLAR_INDEX = [
-  {
-    href: '/drop',
-    title: 'N1 Drop',
-    tag: 'Server-Mediated',
-    accent: 'text-n1-drop',
-    summary:
-      'Temporary HTTPS transfers up to 10 files / 200 MB or 10,000 text chars, 15m–7d expiry, salted bcryptjs passphrases, single-opening view limits & ZIP bundles.',
-  },
-  {
-    href: '/board',
-    title: 'Study Board',
-    tag: 'Live WebSocket',
-    accent: 'text-n1-board',
-    summary:
-      'Collaborative vector whiteboard with host kick & edit locks, follow-mode presentation, 9 academic templates, and PNG/SVG export.',
-  },
-  {
-    href: '/duel',
-    title: 'Quably Duel',
-    tag: '60s 1v1 Arena',
-    accent: 'text-n1-duel',
-    summary:
-      'Timed 1v1 technical sprints across 10 engineering tracks with unique deduplicated rounds and synchronized two-player rematches.',
-  },
-  {
-    href: '/tools',
-    title: 'Developer Toolbox',
-    tag: `${TOOLS.length} Browser-Local`,
-    accent: 'text-n1-tools',
-    summary:
-      'Zero-upload client utilities: Batch Image Converter (HEIC/AAE/WebP/AVIF), JSON, JWT, Regex Worker, Cron Parser, Diff & Calculators.',
-  },
-] as const;
 
 const STUDIO_INDEX = [
   { href: '/studio/image', name: 'Image Studio', detail: 'Non-destructive edits, redaction, EXIF strip & ZIP' },
@@ -94,21 +59,12 @@ export default function HomePage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           {/* Left Column: Primary / Secondary / Demo Hierarchy */}
           <div className="lg:col-span-7 space-y-5 text-left">
-            <div className="inline-flex flex-wrap items-center gap-2">
-              <Badge variant="primary" dot>
-                Anonymous • Zero-Account Platform
-              </Badge>
-              <Badge variant="gold">Self-Destructing by Design</Badge>
-            </div>
-
             <h1 className="type-display text-n1-text-primary">
-              Temporary file sharing.{' '}
-              <span className="block text-n1-accent-text mt-1">Browser-local studios.</span>
+              Share files with a link that expires.
             </h1>
 
             <p className="max-w-[58ch] text-base sm:text-[17px] text-n1-text-secondary leading-relaxed">
-              Send expiring files via Drop, collaborate on real-time whiteboards, or edit media,
-              PDFs, and code inside your browser—with zero sign-up or tracking cookies.
+              Send files or text without an account. Choose when the link stops working. Use the built-in studios to edit photos, PDFs, audio, video, and code directly on your device.
             </p>
 
             {/* Tier 1 (Primary) + Tier 3 (Product Demonstration) Actions */}
@@ -124,7 +80,7 @@ export default function HomePage() {
                     </svg>
                   }
                 >
-                  Share a file
+                  Create a link
                 </Button>
               </Link>
 
@@ -137,9 +93,9 @@ export default function HomePage() {
 
               <Link
                 href="/tools"
-                className="inline-flex items-center justify-center min-h-[44px] px-3.5 text-sm font-medium text-n1-text-secondary hover:text-n1-text-primary transition-colors focus-ring rounded-lg w-full sm:w-auto"
+                className="inline-flex items-center justify-center min-h-[44px] px-3 text-sm font-medium text-n1-text-secondary hover:text-n1-text-primary transition-colors focus-ring w-full sm:w-auto"
               >
-                {TOOLS.length} Local Tools →
+                Browse tools
               </Link>
             </div>
 
@@ -191,154 +147,106 @@ export default function HomePage() {
           </div>
 
           {/* Right Column: Interactive 3D Spatial Core Navigator */}
-          <div className="lg:col-span-5 space-y-2.5">
+          <div className="lg:col-span-5">
             <N1SpatialCore
               selectedPillar={activePillar}
               onSelectPillar={setActivePillar}
             />
-            <div className="grid grid-cols-3 divide-x divide-n1-border-subtle rounded-lg border border-n1-border-subtle bg-n1-surface text-left">
-              <div className="px-3 py-2">
-                <span className="text-[10px] font-mono uppercase text-n1-text-muted block">Local</span>
-                <span className="text-xs font-bold text-n1-text-primary">{TOOLS.length} Tools</span>
-              </div>
-              <div className="px-3 py-2">
-                <span className="text-[10px] font-mono uppercase text-n1-text-muted block">Studios</span>
-                <span className="text-xs font-bold text-n1-text-primary">6 + Flow</span>
-              </div>
-              <div className="px-3 py-2">
-                <span className="text-[10px] font-mono uppercase text-n1-text-muted block">Drop Cap</span>
-                <span className="text-xs font-bold text-n1-text-primary">200 MB</span>
-              </div>
-            </div>
           </div>
         </div>
 
-        <PortalQuickStudioDock
-          activePillar={activePillar}
-          onSelectPillar={setActivePillar}
-        />
+        <PortalQuickStudioDock activePillar={activePillar} />
       </section>
 
-      <div className="pt-8">
-        <FirstUseGuide />
-      </div>
-
       {/* ── Interactive Browser-Local Flow Demonstration ── */}
-      <section id="sample-workflow" className="py-12 border-b border-n1-border-subtle space-y-4">
+      <section id="sample-workflow" className="py-10 border-b border-n1-border-subtle space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <span className="type-meta text-n1-accent-text block mb-1">Interactive Product Demo</span>
             <h2 className="type-title text-n1-text-primary">Try a sample workflow</h2>
           </div>
           <p className="text-xs text-n1-text-secondary max-w-md">
-            Adjust real optimization settings and execute the bundled N1 Flow pipeline right here—nothing leaves your device.
+            Adjust real photo resize settings and run this sample workflow directly on your device—nothing leaves your browser.
           </p>
         </div>
 
         <SampleWorkflowDemo />
       </section>
 
-      {/* ── Structured Modular Directory (Replaces Repetitive Card Grids) ── */}
-      <section id="capabilities" className="py-12 border-b border-n1-border-subtle space-y-8">
+      {/* ── Structured Compact Directory (Thin Dividers, Zero Card Grid) ── */}
+      <section id="capabilities" className="py-10 border-b border-n1-border-subtle space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
-            <span className="type-meta text-n1-accent-text block mb-1">Architecture Directory</span>
-            <h2 className="type-title text-n1-text-primary">Four pillars, six studios</h2>
+            <h2 className="type-title text-n1-text-primary">Studios &amp; Automations</h2>
+            <p className="text-xs text-n1-text-secondary mt-0.5">
+              Dedicated editors for photos, PDFs, audio, video, OCR, files, code, and multi-step workflows.
+            </p>
           </div>
-          <Link href="/workspace" className="text-xs font-semibold text-n1-accent-text hover:underline focus-ring rounded">
-            Open Multi-Tool Workspace →
-          </Link>
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <Link href="/workspace" className="font-semibold text-n1-accent-text hover:underline focus-ring rounded">
+              Open Workspace →
+            </Link>
+            <Link href="/tools" className="font-medium text-n1-text-secondary hover:text-n1-text-primary focus-ring rounded">
+              View {TOOLS.length} tools →
+            </Link>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Core 4 Pillars Hairline Index */}
-          <div className="lg:col-span-6 rounded-xl border border-n1-border bg-n1-surface divide-y divide-n1-border-subtle">
-            {PILLAR_INDEX.map(item => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex items-start justify-between gap-4 p-4 hover:bg-n1-surface-raised transition-colors group focus-ring first:rounded-t-xl last:rounded-b-xl"
-              >
-                <div className="space-y-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-display font-bold text-n1-text-primary group-hover:text-n1-accent-text transition-colors">
-                      {item.title}
-                    </h3>
-                    <span className={`text-[10px] font-mono ${item.accent}`}>{item.tag}</span>
-                  </div>
-                  <p className="text-xs text-n1-text-secondary leading-relaxed">{item.summary}</p>
-                </div>
-                <span className="text-xs font-mono text-n1-text-muted group-hover:text-n1-text-primary group-hover:translate-x-0.5 transition-transform pt-0.5 shrink-0">
-                  →
-                </span>
-              </Link>
+        <div className="rounded-xl border border-n1-border bg-n1-surface overflow-hidden">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-n1-border-subtle">
+            {[0, 1, 2, 3].map(colIdx => (
+              <div key={colIdx} className="divide-y divide-n1-border-subtle">
+                {STUDIO_INDEX.slice(colIdx * 2, colIdx * 2 + 2).map(st => (
+                  <Link
+                    key={st.href}
+                    href={st.href}
+                    className="flex items-center justify-between gap-2 px-4 py-3.5 hover:bg-n1-surface-raised transition-colors group focus-ring"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-n1-text-primary group-hover:text-n1-accent-text truncate">
+                        {st.name}
+                      </div>
+                      <div className="text-[11px] text-n1-text-muted truncate">{st.detail}</div>
+                    </div>
+                    <span className="text-xs text-n1-text-muted group-hover:text-n1-text-primary shrink-0">
+                      →
+                    </span>
+                  </Link>
+                ))}
+              </div>
             ))}
           </div>
+        </div>
 
-          {/* Dedicated Studios + Flow Compact Index */}
-          <div className="lg:col-span-6 rounded-xl border border-n1-border bg-n1-surface overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-n1-border-subtle bg-n1-surface-raised flex items-center justify-between text-xs">
-              <span className="font-semibold text-n1-text-primary">Browser-Local Studios &amp; Automation</span>
-              <Link href="/tools" className="text-n1-accent-text font-medium hover:underline">
-                View all →
-              </Link>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-n1-border-subtle">
-              {[0, 1].map(colIdx => (
-                <div key={colIdx} className="divide-y divide-n1-border-subtle">
-                  {STUDIO_INDEX.slice(colIdx * 4, colIdx * 4 + 4).map(st => (
-                    <Link
-                      key={st.href}
-                      href={st.href}
-                      className="flex items-center justify-between gap-2 px-4 py-3 hover:bg-n1-surface-raised transition-colors group focus-ring"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-n1-text-primary group-hover:text-n1-accent-text truncate">
-                          {st.name}
-                        </div>
-                        <div className="text-[11px] text-n1-text-muted truncate">{st.detail}</div>
-                      </div>
-                      <span className="text-xs text-n1-text-muted group-hover:text-n1-text-primary shrink-0">
-                        →
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
+        <div className="pt-2">
+          <FirstUseGuide />
         </div>
       </section>
 
-      {/* ── Explicit Privacy Boundaries Table ── */}
-      <section className="py-10">
+      {/* ── Explicit Privacy Boundaries ── */}
+      <section className="py-8">
         <div className="rounded-xl border border-n1-border bg-n1-surface grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-n1-border-subtle">
           <div className="p-4 space-y-1">
-            <span className="type-meta text-n1-accent-text block">01 • Identity</span>
-            <h3 className="text-xs font-bold text-n1-text-primary">Zero Accounts</h3>
+            <h3 className="text-xs font-bold text-n1-text-primary">No accounts</h3>
             <p className="text-xs text-n1-text-secondary leading-relaxed">
-              No sign-ups, tracking cookies, or user profiles across tools or rooms.
+              Use every tool and room without signing up or creating a profile.
             </p>
           </div>
           <div className="p-4 space-y-1">
-            <span className="type-meta text-n1-error-text block">02 • Server Drop</span>
-            <h3 className="text-xs font-bold text-n1-text-primary">Temporary Storage</h3>
+            <h3 className="text-xs font-bold text-n1-text-primary">Temporary links</h3>
             <p className="text-xs text-n1-text-secondary leading-relaxed">
-              Files unlink and text clears on expiry, view limit, or burn; minimal status/moderation logs may remain.
+              Drop files unlink and text clears on expiry, view limit, or delete after one opening; minimal operational records may remain.
             </p>
           </div>
           <div className="p-4 space-y-1">
-            <span className="type-meta text-n1-tools block">03 • Local Processing</span>
-            <h3 className="text-xs font-bold text-n1-text-primary">Zero-Upload Studios</h3>
+            <h3 className="text-xs font-bold text-n1-text-primary">On-device tools</h3>
             <p className="text-xs text-n1-text-secondary leading-relaxed">
-              All {TOOLS.length} tools, 6 studios &amp; File Studio AES-256-GCM run inside browser Workers/Crypto.
+              All {TOOLS.length} utilities and 6 studios process files locally in your browser without uploading them.
             </p>
           </div>
           <div className="p-4 space-y-1">
-            <span className="type-meta text-n1-success-text block">04 • Passphrases</span>
-            <h3 className="text-xs font-bold text-n1-text-primary">12-Round bcryptjs</h3>
+            <h3 className="text-xs font-bold text-n1-text-primary">Password locks</h3>
             <p className="text-xs text-n1-text-secondary leading-relaxed">
-              Protected Drops verify passphrases with salted bcryptjs and single-opening view limits.
+              Optional link passwords protect Drop openings alongside single-opening view enforcement.
             </p>
           </div>
         </div>

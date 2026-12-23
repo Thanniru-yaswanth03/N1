@@ -81,15 +81,11 @@ export default function BoardHubPage() {
         </div>
 
         <h1 className="type-display font-bold tracking-tight text-n1-text-primary leading-tight">
-          Collaborate Freely.{' '}
-          <span className="text-n1-board">
-            Vanishes Automatically.
-          </span>
+          Start a shared whiteboard.
         </h1>
 
         <p className="text-sm sm:text-base text-n1-text-secondary leading-relaxed">
-          Spin up an anonymous shared whiteboard for group study, diagramming, math problem solving,
-          or brainstorming. Zero sign-up required, real-time sync, and auto-expiring rooms.
+          Create a board and invite others with a link. Choose when the room closes automatically.
         </p>
       </div>
 
@@ -101,11 +97,11 @@ export default function BoardHubPage() {
             <div>
               <h2 className="text-lg font-bold text-n1-text-primary">Create a New Study Room</h2>
               <p className="text-xs text-n1-text-secondary mt-0.5">
-                Choose a pre-built academic or workflow template to get started instantly
+                Choose a starter layout to begin
               </p>
             </div>
             <span className="text-xs font-mono text-n1-board bg-n1-board-soft px-2.5 py-1 rounded-lg border border-n1-board-border">
-              Anonymous
+              No account needed
             </span>
           </div>
 
@@ -207,10 +203,10 @@ export default function BoardHubPage() {
               {isCreating ? (
                 <div className="flex items-center gap-2">
                   <span className="w-4 h-4 border-2 border-n1-accent-fg/30 border-t-n1-accent-fg rounded-full animate-spin" />
-                  <span>Generating Shared Room...</span>
+                  <span>Creating board...</span>
                 </div>
               ) : (
-                'Create Anonymous Study Board →'
+                'Create Shared Board →'
               )}
             </Button>
           </form>

@@ -323,24 +323,36 @@ async function encodeAudioViaWebCodecsMuxer(params: {
       audio: { codec: 'aac', numberOfChannels, sampleRate },
     });
 
+    let firstEncoderError: Error | null = null;
     const encoder = new AudioEncoder({
       output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
       error: e => {
-        throw e;
+        if (!firstEncoderError) {
+          firstEncoderError = e instanceof Error ? e : new Error(String(e));
+        }
       },
     });
-    encoder.configure({
-      codec: 'mp4a.40.2',
-      sampleRate,
-      numberOfChannels,
-      bitrate: bitrateKbps * 1000,
-    });
+    try {
+      encoder.configure({
+        codec: 'mp4a.40.2',
+        sampleRate,
+        numberOfChannels,
+        bitrate: bitrateKbps * 1000,
+      });
 
-    await feedPlanarAudioFrames(encoder, channels, numberOfChannels, sampleRate, length);
-    await encoder.flush();
-    encoder.close();
-    muxer.finalize();
-    return new Uint8Array(target.buffer);
+      await feedPlanarAudioFrames(encoder, channels, numberOfChannels, sampleRate, length, () => firstEncoderError);
+      if (firstEncoderError) throw firstEncoderError;
+      await encoder.flush();
+      if (firstEncoderError) throw firstEncoderError;
+      muxer.finalize();
+      return new Uint8Array(target.buffer);
+    } finally {
+      try {
+        if (encoder.state !== 'closed') encoder.close();
+      } catch {
+        // ignore
+      }
+    }
   }
 
   const { Muxer, ArrayBufferTarget } = await import('webm-muxer');
@@ -349,24 +361,36 @@ async function encodeAudioViaWebCodecsMuxer(params: {
     target,
     audio: { codec: 'A_OPUS', numberOfChannels, sampleRate },
   });
+  let firstEncoderError: Error | null = null;
   const encoder = new AudioEncoder({
     output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
     error: e => {
-      throw e;
+      if (!firstEncoderError) {
+        firstEncoderError = e instanceof Error ? e : new Error(String(e));
+      }
     },
   });
-  encoder.configure({
-    codec: 'opus',
-    sampleRate,
-    numberOfChannels,
-    bitrate: bitrateKbps * 1000,
-  });
+  try {
+    encoder.configure({
+      codec: 'opus',
+      sampleRate,
+      numberOfChannels,
+      bitrate: bitrateKbps * 1000,
+    });
 
-  await feedPlanarAudioFrames(encoder, channels, numberOfChannels, sampleRate, length);
-  await encoder.flush();
-  encoder.close();
-  muxer.finalize();
-  return new Uint8Array(target.buffer);
+    await feedPlanarAudioFrames(encoder, channels, numberOfChannels, sampleRate, length, () => firstEncoderError);
+    if (firstEncoderError) throw firstEncoderError;
+    await encoder.flush();
+    if (firstEncoderError) throw firstEncoderError;
+    muxer.finalize();
+    return new Uint8Array(target.buffer);
+  } finally {
+    try {
+      if (encoder.state !== 'closed') encoder.close();
+    } catch {
+      // ignore
+    }
+  }
 }
 
 async function feedPlanarAudioFrames(
@@ -374,10 +398,16 @@ async function feedPlanarAudioFrames(
   channels: Float32Array[],
   numberOfChannels: number,
   sampleRate: number,
-  length: number
+  length: number,
+  getError: () => Error | null
 ) {
   const chunkSize = 4096;
   for (let offset = 0; offset < length; offset += chunkSize) {
+    const err = getError();
+    if (err) throw err;
+    if (encoder.state !== 'configured') {
+      throw new Error('AudioEncoder closed before audio encoding completed.');
+    }
     const frames = Math.min(chunkSize, length - offset);
     const planar = new Float32Array(frames * numberOfChannels);
     for (let ch = 0; ch < numberOfChannels; ch++) {
@@ -391,8 +421,11 @@ async function feedPlanarAudioFrames(
       timestamp: Math.round((offset / sampleRate) * 1_000_000),
       data: planar,
     });
-    encoder.encode(audioData);
-    audioData.close();
+    try {
+      encoder.encode(audioData);
+    } finally {
+      audioData.close();
+    }
   }
 }
 
@@ -512,6 +545,7 @@ export async function encodeProcessedAudioChannels(params: {
     durationSec: processed.durationSec,
     inputBytes,
     outputBytes: blob.size,
+    exportCategory: 'audio',
     warnings,
   };
 }

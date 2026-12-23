@@ -340,6 +340,7 @@ export function AppSidebar({
         <button
           type="button"
           onClick={() => openClipboardDrawer()}
+          aria-label="Open N1 Clipboard shelf"
           title="Open N1 Clipboard Shelf"
           className={cn(
             'w-full flex items-center min-h-[38px] rounded-lg text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised transition-colors focus-ring cursor-pointer',
@@ -350,7 +351,7 @@ export function AppSidebar({
             <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
             </svg>
-            {!collapsed && <span>Clipboard</span>}
+            {!collapsed && <span>Shelf</span>}
           </span>
           {!collapsed && clipStats.count > 0 && (
             <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-n1-surface-recessed border border-n1-border-subtle text-n1-accent-text">
@@ -362,6 +363,7 @@ export function AppSidebar({
         <button
           type="button"
           onClick={() => openActivityDrawer()}
+          aria-label="Open N1 Activity background task manager"
           title="Open N1 Activity Task Manager"
           className={cn(
             'w-full flex items-center min-h-[38px] rounded-lg text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised transition-colors focus-ring cursor-pointer',
@@ -384,6 +386,7 @@ export function AppSidebar({
         <button
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('n1:open-command-palette'))}
+          aria-label={`Open command palette search (${shortcutReadable})`}
           title={`Quick Search (${shortcutReadable})`}
           className={cn(
             'w-full flex items-center min-h-[40px] rounded-lg text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised transition-colors focus-ring cursor-pointer',
@@ -406,6 +409,7 @@ export function AppSidebar({
         <button
           type="button"
           onClick={toggleTheme}
+          aria-label={`Current theme: ${resolvedTheme}. Click to change theme.`}
           title={`Switch theme (active: ${resolvedTheme})`}
           className={cn(
             'w-full flex items-center min-h-[40px] rounded-lg text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary hover:bg-n1-surface-raised transition-colors focus-ring cursor-pointer',

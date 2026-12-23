@@ -14,11 +14,13 @@ export function DropTransferVisual({
   stage,
   progressPct = 0,
   itemCount = 0,
+  itemMode = 'files',
   className,
 }: {
   stage: DropTransferStage;
   progressPct?: number;
   itemCount?: number;
+  itemMode?: 'files' | 'text';
   className?: string;
 }) {
   const { effectiveLevel } = useGraphicsQuality();
@@ -27,14 +29,16 @@ export function DropTransferVisual({
 
   const statusText =
     stage === 'complete'
-      ? 'Sealed & Ready'
+      ? 'Link ready'
       : stage === 'transferring'
-        ? `Transferring • ${clamped}%`
+        ? `Uploading... ${clamped}%`
         : stage === 'ready'
-          ? `${itemCount} ${itemCount === 1 ? 'Payload' : 'Payloads'} Queued`
+          ? itemMode === 'text'
+            ? 'Text ready'
+            : `${itemCount} ${itemCount === 1 ? 'file' : 'files'} ready`
           : stage === 'error'
-            ? 'Transfer Interrupted'
-            : 'Create a share link';
+            ? 'Upload stopped'
+            : 'Choose files or paste text to start.';
 
   const nodeColor =
     stage === 'complete'
