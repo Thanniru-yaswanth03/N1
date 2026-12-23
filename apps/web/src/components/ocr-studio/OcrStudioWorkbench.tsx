@@ -1259,13 +1259,29 @@ export function OcrStudioWorkbench({ instanceId }: { instanceId?: string }) {
             onResetPageText={handleResetPageText}
             onCopyText={() => {
               if (!activeItem || activeItem.pages.length === 0) return;
-              const txt = exportOcrAsText(activeItem.pages, activeItem.filename);
+              const txt = exportOcrAsText(activeItem.pages, activeItem.filename).trim();
+              if (!txt) {
+                toast({
+                  variant: 'warning',
+                  title: 'No text to copy',
+                  description: 'No words were recognized yet. Try adjusting contrast or type text manually.',
+                });
+                return;
+              }
               void navigator.clipboard?.writeText(txt);
               toast({ variant: 'success', title: 'Copied recognized text' });
             }}
             onSendToClipboard={() => {
               if (!activeItem || activeItem.pages.length === 0) return;
-              const txt = exportOcrAsText(activeItem.pages, activeItem.filename);
+              const txt = exportOcrAsText(activeItem.pages, activeItem.filename).trim();
+              if (!txt) {
+                toast({
+                  variant: 'warning',
+                  title: 'No text to save',
+                  description: 'No words were recognized yet.',
+                });
+                return;
+              }
               const res = clipboardStore.addTextItem({
                 title: `OCR: ${activeItem.filename}`,
                 text: txt,

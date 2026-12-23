@@ -13,6 +13,7 @@ import {
   toggleFavoriteTool,
   useActivityPreferences,
 } from '../../lib/preferences/activity-store';
+import { searchDestinations, STUDIO_DESTINATIONS } from '../../lib/search/task-search';
 
 const VIEW_MODE_STORAGE_KEY = 'n1_tools_view_mode';
 
@@ -131,29 +132,40 @@ function ToolsCatalogContent() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const filteredTools = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
+  const allMatchingCount = useMemo(() => {
+    const q = searchQuery.trim();
+    if (!q) return TOOLS.length;
+    return searchDestinations(q, { includeKinds: ['tool'] }).length;
+  }, [searchQuery]);
 
-    let list = TOOLS.filter(tool => {
-      const matchesCategory =
+  const filteredTools = useMemo(() => {
+    const q = searchQuery.trim();
+
+    if (q) {
+      const toolHits = searchDestinations(q, { includeKinds: ['tool'] })
+        .map(d => TOOLS.find(t => t.slug === d.slug))
+        .filter((t): t is (typeof TOOLS)[number] => Boolean(t));
+
+      return toolHits.filter(tool =>
         activeCategory === 'all'
           ? true
           : activeCategory === 'favorites'
           ? favorites.includes(tool.slug)
           : activeCategory === 'recent'
           ? recentlyUsed.includes(tool.slug)
-          : tool.category === activeCategory;
+          : tool.category === activeCategory
+      );
+    }
 
-      if (!matchesCategory) return false;
-
-      if (!q) return true;
-
-      const inTitle = tool.title.toLowerCase().includes(q);
-      const inDesc = tool.shortDescription.toLowerCase().includes(q);
-      const inTags = tool.tags.some(t => t.toLowerCase().includes(q));
-
-      return inTitle || inDesc || inTags;
-    });
+    let list = TOOLS.filter(tool =>
+      activeCategory === 'all'
+        ? true
+        : activeCategory === 'favorites'
+        ? favorites.includes(tool.slug)
+        : activeCategory === 'recent'
+        ? recentlyUsed.includes(tool.slug)
+        : tool.category === activeCategory
+    );
 
     if (activeCategory === 'recent') {
       list = [...list].sort(
@@ -165,19 +177,26 @@ function ToolsCatalogContent() {
   }, [searchQuery, activeCategory, favorites, recentlyUsed]);
 
   const filteredStudios = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
+    const q = searchQuery.trim();
     if (!q && (activeCategory === 'favorites' || activeCategory === 'recent')) {
       return [];
     }
-    if (!q) return DEDICATED_STUDIOS;
-    return DEDICATED_STUDIOS.filter(
-      studio =>
-        studio.name.toLowerCase().includes(q) ||
-        studio.summary.toLowerCase().includes(q) ||
-        studio.keywords.toLowerCase().includes(q) ||
-        studio.routeTag.toLowerCase().includes(q)
-    );
+    if (!q) {
+      return DEDICATED_STUDIOS;
+    }
+    return searchDestinations(q, { includeKinds: ['studio'] }).map(s => ({
+      routeTag: s.href,
+      name: s.title,
+      summary: s.description,
+      keywords: s.keywords.join(' '),
+      href: s.href,
+    }));
   }, [searchQuery, activeCategory]);
+
+  const hiddenByFilterCount =
+    activeCategory !== 'all' && searchQuery.trim()
+      ? Math.max(0, allMatchingCount - filteredTools.length)
+      : 0;
 
   return (
     <WorkspaceContainer size="wide" className="py-4 sm:py-6">
@@ -186,37 +205,25 @@ function ToolsCatalogContent() {
         <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Tools' }]} />
       </div>
 
-      {/* ── Compact Search-First Header ── */}
-      <div className="mb-5 rounded-xl border border-n1-border bg-n1-surface p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div className="min-w-0 flex-1 max-w-2xl">
-          <div className="flex flex-wrap items-center gap-2.5 mb-1">
-            <PillarMotif pillar="tools" size="sm" />
-            <h1 className="type-title font-bold tracking-tight text-n1-text-primary">
-              Tools
-            </h1>
-            <span className="text-xs font-mono text-n1-text-muted">
-              {TOOLS.length} browser utilities
-            </span>
-          </div>
-          <p className="text-xs text-n1-text-secondary">
-            Every utility and studio runs directly on your device without uploading files.
-          </p>
+      {/* ── Compact Search-First Header (All tools + layout toggle) ── */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <PillarMotif pillar="tools" size="sm" />
+          <h1 className="type-title font-bold tracking-tight text-n1-text-primary">
+            All tools
+          </h1>
+          <span className="hidden sm:inline text-xs font-mono text-n1-text-muted">
+            {TOOLS.length} utilities · {STUDIO_DESTINATIONS.filter(s => s.kind === 'studio').length - 2} studios
+          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2">
           <Link
             href="/inspect"
-            className="min-h-[44px] px-3 rounded-lg border border-n1-border bg-n1-surface-raised hover:border-n1-accent-border text-xs font-medium text-n1-text-primary inline-flex items-center focus-ring"
+            className="hidden md:inline-flex min-h-[38px] px-3 rounded-lg border border-n1-border bg-n1-surface-raised hover:border-n1-accent-border text-xs font-medium text-n1-text-primary items-center focus-ring"
           >
-            Inspect File
+            Check a file
           </Link>
-          <Link
-            href="/workspace"
-            className="min-h-[44px] px-3 rounded-lg border border-n1-border bg-n1-surface-raised hover:border-n1-accent-border text-xs font-medium text-n1-text-primary inline-flex items-center focus-ring"
-          >
-            Workspace
-          </Link>
-
           <div
             role="group"
             aria-label="Tools layout mode"
@@ -226,7 +233,7 @@ function ToolsCatalogContent() {
               type="button"
               onClick={() => handleSetViewMode('grid')}
               aria-pressed={viewMode === 'grid'}
-              className={`min-h-[36px] min-w-[44px] px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer focus-ring ${
+              className={`min-h-[34px] min-w-[44px] px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer focus-ring ${
                 viewMode === 'grid'
                   ? 'bg-n1-surface-elevated text-n1-text-primary shadow-n1-sm'
                   : 'text-n1-text-secondary hover:text-n1-text-primary'
@@ -238,7 +245,7 @@ function ToolsCatalogContent() {
               type="button"
               onClick={() => handleSetViewMode('list')}
               aria-pressed={viewMode === 'list'}
-              className={`min-h-[36px] min-w-[44px] px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer focus-ring ${
+              className={`min-h-[34px] min-w-[44px] px-3 rounded-md text-xs font-semibold transition-colors cursor-pointer focus-ring ${
                 viewMode === 'list'
                   ? 'bg-n1-surface-elevated text-n1-text-primary shadow-n1-sm'
                   : 'text-n1-text-secondary hover:text-n1-text-primary'
@@ -360,6 +367,20 @@ function ToolsCatalogContent() {
       </div>
 
       {/* ── Tools Grid / List ── */}
+      {hiddenByFilterCount > 0 && (
+        <div className="mb-3 px-3.5 py-2 rounded-xl border border-n1-accent-border bg-n1-accent-soft flex flex-wrap items-center justify-between gap-2 text-xs text-n1-text-primary">
+          <span>
+            {hiddenByFilterCount} more match{hiddenByFilterCount === 1 ? '' : 'es'} in other categories.
+          </span>
+          <button
+            type="button"
+            onClick={() => setActiveCategory('all')}
+            className="font-semibold text-n1-accent-text hover:underline"
+          >
+            Show results in all tools
+          </button>
+        </div>
+      )}
       {filteredTools.length === 0 ? (
         <div className="p-8 text-center rounded-xl border border-n1-border-subtle bg-n1-surface max-w-lg mx-auto">
           <h3 className="text-sm font-semibold text-n1-text-primary">

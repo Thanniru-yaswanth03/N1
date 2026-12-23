@@ -7,7 +7,7 @@ test.describe('Phase 21: Privacy Accuracy, Catalog, Shortcuts & Dashboard Access
     page,
   }) => {
     await page.goto(`${WEB_URL}/`, { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { level: 1, name: /Share files with a link that expires/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Share files, edit photos and work together/i })).toBeVisible();
     await expect(page.locator('text=Share without trace.')).toHaveCount(0);
     await expect(page.locator('kbd', { hasText: 'Ctrl+K' }).first()).toBeVisible();
 

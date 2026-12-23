@@ -111,6 +111,7 @@ export interface ConnectedBoardUser {
   color: string;
   role: 'admin' | 'participant';
   isOwner?: boolean;
+  isSameDevice?: boolean;
   isPresenter?: boolean;
   handRaised?: boolean;
   cursor?: { x: number; y: number };

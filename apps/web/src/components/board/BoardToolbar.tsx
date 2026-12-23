@@ -122,7 +122,7 @@ export function BoardToolbar({
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
-            <span className="inline">View Only</span>
+            <span className="inline">Only hosts can edit</span>
           </div>
 
           <div className="w-[1px] h-5 bg-n1-border shrink-0" />
@@ -189,8 +189,9 @@ export function BoardToolbar({
               <button
                 type="button"
                 onClick={onFitToScreen}
-                title="Fit to Screen"
-                className="w-8 h-8 rounded-lg hover:bg-n1-surface-raised text-n1-text-secondary hover:text-n1-board flex items-center justify-center text-xs ml-0.5 border-l border-n1-border pl-1"
+                title="Fit board to screen"
+                aria-label="Fit board to screen"
+                className="min-w-[36px] min-h-[36px] rounded-lg hover:bg-n1-surface-raised text-n1-text-secondary hover:text-n1-board flex items-center justify-center text-xs ml-0.5 border-l border-n1-border pl-1"
               >
                 ⛶
               </button>

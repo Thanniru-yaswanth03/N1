@@ -92,7 +92,9 @@ export function BoardHeader({
 }: BoardHeaderProps) {
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedHostLink, setCopiedHostLink] = useState(false);
+  const [showHostRecoveryLink, setShowHostRecoveryLink] = useState(false);
   const [participantsModalOpen, setParticipantsModalOpen] = useState(false);
+  const canEdit = isAdmin || isCreator || allowParticipantEditing;
   const [templateMenuOpen, setTemplateMenuOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -317,11 +319,11 @@ export function BoardHeader({
                   setExportMenuOpen(false);
                   setMoreMenuOpen(false);
                 }}
-                title="Room Host Controls & Classroom Ejection"
-                className="hidden sm:flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl text-xs font-extrabold bg-n1-warning-soft text-n1-warning-text border border-n1-warning-border hover:bg-n1-warning/20 transition-all shadow-sm shrink-0 active:scale-95 cursor-pointer min-h-[34px]"
+                title="Host controls"
+                className="hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold bg-n1-warning-soft text-n1-warning-text border border-n1-warning-border hover:bg-n1-warning/20 transition-all shadow-sm shrink-0 active:scale-95 cursor-pointer min-h-[38px]"
               >
                 <span>👑</span>
-                <span className="hidden sm:inline">Host Controls</span>
+                <span className="hidden sm:inline">Host</span>
                 <svg
                   className={`w-3 h-3 ml-0.5 transition-transform duration-200 ${hostMenuOpen ? 'rotate-180' : ''}`}
                   fill="none"
@@ -335,22 +337,30 @@ export function BoardHeader({
               {hostMenuOpen && (
                 <>
                   <div
-                    className="fixed inset-0 z-40 bg-n1-backdrop sm:hidden"
+                    className="fixed inset-0 z-[55] bg-n1-backdrop sm:hidden"
                     onClick={() => setHostMenuOpen(false)}
                   />
-                  <div className="fixed top-[calc(3.5rem+env(safe-area-inset-top,0px)+8px)] right-2 left-2 sm:left-auto sm:right-0 sm:absolute sm:top-full mt-2 p-2 rounded-2xl border border-n1-warning-border bg-n1-surface shadow-2xl w-auto sm:w-[290px] z-50 space-y-2 animate-in fade-in zoom-in-95 duration-100 text-left">
-                    <div className="px-2 py-1 border-b border-n1-border-subtle flex items-center justify-between">
-                    <div>
-                      <div className="text-[11px] font-extrabold uppercase tracking-wider text-n1-warning-text flex items-center gap-1">
-                        <span>👑</span>
-                        <span>Host Command Center</span>
+                  <div
+                    role="menu"
+                    aria-label="Host controls"
+                    className="fixed top-[calc(3.5rem+env(safe-area-inset-top,0px)+6px)] right-2 left-2 sm:left-auto sm:right-3 max-h-[calc(100dvh-4.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] overflow-y-auto overscroll-contain p-2.5 rounded-2xl border border-n1-warning-border bg-n1-surface shadow-2xl w-auto sm:w-[300px] z-[60] space-y-2 animate-in fade-in zoom-in-95 duration-100 text-left"
+                  >
+                    <div className="px-2 py-1 border-b border-n1-border-subtle flex items-center justify-between sticky top-0 bg-n1-surface z-10">
+                      <div>
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-n1-warning-text">
+                          Host controls
+                        </div>
+                        <div className="text-[10px] text-n1-text-muted">Manage people and editing</div>
                       </div>
-                      <div className="text-[10px] text-n1-text-muted">Classroom Control &amp; Ejection</div>
+                      <button
+                        type="button"
+                        onClick={() => setHostMenuOpen(false)}
+                        aria-label="Close host menu"
+                        className="min-w-[36px] min-h-[36px] rounded-lg inline-flex items-center justify-center text-n1-text-muted hover:text-n1-text-primary hover:bg-n1-surface-raised"
+                      >
+                        ✕
+                      </button>
                     </div>
-                    <span className="text-[9px] font-mono text-n1-warning-text bg-n1-warning-soft px-1.5 py-0.5 rounded font-bold border border-n1-warning-border">
-                      Super Admin
-                    </span>
-                  </div>
 
                   <div className="space-y-1">
                     {/* Lock/Unlock Canvas Editing */}
@@ -360,24 +370,24 @@ export function BoardHeader({
                         onClick={() => {
                           onToggleParticipantEditing(!allowParticipantEditing);
                         }}
-                        className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-primary"
+                        className="w-full min-h-[44px] px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-primary"
                       >
                         <div className="flex items-center gap-2">
                           <span>{allowParticipantEditing ? '🔓' : '🔒'}</span>
                           <div className="text-left">
-                            <div className="font-semibold">{allowParticipantEditing ? 'Lock Board Editing' : 'Unlock Board Editing'}</div>
+                            <div className="font-semibold">Let participants draw and edit</div>
                             <div className="text-[10px] text-n1-text-muted">
-                              {allowParticipantEditing ? 'Restrict students to View-Only' : 'Allow all students to draw'}
+                              {allowParticipantEditing ? 'Everyone can edit' : 'Only hosts can edit'}
                             </div>
                           </div>
                         </div>
-                        <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-bold ${allowParticipantEditing ? 'bg-n1-success-soft text-n1-success-text' : 'bg-n1-warning-soft text-n1-warning-text'}`}>
-                          {allowParticipantEditing ? 'Unlocked' : 'Locked'}
+                        <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-bold shrink-0 ${allowParticipantEditing ? 'bg-n1-success-soft text-n1-success-text' : 'bg-n1-warning-soft text-n1-warning-text'}`}>
+                          {allowParticipantEditing ? 'On' : 'Locked'}
                         </span>
                       </button>
                     )}
 
-                    {/* Presentation Mode Toggle */}
+                    {/* Follow my view Toggle */}
                     <button
                       type="button"
                       onClick={() => {
@@ -388,40 +398,40 @@ export function BoardHeader({
                           onStartPresenting?.();
                         }
                       }}
-                      className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-primary"
+                      className="w-full min-h-[44px] px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-primary"
                     >
                       <div className="flex items-center gap-2">
                         <span>📡</span>
                         <div className="text-left">
-                          <div className="font-semibold">{presenterUserId === currentUser?.id ? 'Stop Broadcast' : 'Broadcast Screen to All'}</div>
-                          <div className="text-[10px] text-n1-text-muted">Lock all students to your view</div>
+                          <div className="font-semibold">{presenterUserId === currentUser?.id ? 'Stop following my view' : 'Follow my view'}</div>
+                          <div className="text-[10px] text-n1-text-muted">Everyone sees the area of the board you&apos;re looking at</div>
                         </div>
                       </div>
                       {presenterUserId === currentUser?.id && (
-                        <span className="text-[9px] bg-n1-accent-soft text-n1-accent-text px-1.5 py-0.5 rounded font-bold animate-pulse">
+                        <span className="text-[9px] bg-n1-accent-soft text-n1-accent-text px-1.5 py-0.5 rounded font-bold animate-pulse shrink-0">
                           LIVE
                         </span>
                       )}
                     </button>
 
-                    {/* Manage & Kick Participants */}
+                    {/* Manage People */}
                     <button
                       type="button"
                       onClick={() => {
                         setHostMenuOpen(false);
                         setParticipantsModalOpen(true);
                       }}
-                      className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-primary"
+                      className="w-full min-h-[44px] px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-primary"
                     >
                       <div className="flex items-center gap-2">
                         <span>👥</span>
                         <div className="text-left">
-                          <div className="font-semibold">Manage &amp; Kick Participants</div>
-                          <div className="text-[10px] text-n1-text-muted">Eject disruptive users, promote co-hosts</div>
+                          <div className="font-semibold">Manage people</div>
+                          <div className="text-[10px] text-n1-text-muted">Promote co-hosts or remove someone</div>
                         </div>
                       </div>
-                      <span className="text-[10px] font-mono bg-n1-board-soft text-n1-board px-2 py-0.5 rounded font-bold">
-                        {connectedUsers.length} online
+                      <span className="text-[10px] font-mono bg-n1-board-soft text-n1-board px-2 py-0.5 rounded font-bold shrink-0">
+                        {connectedUsers.length}
                       </span>
                     </button>
 
@@ -433,57 +443,78 @@ export function BoardHeader({
                           onLowerAllHands();
                           setHostMenuOpen(false);
                         }}
-                        className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-primary"
+                        className="w-full min-h-[44px] px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-surface-raised hover:bg-n1-surface-overlay text-n1-text-primary"
                       >
                         <div className="flex items-center gap-2">
                           <span>✋</span>
                           <div className="text-left">
-                            <div className="font-semibold">Lower All Raised Hands</div>
-                            <div className="text-[10px] text-n1-text-muted">Clear all student question queues</div>
+                            <div className="font-semibold">Lower all hands</div>
+                            <div className="text-[10px] text-n1-text-muted">Clear raised hand alerts</div>
                           </div>
                         </div>
                       </button>
                     )}
 
-                    {/* Clear Entire Board */}
+                    {/* Recover host access (private) */}
+                    {creatorToken && (
+                      <div className="rounded-xl border border-n1-warning-border bg-n1-warning-soft overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() => setShowHostRecoveryLink(prev => !prev)}
+                          aria-expanded={showHostRecoveryLink}
+                          className="w-full min-h-[44px] px-2.5 py-2 text-xs flex items-center justify-between text-n1-warning-text font-semibold"
+                        >
+                          <span className="flex items-center gap-2">
+                            <span>🔑</span>
+                            <span>Recover host access</span>
+                          </span>
+                          <span className="text-[10px] font-mono">{showHostRecoveryLink ? 'Hide' : 'Show'}</span>
+                        </button>
+                        {showHostRecoveryLink && (
+                          <div className="px-2.5 pb-2.5 space-y-1.5">
+                            <p className="text-[10px] text-n1-text-secondary">
+                              Anyone with this link can control the board. Keep it private.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const url = typeof window !== 'undefined' ? `${window.location.origin}/board/${roomCode}?host=${creatorToken}` : '';
+                                if (url) {
+                                  try {
+                                    await navigator.clipboard.writeText(url);
+                                    setCopiedHostLink(true);
+                                    setTimeout(() => setCopiedHostLink(false), 2000);
+                                  } catch {
+                                    // ignore clipboard errors
+                                  }
+                                }
+                              }}
+                              className="w-full min-h-[38px] px-2.5 py-1.5 rounded-lg bg-n1-surface border border-n1-warning-border text-xs font-bold text-n1-warning-text"
+                            >
+                              {copiedHostLink ? 'Copied private link' : 'Copy private host link'}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Clear Entire Board (destructive, placed last) */}
                     <button
                       type="button"
                       onClick={() => {
                         setHostMenuOpen(false);
                         setConfirmClearOpen(true);
                       }}
-                      className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-error-soft hover:bg-n1-error/20 text-n1-error-text"
+                      className="w-full min-h-[44px] px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-error-soft hover:bg-n1-error/20 text-n1-error-text"
                     >
                       <div className="flex items-center gap-2">
                         <span>🗑️</span>
                         <div className="text-left">
-                          <div className="font-semibold text-n1-error-text">Authoritative Clear Board</div>
-                          <div className="text-[10px] text-n1-error-text/80">Wipe canvas for all participants</div>
+                          <div className="font-semibold text-n1-error-text">Clear board for everyone</div>
+                          <div className="text-[10px] text-n1-error-text/80">Erase all drawings and notes</div>
                         </div>
                       </div>
                     </button>
-
-                    {/* Copy Host Link with Token */}
-                    {creatorToken && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const url = typeof window !== 'undefined' ? `${window.location.origin}/board/${roomCode}?host=${creatorToken}` : '';
-                          if (url) navigator.clipboard.writeText(url);
-                          setCopiedHostLink(true);
-                          setTimeout(() => setCopiedHostLink(false), 2000);
-                        }}
-                        className="w-full px-2.5 py-2 text-xs rounded-xl flex items-center justify-between transition-all bg-n1-warning-soft hover:bg-n1-warning/20 text-n1-warning-text border border-n1-warning-border"
-                      >
-                        <div className="flex items-center gap-2 truncate">
-                          <span>🔑</span>
-                          <div className="text-left truncate">
-                            <div className="font-bold truncate">{copiedHostLink ? '✓ Copied Host Link!' : 'Copy Host Secret Link'}</div>
-                            <div className="text-[10px] text-n1-text-muted truncate">Open on mobile for instant Host control</div>
-                          </div>
-                        </div>
-                      </button>
-                    )}
                   </div>
                 </div>
               </>
@@ -509,12 +540,12 @@ export function BoardHeader({
               setMoreMenuOpen(false);
               setHostMenuOpen(false);
             }}
-            title="Classroom Participants"
-            aria-label={`Participants: ${connectedUsers.length} online`}
-            className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1 rounded-xl text-xs font-semibold bg-n1-board-soft text-n1-board border border-n1-board-border hover:bg-n1-board/20 active:scale-95 transition-all shrink-0 min-h-[38px] sm:min-h-[34px]"
+            title="People"
+            aria-label={`People: ${connectedUsers.length} connected`}
+            className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-xl text-xs font-semibold bg-n1-board-soft text-n1-board border border-n1-board-border hover:bg-n1-board/20 active:scale-95 transition-all shrink-0 min-h-[40px] sm:min-h-[38px]"
           >
             <span>👥</span>
-            <span className="hidden lg:inline">Users</span>
+            <span className="hidden lg:inline">People</span>
             <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-n1-accent text-n1-accent-fg font-bold">
               {connectedUsers.length}
             </span>
@@ -615,50 +646,52 @@ export function BoardHeader({
             )}
           </div>
 
-          {/* Template Switcher (Desktop lg+) */}
-          <div className="relative hidden lg:block">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setTemplateMenuOpen(!templateMenuOpen);
-                setExportMenuOpen(false);
-                setHostMenuOpen(false);
-              }}
-              className="text-xs min-h-[34px]"
-            >
-              <span>Template</span>
-              <svg className="w-3 h-3 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
-            </Button>
+          {/* Template Switcher (Desktop lg+, hidden when view-only) */}
+          {canEdit && (
+            <div className="relative hidden lg:block">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setTemplateMenuOpen(!templateMenuOpen);
+                  setExportMenuOpen(false);
+                  setHostMenuOpen(false);
+                }}
+                className="text-xs min-h-[38px]"
+              >
+                <span>Template</span>
+                <svg className="w-3 h-3 ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </Button>
 
-            {templateMenuOpen && (
-              <div className="absolute top-full right-0 mt-2 p-1.5 rounded-xl border border-n1-border bg-n1-surface shadow-2xl min-w-[200px] z-50 space-y-1 animate-in fade-in zoom-in-95 duration-100 text-left">
-                <div className="px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-n1-text-muted">
-                  Switch Template
+              {templateMenuOpen && (
+                <div className="absolute top-full right-0 mt-2 p-1.5 rounded-xl border border-n1-border bg-n1-surface shadow-2xl min-w-[200px] z-[60] space-y-1 animate-in fade-in zoom-in-95 duration-100 text-left">
+                  <div className="px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-n1-text-muted">
+                    Templates
+                  </div>
+                  {BOARD_TEMPLATES.map(t => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectTemplate(t.id);
+                        setTemplateMenuOpen(false);
+                      }}
+                      className={`w-full px-2.5 py-1.5 rounded-lg text-xs text-left transition-colors flex items-center justify-between ${
+                        template === t.id
+                          ? 'bg-n1-board-soft text-n1-board font-bold'
+                          : 'text-n1-text-secondary hover:bg-n1-surface-raised hover:text-n1-text-primary'
+                      }`}
+                    >
+                      <span>{t.name}</span>
+                      {template === t.id && <span className="text-n1-board">✓</span>}
+                    </button>
+                  ))}
                 </div>
-                {BOARD_TEMPLATES.map(t => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => {
-                      onSelectTemplate(t.id);
-                      setTemplateMenuOpen(false);
-                    }}
-                    className={`w-full px-2.5 py-1.5 rounded-lg text-xs text-left transition-colors flex items-center justify-between ${
-                      template === t.id
-                        ? 'bg-n1-board-soft text-n1-board font-bold'
-                        : 'text-n1-text-secondary hover:bg-n1-surface-raised hover:text-n1-text-primary'
-                    }`}
-                  >
-                    <span>{t.name}</span>
-                    {template === t.id && <span className="text-n1-board">✓</span>}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           {/* Export Dropdown (Desktop lg+) */}
           <div className="relative hidden lg:block">
@@ -758,18 +791,20 @@ export function BoardHeader({
             )}
           </div>
 
-          {/* Clear Canvas Button (Desktop xl+) */}
-          <button
-            type="button"
-            onClick={() => setConfirmClearOpen(true)}
-            title="Clear Board Canvas"
-            aria-label="Clear canvas"
-            className="hidden xl:inline-flex p-2 rounded-xl text-n1-text-muted hover:text-n1-error-text hover:bg-n1-error-soft transition-colors focus-ring shrink-0"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-          </button>
+          {/* Clear Canvas Button (Desktop xl+, hidden when view-only) */}
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => setConfirmClearOpen(true)}
+              title="Clear board for everyone"
+              aria-label="Clear board for everyone"
+              className="hidden xl:inline-flex p-2 min-w-[38px] min-h-[38px] items-center justify-center rounded-xl text-n1-text-muted hover:text-n1-error-text hover:bg-n1-error-soft transition-colors focus-ring shrink-0"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          )}
 
           {/* Universal Share Button (Always directly visible & reachable across all viewports 320px-3840px) */}
           <Button
@@ -810,19 +845,29 @@ export function BoardHeader({
             {moreMenuOpen && (
               <>
                 <div
-                  className="fixed inset-0 z-40 bg-n1-backdrop sm:hidden"
+                  className="fixed inset-0 z-[55] bg-n1-backdrop sm:hidden"
                   onClick={() => setMoreMenuOpen(false)}
                 />
-                <div className="fixed top-[calc(3.5rem+env(safe-area-inset-top,0px)+8px)] right-2 left-2 sm:left-auto sm:right-0 sm:absolute sm:top-full mt-2 p-2.5 rounded-2xl border border-n1-border bg-n1-surface/98 backdrop-blur-xl shadow-2xl w-auto sm:w-[270px] z-50 space-y-2 animate-in fade-in zoom-in-95 duration-100 text-left max-h-[82vh] overflow-y-auto">
-                <div className="px-1.5 py-1 border-b border-n1-border-subtle flex items-center justify-between">
+                <div className="fixed top-[calc(3.5rem+env(safe-area-inset-top,0px)+6px)] right-2 left-2 sm:left-auto sm:right-3 p-2.5 rounded-2xl border border-n1-border bg-n1-surface/98 backdrop-blur-xl shadow-2xl w-auto sm:w-[280px] z-[60] space-y-2 animate-in fade-in zoom-in-95 duration-100 text-left max-h-[calc(100dvh-4.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] overflow-y-auto overscroll-contain">
+                <div className="px-1.5 py-1 border-b border-n1-border-subtle flex items-center justify-between sticky top-0 bg-n1-surface z-10">
                   <span className="text-[10px] font-mono uppercase tracking-wider text-n1-board font-bold">
-                    Classroom Actions
+                    Board actions
                   </span>
-                  {timeRemaining && (
-                    <span className="text-[10px] font-mono text-n1-text-muted">
-                      ⏳ {timeRemaining}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {timeRemaining && (
+                      <span className="text-[10px] font-mono text-n1-text-muted">
+                        ⏳ {timeRemaining}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setMoreMenuOpen(false)}
+                      aria-label="Close board actions menu"
+                      className="min-w-[34px] min-h-[34px] rounded-lg inline-flex items-center justify-center text-n1-text-muted hover:text-n1-text-primary hover:bg-n1-surface-raised"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-1">
@@ -903,31 +948,33 @@ export function BoardHeader({
                     </div>
                   </div>
 
-                  {/* Template Picker Toggle */}
-                  <div className="p-1.5 rounded-xl bg-n1-surface-recessed border border-n1-border-subtle space-y-1">
-                    <div className="text-[9px] font-mono uppercase tracking-wider text-n1-text-muted px-1.5">
-                      Canvas Template
+                  {/* Template Picker Toggle (hidden when view-only) */}
+                  {canEdit && (
+                    <div className="p-1.5 rounded-xl bg-n1-surface-recessed border border-n1-border-subtle space-y-1">
+                      <div className="text-[9px] font-mono uppercase tracking-wider text-n1-text-muted px-1.5">
+                        Templates
+                      </div>
+                      <div className="grid grid-cols-2 gap-1">
+                        {BOARD_TEMPLATES.map(t => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => {
+                              onSelectTemplate(t.id);
+                              setMoreMenuOpen(false);
+                            }}
+                            className={`px-2 py-1.5 min-h-[36px] text-[11px] rounded-lg text-left truncate transition-colors ${
+                              template === t.id
+                                ? 'bg-n1-board-soft text-n1-board font-bold border border-n1-board-border'
+                                : 'bg-n1-surface text-n1-text-secondary hover:text-n1-text-primary'
+                            }`}
+                          >
+                            {t.name}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-1">
-                      {BOARD_TEMPLATES.map(t => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => {
-                            onSelectTemplate(t.id);
-                            setMoreMenuOpen(false);
-                          }}
-                          className={`px-2 py-1 text-[11px] rounded-lg text-left truncate transition-colors ${
-                            template === t.id
-                              ? 'bg-n1-board-soft text-n1-board font-bold border border-n1-board-border'
-                              : 'bg-n1-surface text-n1-text-secondary hover:text-n1-text-primary'
-                          }`}
-                        >
-                          {t.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  )}
 
                   {/* Follow View Toggle (if presenter is active) */}
                   {presenterUserId && (
@@ -964,21 +1011,22 @@ export function BoardHeader({
                     </button>
                   )}
 
-                  {/* Clear Canvas */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMoreMenuOpen(false);
-                      setConfirmClearOpen(true);
-                    }}
-                    className="w-full px-3 py-2 text-xs rounded-xl bg-n1-error-soft hover:bg-n1-error/20 text-n1-error-text flex items-center justify-between transition-colors"
-                  >
-                    <span className="flex items-center gap-2">
-                      <span>🗑️</span>
-                      <span>Clear Canvas</span>
-                    </span>
-                    <span className="text-[10px] text-n1-error-text/70 font-mono">Wipe</span>
-                  </button>
+                  {/* Clear Canvas (hidden when view-only) */}
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        setConfirmClearOpen(true);
+                      }}
+                      className="w-full min-h-[44px] px-3 py-2 text-xs rounded-xl bg-n1-error-soft hover:bg-n1-error/20 text-n1-error-text flex items-center justify-between transition-colors"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span>🗑️</span>
+                        <span>Clear board for everyone</span>
+                      </span>
+                    </button>
+                  )}
                 </div>
               </div>
             </>

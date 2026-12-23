@@ -423,6 +423,8 @@ export class BoardWebSocketManager {
       color: c.userColor,
       role: c.role,
       isOwner: c.isCreator,
+      isSameDevice:
+        session.isCreator && c.isCreator && c.userId !== session.userId && c.clientId === session.clientId,
       isPresenter: currentPresenter === c.userId,
       handRaised: Boolean(c.handRaised),
     }));
@@ -454,15 +456,18 @@ export class BoardWebSocketManager {
       participantToken: session.participantToken || undefined,
     });
 
-    // Notify other peers in this room
-    this.broadcastToRoom(
-      roomCode,
-      {
+    // Notify other peers in this room (send isSameDevice only to matching owner sessions)
+    clients.forEach(peer => {
+      if (peer.userId === session.userId) return;
+      this.send(peer.ws, {
         type: 'USER_JOINED',
-        user: currentUser,
-      },
-      session.userId
-    );
+        user: {
+          ...currentUser,
+          isSameDevice:
+            peer.isCreator && session.isCreator && peer.clientId === session.clientId,
+        },
+      });
+    });
   }
 
   private leaveRoom(session: ClientSession) {
@@ -585,6 +590,14 @@ export class BoardWebSocketManager {
           return;
         }
 
+        if (target.isCreator) {
+          this.send(session.ws, {
+            type: 'ERROR',
+            message: 'The host already has full control.',
+          });
+          return;
+        }
+
         target.role = 'admin';
         if (!this.roomAdmins.has(roomCode)) {
           this.roomAdmins.set(roomCode, new Set());
@@ -603,7 +616,7 @@ export class BoardWebSocketManager {
           type: 'ACTIVITY_INDICATOR',
           userId: session.userId,
           userName: session.userName,
-          action: `promoted ${target.userName} to Room Admin`,
+          action: `made ${target.userName} a co-host`,
           timestamp: Date.now(),
         });
         break;
@@ -633,7 +646,7 @@ export class BoardWebSocketManager {
         if (target.isCreator) {
           this.send(session.ws, {
             type: 'ERROR',
-            message: 'The room creator cannot have their admin access revoked.',
+            message: 'The host cannot lose host access.',
           });
           return;
         }
@@ -653,7 +666,7 @@ export class BoardWebSocketManager {
           type: 'ACTIVITY_INDICATOR',
           userId: session.userId,
           userName: session.userName,
-          action: `revoked admin access for ${target.userName}`,
+          action: `removed co-host role from ${target.userName}`,
           timestamp: Date.now(),
         });
         break;
@@ -683,7 +696,7 @@ export class BoardWebSocketManager {
         if (target.userId === session.userId || target.clientId === session.clientId) {
           this.send(session.ws, {
             type: 'ERROR',
-            message: 'You cannot kick yourself from the room.',
+            message: 'You cannot remove your own session from this board.',
           });
           return;
         }
@@ -691,7 +704,7 @@ export class BoardWebSocketManager {
         if (target.isCreator) {
           this.send(session.ws, {
             type: 'ERROR',
-            message: 'The room creator cannot be kicked from the room.',
+            message: 'The host cannot be removed from this board.',
           });
           return;
         }
@@ -699,12 +712,12 @@ export class BoardWebSocketManager {
         if (target.role === 'admin' && !session.isCreator) {
           this.send(session.ws, {
             type: 'ERROR',
-            message: 'Only the Room Creator can kick another Room Admin.',
+            message: 'Only the host can remove a co-host.',
           });
           return;
         }
 
-        const reason = msg.reason || 'You have been removed from this study session by an admin.';
+        const reason = msg.reason || 'You were removed from this board by the host.';
 
         const kickIdentifiers = [target.participantId, target.clientId, target.userId];
         if (target.ipKickMarker) {

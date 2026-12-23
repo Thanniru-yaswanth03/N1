@@ -19,6 +19,9 @@ export function ShareModal({ isOpen, onClose, roomCode, roomTitle, isCreator = f
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedHostLink, setCopiedHostLink] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
+  const [showRecovery, setShowRecovery] = useState(false);
+  const [showHostLink, setShowHostLink] = useState(false);
   const [showQr, setShowQr] = useState(true);
   const [supportsNativeShare, setSupportsNativeShare] = useState(false);
   const qrCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -73,28 +76,26 @@ export function ShareModal({ isOpen, onClose, roomCode, roomTitle, isCreator = f
   if (!mounted || !isOpen) return null;
 
   const handleCopyLink = async () => {
+    setCopyError(null);
     try {
-      if (navigator.clipboard) {
-        await navigator.clipboard.writeText(shareUrl);
-      }
+      if (!navigator.clipboard) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(shareUrl);
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
+      setCopyError('Could not copy automatically. Select the link and copy it manually.');
     }
   };
 
   const handleCopyCode = async () => {
+    setCopyError(null);
     try {
-      if (navigator.clipboard) {
-        await navigator.clipboard.writeText(roomCode);
-      }
+      if (!navigator.clipboard) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(roomCode);
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 2000);
     } catch {
-      setCopiedCode(true);
-      setTimeout(() => setCopiedCode(false), 2000);
+      setCopyError('Could not copy the room code automatically.');
     }
   };
 
@@ -148,7 +149,7 @@ export function ShareModal({ isOpen, onClose, roomCode, roomTitle, isCreator = f
               </svg>
             </div>
             <div>
-              <h3 className="text-base font-bold text-n1-text-primary tracking-tight">Share Study Room</h3>
+              <h3 className="text-base font-bold text-n1-text-primary tracking-tight">Invite people</h3>
               <p className="text-xs text-n1-text-secondary truncate max-w-[240px]">{roomTitle}</p>
             </div>
           </div>
@@ -209,43 +210,68 @@ export function ShareModal({ isOpen, onClose, roomCode, roomTitle, isCreator = f
           </div>
         </div>
 
-        {/* Host Secret Link for Room Owner */}
+        {/* Private host recovery link (hidden & masked by default) */}
         {isCreator && creatorToken && (
           <div className="p-3 rounded-2xl border border-n1-warning-border bg-n1-warning-soft space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-n1-warning-text flex items-center gap-1">
-                <span>👑</span>
-                <span>Host Secret Link (Super Admin)</span>
-              </span>
-              <span className="text-[9px] font-mono text-n1-warning-text bg-n1-warning-soft px-1.5 py-0.5 rounded border border-n1-warning-border">
-                Keep Secret
-              </span>
-            </div>
-            <p className="text-[11px] text-n1-text-secondary">
-              Open this link on your phone or other devices to instantly regain full Host authority and kicking powers.
-            </p>
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                readOnly
-                value={`${shareUrl}?host=${creatorToken}`}
-                className="flex-1 bg-n1-surface-recessed px-2.5 py-1.5 text-xs text-n1-warning-text font-mono select-all focus:outline-none truncate rounded-lg border border-n1-warning-border"
-              />
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  navigator.clipboard.writeText(`${shareUrl}?host=${creatorToken}`);
-                  setCopiedHostLink(true);
-                  setTimeout(() => setCopiedHostLink(false), 2000);
-                }}
-                className="text-xs font-bold shrink-0 border-n1-warning-border text-n1-warning-text"
-              >
-                {copiedHostLink ? 'Copied!' : 'Copy Host Link'}
-              </Button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowRecovery(prev => !prev)}
+              aria-expanded={showRecovery}
+              className="w-full flex items-center justify-between text-left text-xs font-bold text-n1-warning-text"
+            >
+              <span>Recover host access (private)</span>
+              <span className="text-[11px] font-mono">{showRecovery ? 'Hide' : 'Show'}</span>
+            </button>
+            {showRecovery && (
+              <div className="space-y-2 pt-1">
+                <p className="text-[11px] text-n1-text-secondary">
+                  Anyone with this link can control the board. Do not share it with guests.
+                </p>
+                <div className="flex items-center gap-2">
+                  <input
+                    type={showHostLink ? 'text' : 'password'}
+                    readOnly
+                    aria-label="Private host recovery link"
+                    value={`${shareUrl}?host=${creatorToken}`}
+                    className="flex-1 bg-n1-surface-recessed px-2.5 py-1.5 text-xs text-n1-warning-text font-mono select-all focus:outline-none truncate rounded-lg border border-n1-warning-border"
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setShowHostLink(prev => !prev)}
+                    className="text-xs shrink-0"
+                  >
+                    {showHostLink ? 'Hide' : 'Reveal'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={async () => {
+                      setCopyError(null);
+                      try {
+                        await navigator.clipboard.writeText(`${shareUrl}?host=${creatorToken}`);
+                        setCopiedHostLink(true);
+                        setTimeout(() => setCopiedHostLink(false), 2000);
+                      } catch {
+                        setShowHostLink(true);
+                        setCopyError('Could not copy automatically. Reveal and copy the host link manually.');
+                      }
+                    }}
+                    className="text-xs font-bold shrink-0 border-n1-warning-border text-n1-warning-text"
+                  >
+                    {copiedHostLink ? 'Copied' : 'Copy'}
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
+        )}
+        {copyError && (
+          <p role="alert" className="text-[11px] text-n1-error-text">
+            {copyError}
+          </p>
         )}
 
         {/* Native Share & QR Toggle Buttons */}

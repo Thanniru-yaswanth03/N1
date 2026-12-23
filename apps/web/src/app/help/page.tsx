@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Card, Badge, Button } from '../../components/ui';
 import { TOOLS } from '../../lib/tools-data';
+import { BOARD_TEMPLATES } from '@n1/shared';
 
 export const metadata = {
   title: 'Help & Documentation | N1 Platform',
@@ -60,7 +61,7 @@ export default function HelpPage() {
           className="p-3.5 rounded-2xl border border-n1-border bg-n1-surface-raised hover:border-amber-500/50 transition-all text-center group"
         >
           <div className="text-2xl mb-1 group-hover:scale-110 transition-transform">🛠️</div>
-          <div className="text-xs font-bold text-n1-text-primary">Toolbox</div>
+          <div className="text-xs font-bold text-n1-text-primary">All tools</div>
           <div className="text-[10px] text-n1-text-muted">{TOOLS.length} Utilities</div>
         </a>
       </div>
@@ -124,29 +125,26 @@ export default function HelpPage() {
 
             <div className="space-y-3 text-sm text-n1-text-secondary leading-relaxed pt-2 border-t border-n1-border-subtle">
               <p>
-                Study Board provides an instant visual canvas for group revision, technical problem-solving,
-                math proofs, and system design.
+                Study Board provides an instant visual canvas for group revision, notes, and diagrams. No account needed.
               </p>
               <ul className="list-disc pl-5 space-y-2">
                 <li>
-                  <strong className="text-n1-text-primary">Drawing Tools:</strong> Freehand pen, highlighter, shapes (rectangles, diamonds, circles, cylinders, triangles), arrows, text blocks, and sticky notes.
+                  <strong className="text-n1-text-primary">Drawing tools:</strong> Pen, highlighter, shapes (rectangle, rounded rectangle, circle, diamond, cylinder, triangle, star), arrows, text, and sticky notes.
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Real-Time Sync:</strong> Multi-user cursor tracking and stroke synchronization over low-latency WebSockets with zero account login.
+                  <strong className="text-n1-text-primary">Starter templates ({BOARD_TEMPLATES.length}):</strong>{' '}
+                  {BOARD_TEMPLATES.map(t => t.name).join(', ')}.
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Starter Templates:</strong> Choose from blank, CS Data Structures, Flowcharts, Math Problem Solving, and ER Diagrams.
+                  <strong className="text-n1-text-primary">Host walkthrough:</strong> Open <em>Share</em> to invite people with the regular link, code, or QR. Open <em>Host</em> to lock or unlock editing, turn on <em>Follow my view</em>, lower raised hands, promote or remove people, or recover host access with your private key. Boards expire automatically after your chosen duration (1 hour to 7 days).
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Instant Sharing:</strong> Share the 6-character room code, direct URL, or mobile QR code.
-                </li>
-                <li>
-                  <strong className="text-n1-text-primary">Export Options:</strong> Export boards at any time as high-resolution PNG, vector SVG, or structured JSON.
+                  <strong className="text-n1-text-primary">Export options:</strong> Download as PNG, SVG, or JSON, or send a snapshot to Image Studio, PDF Studio, or Drop.
                 </li>
               </ul>
               <div className="pt-2">
                 <Link href="/board">
-                  <Button variant="primary" size="sm" className="bg-cyan-500 hover:bg-cyan-400 text-black font-bold">Launch Study Board →</Button>
+                  <Button variant="primary" size="sm" className="bg-cyan-500 hover:bg-cyan-400 text-black font-bold">Start or join a study board →</Button>
                 </Link>
               </div>
             </div>

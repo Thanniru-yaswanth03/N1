@@ -578,6 +578,7 @@ export function SlugGeneratorTool() {
     'N1: Privacy-First Ephemeral Sharing & Modern Developer Toolbox 2026!'
   );
   const [separator, setSeparator] = useWorkspaceScopedState<'-' | '_'>('slug_sep', '-');
+  const [asciiOnly, setAsciiOnly] = useWorkspaceScopedState<boolean>('slug_ascii_only', false);
   const [copied, setCopied] = useState(false);
 
   useIncomingToolHandoff('slug-generator', handoff => {
@@ -586,22 +587,38 @@ export function SlugGeneratorTool() {
     }
   });
 
-  const slug = useMemo(() => {
-    return title
-      .toLowerCase()
-      .trim()
-      .replace(/[^\w\s-]/g, '')
+  const slugResult = useMemo(() => {
+    const normalized = title.normalize('NFC').toLowerCase().trim();
+    const unicodeSlug = normalized
+      .replace(/[^\p{L}\p{M}\p{N}\s-]+/gu, '')
       .replace(/[\s_-]+/g, separator)
-      .replace(/^-+|-+$/g, '');
-  }, [title, separator]);
+      .replace(new RegExp(`^${separator}+|${separator}+$`, 'g'), '');
+
+    if (!asciiOnly) {
+      return { value: unicodeSlug, droppedNonAscii: false };
+    }
+
+    const asciiSlug = normalized
+      .replace(/[^a-z0-9\s-]+/g, '')
+      .replace(/[\s_-]+/g, separator)
+      .replace(new RegExp(`^${separator}+|${separator}+$`, 'g'), '');
+
+    return {
+      value: asciiSlug,
+      droppedNonAscii: asciiSlug !== unicodeSlug,
+    };
+  }, [title, separator, asciiOnly]);
+
+  const slug = slugResult.value;
 
   return (
     <div className="space-y-6">
       <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4">
-        <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+        <label htmlFor="slug-input" className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
           Input Title or Heading
         </label>
         <input
+          id="slug-input"
           type="text"
           value={title}
           onChange={e => setTitle(e.target.value)}
@@ -609,7 +626,7 @@ export function SlugGeneratorTool() {
           className="w-full p-3 rounded-lg border border-n1-border-subtle bg-n1-surface-raised text-base sm:text-sm text-n1-text-primary focus:outline-none focus:border-n1-accent"
         />
 
-        <div className="flex items-center gap-4 text-xs text-[var(--color-text-secondary)]">
+        <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--color-text-secondary)]">
           <span className="font-medium">Separator:</span>
           <label className="flex items-center gap-1.5 cursor-pointer">
             <input
@@ -631,7 +648,22 @@ export function SlugGeneratorTool() {
             />
             <span>Underscore ( _ )</span>
           </label>
+          <label className="flex items-center gap-1.5 cursor-pointer ml-auto">
+            <input
+              type="checkbox"
+              checked={asciiOnly}
+              onChange={e => setAsciiOnly(e.target.checked)}
+              className="accent-n1-accent"
+            />
+            <span>ASCII only (a–z, 0–9)</span>
+          </label>
         </div>
+
+        {slugResult.droppedNonAscii && (
+          <p className="text-[11px] text-n1-warning-text">
+            Non-ASCII characters were removed because ASCII-only mode is enabled. Turn it off to keep multilingual letters.
+          </p>
+        )}
       </div>
 
       <div className="p-5 rounded-xl border border-n1-accent-border bg-n1-accent-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -639,14 +671,21 @@ export function SlugGeneratorTool() {
           <span className="text-[11px] font-semibold text-n1-accent-text uppercase tracking-wider block mb-1">
             Generated URL Slug
           </span>
-          <span className="text-base sm:text-lg font-mono font-bold text-n1-text-primary break-all select-all">
-            {slug || '...'}
-          </span>
+          {slug ? (
+            <span className="text-base sm:text-lg font-mono font-bold text-n1-text-primary break-all select-all">
+              {slug}
+            </span>
+          ) : (
+            <span className="text-xs text-n1-text-secondary">
+              No slug generated yet. Enter letters or numbers{asciiOnly ? ' (or turn off ASCII-only mode)' : ''}.
+            </span>
+          )}
         </div>
         <Button
           variant="primary"
           size="sm"
           onClick={() => {
+            if (!slug) return;
             navigator.clipboard.writeText(slug);
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);

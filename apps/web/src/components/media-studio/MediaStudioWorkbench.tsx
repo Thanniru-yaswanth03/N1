@@ -1088,7 +1088,7 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
                   type="range"
                   min={350}
                   max={5000}
-                  step={100}
+                  step={50}
                   value={videoConfig.videoBitrateKbps}
                   onChange={e =>
                     setVideoConfig(v => ({ ...v, videoBitrateKbps: Number(e.target.value) }))

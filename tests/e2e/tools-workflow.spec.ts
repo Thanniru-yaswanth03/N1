@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('N1 Developer Tools Catalog & Command Palette E2E Suite', () => {
   test('Tool Catalog: search filters utilities in real-time', async ({ page }) => {
     await page.goto('/tools');
-    await expect(page.getByRole('heading', { level: 1, name: /^Tools$/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /^All tools$/i })).toBeVisible();
 
     // Verify initial full catalog has cards
     const initialCards = page.locator('div[class*="group relative flex flex-col justify-between"]');

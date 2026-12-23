@@ -113,7 +113,7 @@ test.describe('Phases 24–30 — Lossless JSON, Calculators, Timestamps, Drop P
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/', { waitUntil: 'networkidle' });
     await expect(
-      page.getByRole('heading', { name: /Share files with a link that expires/i })
+      page.getByRole('heading', { name: /Share files, edit photos and work together/i })
     ).toBeVisible();
     await expect(page.getByRole('link', { name: /Create a link/i }).first()).toBeVisible();
     await expect(page.getByRole('link', { name: /Try a sample workflow/i })).toBeVisible();
@@ -135,10 +135,10 @@ test.describe('Phases 24–30 — Lossless JSON, Calculators, Timestamps, Drop P
 
     const searchBox = page.getByLabel(/Search browser tools and studios/i);
     await searchBox.fill('OCR');
-    await expect(page.getByRole('heading', { name: 'Local OCR Studio' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Copy text from a photo or scan \(OCR\)/i })).toBeVisible();
 
     await searchBox.fill('extract text');
-    await expect(page.getByRole('heading', { name: 'Local OCR Studio' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Copy text from a photo or scan \(OCR\)/i })).toBeVisible();
 
     await searchBox.fill('AAE');
     await expect(page.getByRole('heading', { name: 'Image Converter' })).toBeVisible();

@@ -10,6 +10,7 @@ import { N1SpatialCore } from '../components/spatial/N1SpatialCore';
 import type { BrandPillar } from '../components/brand/BrandLogo';
 import { PortalQuickStudioDock } from '../components/shell/PortalQuickStudioDock';
 import { TOOLS } from '../lib/tools-data';
+import { getHomeDirectShortcuts, searchDestinations } from '../lib/search/task-search';
 
 const SampleWorkflowDemo = dynamic(
   () => import('../components/portal/SampleWorkflowDemo').then(m => m.SampleWorkflowDemo),
@@ -37,6 +38,9 @@ export default function HomePage() {
   const [quickCode, setQuickCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
   const [activePillar, setActivePillar] = useState<BrandPillar>('core');
+  const [taskQuery, setTaskQuery] = useState('');
+  const taskResults = taskQuery.trim() ? searchDestinations(taskQuery).slice(0, 6) : [];
+  const directShortcuts = getHomeDirectShortcuts();
 
   const handleQuickLookup = (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,12 +64,88 @@ export default function HomePage() {
           {/* Left Column: Primary / Secondary / Demo Hierarchy */}
           <div className="lg:col-span-7 space-y-5 text-left">
             <h1 className="type-display text-n1-text-primary">
-              Share files with a link that expires.
+              Share files, edit photos and work together.
             </h1>
 
             <p className="max-w-[58ch] text-base sm:text-[17px] text-n1-text-secondary leading-relaxed">
-              Send files or text without an account. Choose when the link stops working. Use the built-in studios to edit photos, PDFs, audio, video, and code directly on your device.
+              No account needed. Share files with a link that expires, or open a browser tool directly below.
             </p>
+
+            {/* Direct task search: "What do you want to do?" */}
+            <div className="max-w-xl space-y-2.5">
+              <label htmlFor="home-task-search" className="text-xs font-semibold text-n1-text-primary block">
+                What do you want to do?
+              </label>
+              <form
+                onSubmit={e => {
+                  e.preventDefault();
+                  const first = taskResults[0];
+                  if (first) router.push(first.href);
+                }}
+                className="relative"
+              >
+                <input
+                  id="home-task-search"
+                  type="text"
+                  value={taskQuery}
+                  onChange={e => setTaskQuery(e.target.value)}
+                  placeholder="Try 'compress photo' or 'merge PDF'"
+                  aria-label="What do you want to do?"
+                  className="w-full min-h-[46px] pl-4 pr-20 rounded-xl border border-n1-border bg-n1-surface text-base sm:text-sm text-n1-text-primary placeholder:text-n1-text-muted focus-ring"
+                />
+                {taskQuery && (
+                  <button
+                    type="submit"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[34px] px-3 rounded-lg bg-n1-accent text-n1-accent-fg text-xs font-semibold"
+                  >
+                    Open
+                  </button>
+                )}
+              </form>
+
+              {taskQuery.trim() && (
+                <div className="rounded-xl border border-n1-border bg-n1-surface divide-y divide-n1-border-subtle overflow-hidden">
+                  {taskResults.length === 0 ? (
+                    <div className="px-4 py-3 flex items-center justify-between text-xs text-n1-text-secondary">
+                      <span>No matching tool for &ldquo;{taskQuery.trim()}&rdquo;.</span>
+                      <button
+                        type="button"
+                        onClick={() => setTaskQuery('')}
+                        className="text-n1-accent-text font-semibold"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  ) : (
+                    taskResults.map(res => (
+                      <Link
+                        key={res.id}
+                        href={res.href}
+                        className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-n1-surface-raised transition-colors focus-ring"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-n1-text-primary truncate">{res.title}</div>
+                          <div className="text-[11px] text-n1-text-muted truncate">{res.description}</div>
+                        </div>
+                        <span className="text-xs font-semibold text-n1-accent-text shrink-0">→</span>
+                      </Link>
+                    ))
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-1.5">
+                {directShortcuts.map(shortcut => (
+                  <Link
+                    key={shortcut.href}
+                    href={shortcut.href}
+                    className="min-h-[34px] inline-flex items-center px-2.5 py-1 rounded-lg border border-n1-border bg-n1-surface hover:bg-n1-surface-raised hover:border-n1-accent-border text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary transition-colors focus-ring"
+                  >
+                    {shortcut.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
 
             {/* Tier 1 (Primary) + Tier 3 (Product Demonstration) Actions */}
             <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1">

@@ -506,7 +506,7 @@ export function SampleWorkflowDemo() {
                   type="range"
                   min={0.55}
                   max={0.96}
-                  step={0.02}
+                  step={0.01}
                   disabled={outputFormat === 'png'}
                   value={quality}
                   onChange={e => setQuality(Number(e.target.value))}

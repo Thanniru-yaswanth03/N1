@@ -37,6 +37,15 @@ export function DuelResults({
   const isWinner = results.winnerId === currentUser.id;
   const isDraw = results.isDraw;
 
+  const totalQuestions = results.review.length;
+  const getSkippedCount = (answered: number) => Math.max(0, totalQuestions - answered);
+  const userSkipped = getSkippedCount(userStats.totalAnswered);
+  const oppSkipped = getSkippedCount(oppStats.totalAnswered);
+  const userAccuracyLabel =
+    userStats.totalAnswered === 0 ? 'No answers' : `${userStats.accuracy}% of answered`;
+  const oppAccuracyLabel =
+    oppStats.totalAnswered === 0 ? 'No answers' : `${oppStats.accuracy}% of answered`;
+
   const handleRematchClick = () => {
     if (rematchOfferedBy) {
       if (rematchAccepting) return;
@@ -97,7 +106,7 @@ export function DuelResults({
                   <span className="text-xs text-n1-text-muted font-normal">(You)</span>
                 </div>
                 <div className="text-xs text-n1-accent-text font-mono">
-                  Accuracy: {userStats.accuracy}%
+                  Accuracy: {userAccuracyLabel}
                 </div>
               </div>
             </div>
@@ -116,9 +125,9 @@ export function DuelResults({
               </span>
             </div>
             <div className="flex justify-between items-center text-sm">
-              <span className="text-n1-text-secondary">Correct Answers:</span>
+              <span className="text-n1-text-secondary">Summary:</span>
               <span className="type-stat font-bold text-n1-text-primary">
-                {userStats.correctCount} / {userStats.totalAnswered}
+                {userStats.correctCount} of {totalQuestions} correct{userSkipped > 0 ? ` · ${userSkipped} skipped` : ''}
               </span>
             </div>
           </div>
@@ -139,7 +148,7 @@ export function DuelResults({
               <div>
                 <div className="font-bold text-n1-text-primary">{oppStats.name}</div>
                 <div className="text-xs text-n1-duel font-mono">
-                  Accuracy: {oppStats.accuracy}%
+                  Accuracy: {oppAccuracyLabel}
                 </div>
               </div>
             </div>
@@ -158,9 +167,9 @@ export function DuelResults({
               </span>
             </div>
             <div className="flex justify-between items-center text-sm">
-              <span className="text-n1-text-secondary">Correct Answers:</span>
+              <span className="text-n1-text-secondary">Summary:</span>
               <span className="type-stat font-bold text-n1-text-primary">
-                {oppStats.correctCount} / {oppStats.totalAnswered}
+                {oppStats.correctCount} of {totalQuestions} correct{oppSkipped > 0 ? ` · ${oppSkipped} skipped` : ''}
               </span>
             </div>
           </div>
@@ -183,6 +192,17 @@ export function DuelResults({
             </Button>
           </Link>
 
+          {rematchRequested && !rematchOfferedBy && (
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => setRematchRequested(false)}
+              className="w-full sm:w-auto"
+            >
+              Cancel wait
+            </Button>
+          )}
+
           <Button
             variant="primary"
             size="md"
@@ -191,13 +211,13 @@ export function DuelResults({
             className="w-full sm:w-auto gap-2"
           >
             {rematchAccepting ? (
-              'Starting Rematch...'
+              'Starting rematch...'
             ) : rematchOfferedBy ? (
-              'Accept Rematch Offer!'
+              'Accept rematch'
             ) : rematchRequested ? (
-              'Waiting for Rival...'
+              'Waiting for opponent...'
             ) : (
-              'Rematch Rival'
+              'Play again'
             )}
           </Button>
         </div>
@@ -215,7 +235,8 @@ export function DuelResults({
             const questionKey = `${item.questionId || 'q'}-${idx}`;
             const isExpanded = expandedQuestion === questionKey;
             const userAnswer = isUserHost ? item.hostAnswer : item.opponentAnswer;
-            const isUserCorrect = userAnswer === item.correctOption;
+            const isUserSkipped = userAnswer === null || userAnswer === undefined || userAnswer < 0;
+            const isUserCorrect = !isUserSkipped && userAnswer === item.correctOption;
 
             return (
               <div key={questionKey} className="bg-n1-surface border border-n1-border rounded-xl p-5 space-y-4">
@@ -232,10 +253,12 @@ export function DuelResults({
                         className={`text-xs px-2 py-0.5 rounded-md font-semibold border ${
                           isUserCorrect
                             ? 'bg-n1-success-soft border-n1-success-border text-n1-success-text'
+                            : isUserSkipped
+                            ? 'bg-n1-surface-raised border-n1-border text-n1-text-secondary'
                             : 'bg-n1-error-soft border-n1-error-border text-n1-error-text'
                         }`}
                       >
-                        {isUserCorrect ? 'Correct (+pts)' : 'Incorrect'}
+                        {isUserCorrect ? 'Correct' : isUserSkipped ? 'Skipped' : 'Incorrect'}
                       </span>
                     </div>
                     <div className="font-semibold text-n1-text-primary text-sm sm:text-base">

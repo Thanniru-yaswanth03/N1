@@ -133,7 +133,7 @@ test.describe('Phase 27 — Mobile Controls, Search, Tools Layout & Safe Session
       await page.setViewportSize(vp);
       await page.goto(`${WEB_URL}/tools`, { waitUntil: 'domcontentloaded' });
 
-      const heading = page.getByRole('heading', { level: 1, name: /^Tools$/i });
+      const heading = page.getByRole('heading', { level: 1, name: /^All tools$/i });
       const gridBtn = page.getByRole('button', { name: 'Grid', exact: true });
       const listBtn = page.getByRole('button', { name: 'List', exact: true });
       await expect(heading).toBeVisible();

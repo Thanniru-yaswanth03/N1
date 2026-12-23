@@ -115,6 +115,9 @@ export default function DuelHubPage() {
     e.preventDefault();
     const clean = joinCode.toUpperCase().trim();
     if (clean.length === 6) {
+      if (typeof window !== 'undefined' && playerName.trim()) {
+        sessionStorage.setItem(`duel_name_${clean}`, playerName.trim());
+      }
       router.push(`/duel/${clean}`);
     } else {
       setErrorMessage('Room code must be exactly 6 characters');

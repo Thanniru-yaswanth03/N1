@@ -579,6 +579,28 @@ export function PairWorkbench() {
           )}
 
           {session && (
+            session.status === 'REVOKED' ? (
+              <div className="space-y-3 rounded-xl border border-n1-border bg-n1-surface-recessed p-4 text-center">
+                <div className="text-sm font-semibold text-n1-text-primary">Disconnected</div>
+                <p className="text-xs text-n1-text-secondary">
+                  This pairing session has ended. Earlier received items remain below if any were saved.
+                </p>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    cleanupConnectionResources();
+                    setSession(null);
+                    setPairToken(null);
+                    setRedeemNonce(null);
+                    setRole(null);
+                  }}
+                >
+                  Pair again
+                </Button>
+              </div>
+            ) : (
             <div className="space-y-3 rounded-xl border border-n1-border bg-n1-surface-recessed p-3.5">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-lg font-bold tracking-widest text-n1-text-primary">
@@ -599,9 +621,9 @@ export function PairWorkbench() {
               )}
 
               <div className="space-y-1 text-[11px] text-n1-text-secondary">
-                <div>Host: <strong className="text-n1-text-primary">{session.hostLabel}</strong> {session.hostConfirmed ? '✓ Confirmed' : '(awaiting confirmation)'}</div>
-                <div>Guest: <strong className="text-n1-text-primary">{session.guestLabel || 'Waiting for scan/code...'}</strong> {session.guestConfirmed ? '✓ Confirmed' : ''}</div>
-                <div>Signaling peer: {peerOnline ? 'Online' : 'Offline'} · WebRTC: <strong>{rtcState}</strong></div>
+                <div>Host: <strong className="text-n1-text-primary">{session.hostLabel}</strong> {session.hostConfirmed ? '✓ Confirmed' : '(waiting to confirm)'}</div>
+                <div>Guest: <strong className="text-n1-text-primary">{session.guestLabel || 'Waiting for other device...'}</strong> {session.guestConfirmed ? '✓ Confirmed' : ''}</div>
+                <div>Connection: {peerOnline ? 'Online' : 'Waiting'} · Direct transfer: <strong>{rtcState}</strong></div>
               </div>
 
               {session.status === 'PENDING_CONFIRMATION' && !selfConfirmed && (
@@ -623,6 +645,7 @@ export function PairWorkbench() {
                 </div>
               )}
             </div>
+            )
           )}
         </section>
 

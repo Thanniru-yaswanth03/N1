@@ -183,10 +183,34 @@ export function ImageCompressorTool() {
                 <span className="text-n1-text-muted block text-[10px]">Compressed Size</span>
                 <span className="text-n1-tools font-bold">{compressedSize} KB</span>
               </div>
-              <div className="p-3 rounded-lg bg-n1-success-soft border border-n1-success-border">
-                <span className="text-n1-success-text block text-[10px]">Reduction</span>
-                <span className="text-n1-success-text font-bold">{savedPercent}% Smaller</span>
-              </div>
+              {(() => {
+                const origNum = parseFloat(originalSize);
+                const compNum = parseFloat(compressedSize);
+                const isLarger = Number.isFinite(origNum) && Number.isFinite(compNum) && compNum > origNum;
+                const isSame = Number.isFinite(origNum) && Number.isFinite(compNum) && compNum === origNum;
+                const diffPct = origNum > 0 ? Math.abs(((compNum - origNum) / origNum) * 100).toFixed(1) : '0';
+                const diffKb = (compNum - origNum).toFixed(1);
+                return (
+                  <div
+                    className={`p-3 rounded-lg border ${
+                      isLarger
+                        ? 'bg-n1-warning-soft border-n1-warning-border'
+                        : 'bg-n1-success-soft border-n1-success-border'
+                    }`}
+                  >
+                    <span className={`block text-[10px] ${isLarger ? 'text-n1-warning-text' : 'text-n1-success-text'}`}>
+                      {isLarger ? 'Size change' : 'Reduction'}
+                    </span>
+                    <span className={`font-bold ${isLarger ? 'text-n1-warning-text' : 'text-n1-success-text'}`}>
+                      {isLarger
+                        ? `This version is larger (+${diffKb} KB, +${diffPct}%)`
+                        : isSame
+                        ? 'Same size (0%)'
+                        : `${savedPercent}% Smaller`}
+                    </span>
+                  </div>
+                );
+              })()}
             </div>
           </div>
 
