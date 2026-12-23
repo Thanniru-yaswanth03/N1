@@ -4,22 +4,34 @@
 
 N1 is an anonymous privacy instrument and browser-local creative/developer workbench uniting four ephemeral network & utility pillars (**Drop**, **Study Board**, **Quably Duel**, **32 Developer Tools**), **six full processing studios** (**Image**, **PDF**, **Developer**, **File**, **Local OCR**, **Audio & Video**), the **N1 Flow** DAG visual automation engine, **QR Device Pairing**, an **installable offline PWA**, opt-in **Session Recovery**, and a transparent **Privacy Center**.
 
-> **Current Development (`n1-v2-refinement`):** Live N1 2.0 on `main` (`4953841`) with Phase 20 functional fixes, Phase 21 privacy/UX consistency fixes, and Phase 22 Portal redesign, interactive local sample workflow demo, and studio stage refinement ([Phase 20 Report](docs/n1-v2/PHASE_20_REPORT.md), [Phase 21 Report](docs/n1-v2/PHASE_21_REPORT.md), [Phase 22 Report](docs/n1-v2/PHASE_22_REPORT.md)).
+> **Current Release Branch (`n1-v2-refinement`):** Includes the approved **Graphite, Silver & Orange N1 redesign (Passes 1–3)** with the interactive 24-frame metallic prism, redesigned Study Board & app icon, unified task search, refined Studios & Tools directory, and all Phases 20–40 functional and privacy fixes ([Phase 20 Report](docs/n1-v2/PHASE_20_REPORT.md), [Phase 21 Report](docs/n1-v2/PHASE_21_REPORT.md), [Phase 22 Report](docs/n1-v2/PHASE_22_REPORT.md)).
 
 ---
 
 ## Visual Showcase
 
-![N1 2.0 Portal & Spatial Core](docs/screenshots/n1-v2-phase22/homepage-desktop.png)
-*Portal Workspace (`Warm Mineral Paper Light` & `Precision Obsidian Dark`) — Clear hierarchy (`Share a file`, `Enter Drop Code`, `Try a sample workflow`) paired with interactive WebGL `N1 Spatial Core` and SVG fallback.*
+![N1 Home — Graphite Dark](docs/screenshots/n1-redesign/home-desktop-dark.png)
+*Redesigned N1 Home (`/`) — Graphite, silver & orange design system, interactive 24-frame metallic prism (lazy WebP rotation), unified task search (`Ctrl+K` / `⌘K`), six hairline-divided Quick tools, and dynamic personal shortcuts.*
 
-| Sample Local Flow Demo (`/`) | N1 Image Studio Workbench (`/studio/image`) |
+| Home — Warm Paper Light (`/`) | Study Board — Dark (`/board/[code]`) |
 |---|---|
-| ![Sample Workflow Demo](docs/screenshots/n1-v2-phase22/sample-workflow-demo.png) | ![Image Studio Desktop](docs/screenshots/n1-v2-phase22/studio-redesigned-desktop.png) |
+| ![N1 Home Light](docs/screenshots/n1-redesign/home-desktop-light.png) | ![Study Board Dark](docs/screenshots/n1-redesign/board-desktop-dark.png) |
 
-| Mobile Homepage (`390×844`) | Developer Studio (`Obsidian Dark`) |
+| All Tools Directory (`/tools`) | Studios Directory (`/tools?view=studios`) |
 |---|---|
-| ![Mobile Homepage](docs/screenshots/n1-v2-phase22/homepage-mobile.png) | ![Developer Studio Dark](docs/screenshots/n1-v2-phase18/developer-studio-desktop-dark.png) |
+| ![All Tools Directory](docs/screenshots/n1-redesign/tools-desktop-dark.png) | ![Studios Directory](docs/screenshots/n1-redesign/studios-desktop-dark.png) |
+
+| Image Studio (`/studio/image`) | Drop Transfer (`/drop`) |
+|---|---|
+| ![Image Studio Workbench](docs/screenshots/n1-redesign/studio-image-desktop-dark.png) | ![Drop Transfer](docs/screenshots/n1-redesign/drop-desktop-dark.png) |
+
+| Study Board — Light (`/board/[code]`) | Command Center (`Ctrl+K` / `⌘K`) |
+|---|---|
+| ![Study Board Light](docs/screenshots/n1-redesign/board-desktop-light.png) | ![Command Center](docs/screenshots/n1-redesign/command-center-desktop-dark.png) |
+
+| Mobile Home (`390×844`) | Mobile Study Board (`390×844`) |
+|---|---|
+| ![Mobile Home](docs/screenshots/n1-redesign/home-mobile-dark.png) | ![Mobile Study Board](docs/screenshots/n1-redesign/board-mobile-dark.png) |
 
 ---
 
