@@ -76,13 +76,38 @@ export function resolveAvailability(
  * Pure local deterministic ranking across titles, descriptions, aliases, and keywords
  * with priority boosts for user favorites and recently executed commands/tools.
  */
+const COMMAND_SYNONYMS: Record<string, string> = {
+  photo: 'image',
+  photos: 'image',
+  picture: 'image',
+  pictures: 'image',
+  jpeg: 'jpg',
+  join: 'merge',
+  combine: 'merge',
+  shrink: 'compress',
+  smaller: 'compress',
+  reduce: 'compress',
+  scan: 'ocr',
+  duel: 'quiz',
+};
+
+function normalizeQueryWithSynonyms(raw: string): { query: string; tokens: string[] } {
+  const cleaned = raw
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return { query: '', tokens: [] };
+  const mapped = cleaned.split(' ').map(tok => COMMAND_SYNONYMS[tok] || tok);
+  return { query: mapped.join(' '), tokens: mapped };
+}
+
 export function rankCommands(
   commands: readonly CommandDefinition[],
   rawQuery: string,
   ctx: CommandContext
 ): RankedCommandResult[] {
-  const query = rawQuery.trim().toLowerCase();
-  const tokens = query.split(/\s+/).filter(Boolean);
+  const { query, tokens } = normalizeQueryWithSynonyms(rawQuery);
   const favSet = new Set(ctx.favoriteSlugs);
   const recentSlugSet = new Set(ctx.recentSlugs);
   const recentCmdIdx = new Map(ctx.recentCommandIds.map((id, i) => [id, i]));

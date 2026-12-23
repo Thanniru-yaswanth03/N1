@@ -194,7 +194,7 @@ export function BoardHeader({
     <>
       <header
         ref={headerRef}
-        className="fixed top-0 left-0 right-0 z-40 h-[calc(3.5rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-1.5 sm:px-4 border-b border-n1-border-subtle bg-n1-nav-bg backdrop-blur-xl flex items-center justify-between gap-1 sm:gap-2 select-none w-full max-w-full overflow-visible text-n1-text-primary"
+        className="fixed top-0 left-0 right-0 z-[55] h-[calc(3.5rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] px-1.5 sm:px-4 border-b border-n1-border-subtle bg-n1-nav-bg backdrop-blur-xl flex items-center justify-between gap-1 sm:gap-2 select-none w-full max-w-full overflow-visible text-n1-text-primary"
       >
         {/* ── Left: Back Link, Room Code Badge, Role Pill, Title ── */}
         <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 shrink">

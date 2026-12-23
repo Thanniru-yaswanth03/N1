@@ -13,6 +13,28 @@ export interface FlowValidationResult {
   topologicalOrder: string[];
 }
 
+export function getFlowInputReadiness(
+  graph: FlowGraphDefinition,
+  stagedInputCount: number
+): { requiresFiles: boolean; isPhotoWorkflow: boolean; ready: boolean; message: string | null } {
+  const hasFileInputNode = graph.nodes.some(n => n.typeId === 'flow.input.files');
+  const isPhotoWorkflow = graph.nodes.some(n => n.typeId.startsWith('flow.image.'));
+  if (!hasFileInputNode) {
+    return { requiresFiles: false, isPhotoWorkflow, ready: true, message: null };
+  }
+  if (stagedInputCount > 0) {
+    return { requiresFiles: true, isPhotoWorkflow, ready: true, message: null };
+  }
+  return {
+    requiresFiles: true,
+    isPhotoWorkflow,
+    ready: false,
+    message: isPhotoWorkflow
+      ? 'Choose at least one photo to start.'
+      : 'Choose at least one file to start.',
+  };
+}
+
 export function validateFlowGraph(graph: FlowGraphDefinition): FlowValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];

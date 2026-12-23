@@ -1174,7 +1174,15 @@ export function OcrStudioWorkbench({ instanceId }: { instanceId?: string }) {
                                   mode: 'standalone',
                                 })
                                 .then(res => {
-                                  if (res.ok) router.push('/inspect');
+                                  if (res.ok) {
+                                    router.push('/inspect');
+                                  } else {
+                                    toast({
+                                      variant: 'warning',
+                                      title: 'Could not open in Inspector',
+                                      description: res.message || 'Please try re-adding this file.',
+                                    });
+                                  }
                                 });
                             }}
                           >

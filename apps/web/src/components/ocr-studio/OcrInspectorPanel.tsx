@@ -46,6 +46,10 @@ export function OcrInspectorPanel({
   );
 
   const displayedText = activePage ? activePage.editedText : '';
+  const hasAnyRecognizedText = useMemo(
+    () => pages.some(p => (p.editedText || '').trim().length > 0),
+    [pages]
+  );
   const wordCount = useMemo(
     () =>
       displayedText
@@ -159,12 +163,17 @@ export function OcrInspectorPanel({
 
       {/* Export & Handoff Footer */}
       <div className="border-t border-n1-border p-3 space-y-2 bg-n1-surface-elevated/40">
+        {pages.length > 0 && !hasAnyRecognizedText && (
+          <p className="text-[11px] text-n1-warning-text">
+            No words were recognized yet. Export and copy are disabled so you don&apos;t save an empty file or searchable PDF without text. Adjust filters and rerun, or type text manually above.
+          </p>
+        )}
         <div className="flex flex-wrap gap-1.5">
           <Button
             type="button"
             size="sm"
             variant="secondary"
-            disabled={pages.length === 0}
+            disabled={!hasAnyRecognizedText}
             onClick={onCopyText}
           >
             Copy Text
@@ -173,7 +182,7 @@ export function OcrInspectorPanel({
             type="button"
             size="sm"
             variant="secondary"
-            disabled={pages.length === 0}
+            disabled={!hasAnyRecognizedText}
             onClick={onExportTxt}
           >
             Export .TXT
@@ -191,7 +200,7 @@ export function OcrInspectorPanel({
             type="button"
             size="sm"
             variant="primary"
-            disabled={pages.length === 0 || isExportingPdf}
+            disabled={!hasAnyRecognizedText || isExportingPdf}
             onClick={onExportSearchablePdf}
           >
             {isExportingPdf ? 'Building PDF...' : 'Searchable PDF'}
@@ -203,7 +212,7 @@ export function OcrInspectorPanel({
             type="button"
             size="sm"
             variant="ghost"
-            disabled={pages.length === 0}
+            disabled={!hasAnyRecognizedText}
             onClick={onSendToClipboard}
           >
             Save to N1 Clipboard
@@ -212,7 +221,7 @@ export function OcrInspectorPanel({
             type="button"
             size="sm"
             variant="ghost"
-            disabled={pages.length === 0}
+            disabled={!hasAnyRecognizedText}
             onClick={onSendToDevStudio}
           >
             Open in Dev Studio
