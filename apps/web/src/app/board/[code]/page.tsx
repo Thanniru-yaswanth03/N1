@@ -139,6 +139,7 @@ export default function StudyBoardRoomPage() {
 
   // Kicked modal notification
   const [kickedModalReason, setKickedModalReason] = useState<string | null>(null);
+  const [pendingTemplate, setPendingTemplate] = useState<BoardTemplate | null>(null);
   const [pendingBoardHandoff, setPendingBoardHandoff] = useState<ResolvedToolHandoff | null>(null);
 
   useIncomingToolHandoff(BOARD_TARGET, handoff => {
@@ -812,19 +813,55 @@ export default function StudyBoardRoomPage() {
     clearBoardElements(roomCode);
   }, [roomCode, handleHistoryPush, canEdit]);
 
-  // Switch / Apply Template cleanly without merging/overlapping
+  const applyTemplateNow = useCallback(
+    (t: BoardTemplate, mode: 'replace' | 'add-beside' = 'replace') => {
+      if (!canEdit) return;
+      const templateItems = getTemplateElements(t);
+      let nextItems = templateItems;
+      if (mode === 'add-beside' && elements.length > 0 && templateItems.length > 0) {
+        const maxRight = Math.max(...elements.map(el => el.x + Math.max(0, el.width || 0)));
+        const minNewLeft = Math.min(...templateItems.map(el => Math.min(el.x, el.x + (el.width || 0))));
+        const offsetX = maxRight - minNewLeft + 120;
+        const suffix = Date.now().toString(36);
+        nextItems = [
+          ...elements,
+          ...templateItems.map(el => ({
+            ...el,
+            id: `${el.id}_${suffix}`,
+            x: el.x + offsetX,
+            updatedAt: Date.now(),
+          })),
+        ];
+      }
+      setElements(nextItems);
+      handleHistoryPush(nextItems);
+      socketRef.current?.sendElementsUpdate(nextItems);
+      socketRef.current?.sendActivityBroadcast(
+        mode === 'add-beside' ? `added ${t} template beside drawings` : `applied ${t} template`
+      );
+      syncBoardElements(roomCode, nextItems);
+      setRoom(prev => (prev ? { ...prev, template: t } : null));
+      setPendingTemplate(null);
+      if (nextItems.length > 0) {
+        requestAnimationFrame(() => {
+          window.dispatchEvent(new CustomEvent('n1:board-fit-screen'));
+        });
+      }
+    },
+    [roomCode, handleHistoryPush, canEdit, elements]
+  );
+
+  // Switch / Apply Template safely: protect nonempty boards from accidental replacement
   const handleSelectTemplate = useCallback(
     (t: BoardTemplate) => {
       if (!canEdit) return;
-      const newItems = getTemplateElements(t);
-      setElements(newItems);
-      handleHistoryPush(newItems);
-      socketRef.current?.sendElementsUpdate(newItems);
-      socketRef.current?.sendActivityBroadcast(`applied ${t} template`);
-      syncBoardElements(roomCode, newItems);
-      setRoom(prev => (prev ? { ...prev, template: t } : null));
+      if (elements.length > 0) {
+        setPendingTemplate(t);
+        return;
+      }
+      applyTemplateNow(t, 'replace');
     },
-    [roomCode, handleHistoryPush, canEdit]
+    [canEdit, elements.length, applyTemplateNow]
   );
 
   // Classroom & Permission controls
@@ -1254,40 +1291,40 @@ export default function StudyBoardRoomPage() {
             <div className="px-3.5 py-1.5 rounded-full bg-n1-nav-bg border border-n1-accent-border text-n1-accent-text text-xs font-medium backdrop-blur-xl flex items-center gap-2 shadow-2xl">
               <span className="flex items-center gap-1.5 text-n1-text-secondary shrink-0">
                 <span className="w-2 h-2 rounded-full bg-n1-warning" />
-                <span className="text-[11px] sm:text-xs">Free Scroll</span>
+                <span className="text-[11px] sm:text-xs">Exploring freely</span>
               </span>
               <span className="text-n1-border-strong">|</span>
               <button
                 type="button"
                 onClick={handleSnapToAdmin}
                 className="px-2.5 py-0.5 rounded-full bg-n1-accent-soft hover:bg-n1-accent/25 text-n1-accent-text hover:text-n1-text-primary text-[11px] sm:text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer shrink-0"
-                title="Snap back to Admin's active changes"
+                title="Jump back to the host's view"
               >
-                <span>🎯 Snap to Admin</span>
+                <span>Follow host again</span>
               </button>
             </div>
           ) : autoFocusEnabled ? (
             <div className="px-3.5 py-1 rounded-full bg-n1-nav-bg border border-n1-success-border text-n1-success-text text-xs font-medium backdrop-blur-md flex items-center gap-2 shadow-lg">
               <span className="w-2 h-2 rounded-full bg-n1-success animate-pulse" />
-              <span className="text-[11px] sm:text-xs">🎯 Focusing on Admin</span>
+              <span className="text-[11px] sm:text-xs">Following the host</span>
               <button
                 type="button"
                 onClick={() => setIsUserExploring(true)}
                 className="text-n1-text-muted hover:text-n1-text-primary text-[10px] sm:text-[11px] underline ml-1 cursor-pointer"
-                title="Explore anywhere on canvas without auto-repositioning"
+                title="Look around on your own"
               >
                 Explore
               </button>
             </div>
           ) : (
             <div className="px-3 py-1 rounded-full bg-n1-nav-bg border border-n1-border text-n1-text-secondary text-xs font-medium backdrop-blur-md flex items-center gap-2 shadow-lg">
-              <span className="text-[11px] sm:text-xs">👁️ Free View</span>
+              <span className="text-[11px] sm:text-xs">Exploring freely</span>
               <button
                 type="button"
                 onClick={handleSnapToAdmin}
                 className="text-n1-board hover:underline text-xs font-semibold ml-1 cursor-pointer"
               >
-                Follow Admin
+                Follow host again
               </button>
             </div>
           )}
@@ -1339,6 +1376,53 @@ export default function StudyBoardRoomPage() {
         isAdmin={isAdmin}
         onKickUser={handleKickUser}
       />
+
+      {/* ── Template Replacement Protection Dialog ── */}
+      {pendingTemplate && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="template-replace-title"
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-n1-backdrop backdrop-blur-md"
+          onClick={e => {
+            if (e.target === e.currentTarget) setPendingTemplate(null);
+          }}
+        >
+          <div className="w-full max-w-md p-5 sm:p-6 rounded-panel border border-n1-board-border bg-n1-surface shadow-2xl space-y-4 text-left">
+            <h3 id="template-replace-title" className="text-base font-bold text-n1-text-primary">
+              Replace this board with {pendingTemplate}? Everyone will see the change.
+            </h3>
+            <p className="text-xs text-n1-text-secondary leading-relaxed">
+              This board already has {elements.length} item{elements.length === 1 ? '' : 's'}. You can replace everything (one undoable step) or place the template beside your current drawings.
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPendingTemplate(null)}
+                className="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-medium text-n1-text-secondary hover:text-n1-text-primary bg-n1-surface-raised border border-n1-border"
+              >
+                Cancel
+              </button>
+              {pendingTemplate !== 'blank' && (
+                <button
+                  type="button"
+                  onClick={() => applyTemplateNow(pendingTemplate, 'add-beside')}
+                  className="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold text-n1-board bg-n1-board-soft border border-n1-board-border hover:bg-n1-board/20"
+                >
+                  Add beside drawings
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => applyTemplateNow(pendingTemplate, 'replace')}
+                className="px-4 py-2 min-h-[40px] rounded-xl text-xs font-bold text-n1-accent-fg bg-n1-accent hover:bg-n1-accent-hover"
+              >
+                Replace board
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Floating Reaction Bursts ── */}
       <ReactionOverlay reactions={floatingReactions} />

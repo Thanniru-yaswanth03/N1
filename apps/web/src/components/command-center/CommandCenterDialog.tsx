@@ -129,16 +129,23 @@ export function CommandCenterDialog({
     setHasAdminSession(Boolean(getStoredAdminToken()));
   }, []);
 
-  // Capture focus on open, focus search input immediately, restore focus cleanly on close
+  // Capture focus on open, focus search input immediately, lock background scroll, and restore focus cleanly on close
   useEffect(() => {
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const t = window.setTimeout(() => inputRef.current?.focus(), 20);
     return () => {
       window.clearTimeout(t);
+      document.body.style.overflow = prevOverflow;
       previousFocusRef.current?.focus();
     };
   }, []);
+
+  useEffect(() => {
+    setSelectedIndex(0);
+  }, [query, categoryFilter]);
 
   // Keep focus trapped cleanly inside Command Center dialog
   useEffect(() => {
@@ -452,7 +459,7 @@ export function CommandCenterDialog({
 
   return (
     <div
-      className="fixed inset-0 z-modal flex items-end sm:items-start justify-center pt-0 sm:pt-16 px-0 sm:px-4 bg-[var(--n1-backdrop)] backdrop-blur-xs"
+      className="fixed inset-0 z-[1200] flex items-end sm:items-start justify-center pt-0 sm:pt-16 px-0 sm:px-4 bg-[var(--n1-backdrop)] backdrop-blur-xs"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -465,7 +472,7 @@ export function CommandCenterDialog({
         onClick={e => e.stopPropagation()}
       >
         {/* Top Search Bar */}
-        <div className="flex items-center px-4 py-3 border-b border-n1-border-subtle bg-n1-surface gap-2">
+        <div className="shrink-0 flex items-center px-4 py-3 border-b border-n1-border-subtle bg-n1-surface gap-2">
           <svg
             className="w-5 h-5 text-n1-accent-text shrink-0"
             fill="none"
@@ -514,9 +521,10 @@ export function CommandCenterDialog({
           </button>
         </div>
 
-        {/* Category Filter Strip */}
+        {/* Category Filter Strip (locked height so results scroll cleanly below without squishing tabs) */}
         <div
-          className="flex items-center gap-1.5 px-3 py-2 border-b border-n1-border-subtle bg-n1-surface-recessed/60 overflow-x-auto"
+          data-testid="command-center-filter-strip"
+          className="shrink-0 min-h-[56px] flex items-center gap-2 px-3 py-2 border-b border-n1-border-subtle bg-n1-surface-recessed/60 overflow-x-auto overflow-y-hidden"
           role="tablist"
           aria-label="Filter commands by category"
         >
@@ -530,7 +538,7 @@ export function CommandCenterDialog({
                 aria-selected={active}
                 onClick={() => setCategoryFilter(cat.id)}
                 className={cn(
-                  'min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors focus-ring cursor-pointer',
+                  'shrink-0 min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors focus-ring cursor-pointer inline-flex items-center',
                   active
                     ? 'bg-n1-accent-soft text-n1-accent-text border border-n1-accent-border font-semibold'
                     : 'text-n1-text-secondary hover:text-n1-text-primary border border-transparent hover:bg-n1-surface'
@@ -547,7 +555,7 @@ export function CommandCenterDialog({
           <div
             role="alertdialog"
             aria-label="Confirm destructive action"
-            className="mx-3 mt-2 p-3 rounded-xl border border-n1-warning-border bg-n1-warning-soft/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            className="shrink-0 mx-3 mt-2 p-3 rounded-xl border border-n1-warning-border bg-n1-warning-soft/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
             <div className="text-xs text-n1-text-primary">
               <div className="font-semibold">{pendingConfirm.command.title}</div>
@@ -577,12 +585,12 @@ export function CommandCenterDialog({
           </div>
         )}
 
-        {/* Results List */}
+        {/* Results List (scrolls only results vertically) */}
         <div
           id="n1-command-listbox"
           role="listbox"
           aria-label="Command Center results"
-          className="flex-1 overflow-y-auto p-2 space-y-1"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 space-y-1"
         >
           {rankedResults.length === 0 ? (
             <div className="p-8 text-center">
@@ -684,7 +692,7 @@ export function CommandCenterDialog({
         </div>
 
         {/* Footer Shortcut Bar */}
-        <div className="px-4 py-2 bg-n1-surface-recessed border-t border-n1-border-subtle flex flex-wrap items-center justify-between gap-2 text-[11px] text-n1-text-muted">
+        <div className="shrink-0 px-4 py-2 bg-n1-surface-recessed border-t border-n1-border-subtle flex flex-wrap items-center justify-between gap-2 text-[11px] text-n1-text-muted">
           <div className="hidden sm:flex items-center gap-3">
             <span>
               <kbd className="font-mono bg-n1-surface px-1 py-0.5 rounded border border-n1-border-subtle">↑↓</kbd> navigate

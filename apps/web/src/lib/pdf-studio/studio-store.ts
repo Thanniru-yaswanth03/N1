@@ -69,7 +69,10 @@ export interface PdfStudioSnapshot {
     byteSize: number;
     pageCount: number;
     sharedAssetId?: string;
+    revision: number;
   } | null;
+  docRevision: number;
+  isExportStale: boolean;
   isBusy: boolean;
   busyLabel: string | null;
   lastError: string | null;
@@ -174,6 +177,7 @@ export class N1PdfStudioController {
   private splitResult: PdfSplitOutputResult | null = null;
   private lastExportBlob: Blob | null = null;
   private lastExportResult: PdfStudioSnapshot['lastExportResult'] = null;
+  private docRevision = 0;
 
   private isBusy = false;
   private busyLabel: string | null = null;
@@ -235,6 +239,10 @@ export class N1PdfStudioController {
       splitExpr: this.splitExpr,
       splitResult: this.splitResult,
       lastExportResult: this.lastExportResult,
+      docRevision: this.docRevision,
+      isExportStale: Boolean(
+        this.lastExportResult && this.lastExportResult.revision !== this.docRevision
+      ),
       isBusy: this.isBusy,
       busyLabel: this.busyLabel,
       lastError: this.lastError,
@@ -277,11 +285,13 @@ export class N1PdfStudioController {
   private mutateRecipe(updater: (prev: PdfDocumentRecipeSnapshot) => PdfDocumentRecipeSnapshot): void {
     const next = updater(clonePdfSnapshot(this.history.current()));
     this.history.push(next);
+    this.docRevision += 1;
     this.emit();
   }
 
   undo(): void {
     if (this.history.undo()) {
+      this.docRevision += 1;
       const pages = this.history.current().pages;
       if (this.activePageId && !pages.some(p => p.id === this.activePageId)) {
         this.activePageId = pages[0]?.id ?? null;
@@ -292,6 +302,7 @@ export class N1PdfStudioController {
 
   redo(): void {
     if (this.history.redo()) {
+      this.docRevision += 1;
       const pages = this.history.current().pages;
       if (!this.activePageId || !pages.some(p => p.id === this.activePageId)) {
         this.activePageId = pages[0]?.id ?? null;
@@ -818,6 +829,25 @@ export class N1PdfStudioController {
     this.abortController?.abort();
   }
 
+  /**
+   * Returns a blob guaranteed to match the current docRevision.
+   * Regenerates a fresh export automatically if edits occurred since the last export.
+   */
+  async ensureFreshExport(): Promise<{ blob: Blob; filename: string; pageCount: number } | null> {
+    if (
+      this.lastExportBlob &&
+      this.lastExportResult &&
+      this.lastExportResult.revision === this.docRevision
+    ) {
+      return {
+        blob: this.lastExportBlob,
+        filename: this.lastExportResult.filename,
+        pageCount: this.lastExportResult.pageCount,
+      };
+    }
+    return this.runExportEditedPdf();
+  }
+
   async runExportEditedPdf(): Promise<{ blob: Blob; filename: string; pageCount: number } | null> {
     const cur = this.history.current();
     if (cur.pages.length === 0) {
@@ -826,6 +856,7 @@ export class N1PdfStudioController {
       return null;
     }
 
+    const exportRevision = this.docRevision;
     this.lastError = null;
     this.assertNoEncryptedSourceMutation();
     const releaseWorkload = acquireHeavyWorkload('n1-pdf-studio');
@@ -892,6 +923,7 @@ export class N1PdfStudioController {
         byteSize: res.blob.size,
         pageCount: res.pageCount,
         sharedAssetId: outRef.id,
+        revision: exportRevision,
       };
       this.emit();
       return res;
@@ -1045,18 +1077,19 @@ export class N1PdfStudioController {
       });
       processingEngine.attachOutputAssets(job.id, [outRef.id]);
 
+      if (openResultInStudio) {
+        const f = new File([res.blob], res.filename, { type: 'application/pdf' });
+        await this.importPdfFiles([f]);
+      }
+
       this.lastExportBlob = res.blob;
       this.lastExportResult = {
         filename: res.filename,
         byteSize: res.blob.size,
         pageCount: res.pageCount,
         sharedAssetId: outRef.id,
+        revision: this.docRevision,
       };
-
-      if (openResultInStudio) {
-        const f = new File([res.blob], res.filename, { type: 'application/pdf' });
-        await this.importPdfFiles([f]);
-      }
 
       this.emit();
       return res.blob;
@@ -1266,6 +1299,7 @@ export class N1PdfStudioController {
       (sum, id) => sum + (this.sourceBytes.get(id)?.byteLength ?? 0),
       0
     ) || 1024;
+    const compressRevision = this.docRevision;
     const baseStem = (this.documents[0]?.name || 'document').replace(/\.pdf$/i, '');
 
     try {
@@ -1315,6 +1349,7 @@ export class N1PdfStudioController {
         byteSize: outcome.outputBytes,
         pageCount: outcome.pageCount,
         sharedAssetId: outRef.id,
+        revision: compressRevision,
       };
       this.emit();
       return outcome;

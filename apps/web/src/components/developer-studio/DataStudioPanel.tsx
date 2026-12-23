@@ -10,8 +10,11 @@ import { sharedAssetStore } from '../../lib/processing/asset-store';
 import { processingEngine } from '../../lib/processing/engine';
 import { DEV_STUDIO_LIMITS, type StructuredDataFormat } from '../../lib/developer-studio/types';
 import {
+  analyzeJsonLossless,
   compareJsonStructures,
   detectCsvDelimiter,
+  explainLossyJsonBlockReason,
+  formatJsonLossless,
   formatJsonText,
   inspectJsonPaths,
   jsonToTypeScriptInterfaces,
@@ -79,6 +82,15 @@ export function DataStudioPanel({
   const [csvDelimiterOverride, setCsvDelimiterOverride] = useState<'auto' | ',' | ';' | '\t' | '|'>('auto');
   const [busy, setBusy] = useState(false);
 
+  const activeJsonLossless = useMemo(() => {
+    if (sourceFormat !== 'json' && subMode === 'convert') return null;
+    if (subMode === 'convert' || subMode === 'tree' || subMode === 'json-diff' || subMode === 'typescript') {
+      if (!inputText.trim()) return null;
+      return analyzeJsonLossless(inputText);
+    }
+    return null;
+  }, [inputText, sourceFormat, subMode]);
+
   const activeJsonParsed = useMemo(() => {
     if (sourceFormat !== 'json' && subMode === 'convert') return null;
     if (subMode === 'convert' || subMode === 'tree' || subMode === 'json-diff' || subMode === 'typescript') {
@@ -94,6 +106,10 @@ export function DataStudioPanel({
 
   const jsonDiffResult = useMemo(() => {
     if (subMode !== 'json-diff') return null;
+    const leftLossy = explainLossyJsonBlockReason(inputText);
+    if (leftLossy) return { error: `Left JSON: ${leftLossy}`, entries: [] };
+    const rightLossy = explainLossyJsonBlockReason(compareInputText);
+    if (rightLossy) return { error: `Right JSON: ${rightLossy}`, entries: [] };
     const leftParsed = parseJsonSafe(inputText);
     const rightParsed = parseJsonSafe(compareInputText);
     if (!leftParsed.ok) {
@@ -121,8 +137,15 @@ export function DataStudioPanel({
 
   const runConvert = async (nextFrom = sourceFormat, nextTo = targetFormat) => {
     setErrorDetail(null);
+    setOutputText('');
     setBusy(true);
     try {
+      if (nextFrom === 'json' && nextTo === 'json') {
+        const res = formatJsonLossless(inputText, 2);
+        if (!res.ok) throw new Error(res.error?.message || 'Invalid JSON');
+        setOutputText(res.formatted);
+        return;
+      }
       registerDeveloperStudioOperations();
       const job = processingEngine.submitJob<
         { from: StructuredDataFormat; to: StructuredDataFormat; protectCsvFormulaInjection: boolean; selectedCsvColumns?: string[] },
@@ -144,6 +167,7 @@ export function DataStudioPanel({
       setOutputText(result.output);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
+      setOutputText('');
       setErrorDetail(msg);
     } finally {
       setBusy(false);
@@ -152,6 +176,7 @@ export function DataStudioPanel({
 
   const handleFormatJson = async (indent: 2 | 4 | 'minify') => {
     setErrorDetail(null);
+    setOutputText('');
     setSourceFormat('json');
     setTargetFormat('json');
     setBusy(true);
@@ -163,6 +188,7 @@ export function DataStudioPanel({
         setOutputText(formatJsonText(inputText, indent));
       }
     } catch (err) {
+      setOutputText('');
       setErrorDetail(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
@@ -171,6 +197,12 @@ export function DataStudioPanel({
 
   const handleGenerateTypeScript = () => {
     setErrorDetail(null);
+    setOutputText('');
+    const lossyReason = explainLossyJsonBlockReason(inputText);
+    if (lossyReason) {
+      setErrorDetail(lossyReason);
+      return;
+    }
     const parsed = parseJsonSafe(inputText);
     if (!parsed.ok) {
       setErrorDetail(parsed.error?.message || 'Invalid JSON');
@@ -181,6 +213,7 @@ export function DataStudioPanel({
 
   const handleValidateXml = () => {
     setErrorDetail(null);
+    setOutputText('');
     try {
       const res = validateAndFormatXml(inputText);
       setOutputText(res.formatted);
@@ -190,6 +223,7 @@ export function DataStudioPanel({
         description: `Root <${res.rootTag}> with ${res.nodeCount} element(s).`,
       });
     } catch (err) {
+      setOutputText('');
       setErrorDetail(err instanceof Error ? err.message : String(err));
     }
   };
@@ -237,7 +271,7 @@ export function DataStudioPanel({
   };
 
   const handleSaveToClipboardShelf = () => {
-    const payload = outputText || inputText;
+    const payload = errorDetail ? '' : outputText;
     if (!payload.trim()) return;
     clipboardStore.addTextItem({
       title: `Developer Data (${subMode.toUpperCase()})`,
@@ -249,7 +283,8 @@ export function DataStudioPanel({
   };
 
   const handleDownloadOutput = () => {
-    const content = outputText || inputText;
+    if (errorDetail || !outputText) return;
+    const content = outputText;
     const ext =
       subMode === 'typescript'
         ? 'ts'
@@ -412,6 +447,20 @@ export function DataStudioPanel({
           <Button variant="primary" size="sm" onClick={handleValidateXml}>
             Validate &amp; Format XML
           </Button>
+        </div>
+      )}
+
+      {activeJsonLossless?.ok && activeJsonLossless.duplicateWarnings.length > 0 && (
+        <div role="status" className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-800 dark:text-amber-200 space-y-1">
+          <p className="font-semibold">
+            Duplicate object keys detected ({activeJsonLossless.duplicateWarnings.length}) — lossless JSON Beautify/Minify preserves all members cleanly, while YAML/TOML/CSV/Diff conversions are blocked to avoid dropping data.
+          </p>
+          <p className="font-mono text-[11px]">
+            {activeJsonLossless.duplicateWarnings
+              .slice(0, 4)
+              .map(w => `"${w.key}" at ${w.path} (line ${w.line})`)
+              .join(' · ')}
+          </p>
         </div>
       )}
 
@@ -690,13 +739,28 @@ export function DataStudioPanel({
           Local bounded engine (12M char limit, YAML `CORE_SCHEMA`, XXE blocked, CSV formula-safe).
         </span>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={() => void handleCopy(outputText || inputText, 'Data output')}>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={Boolean(errorDetail) || !outputText}
+            onClick={() => void handleCopy(outputText, 'Data output')}
+          >
             Copy Output
           </Button>
-          <Button variant="secondary" size="sm" onClick={handleSaveToClipboardShelf}>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={Boolean(errorDetail) || !outputText}
+            onClick={handleSaveToClipboardShelf}
+          >
             + N1 Clipboard
           </Button>
-          <Button variant="secondary" size="sm" onClick={handleDownloadOutput}>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={Boolean(errorDetail) || !outputText}
+            onClick={handleDownloadOutput}
+          >
             Download File
           </Button>
         </div>

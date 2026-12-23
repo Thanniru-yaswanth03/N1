@@ -16,7 +16,7 @@ test.describe('Phase 22: Premium Portal Redesign, Sample Workflow Demo & Studio 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`${WEB_URL}/`, { waitUntil: 'networkidle' });
 
-    await expect(page.getByRole('link', { name: /Share a file/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Create a link/i }).first()).toBeVisible();
     await expect(page.locator('#homepage-drop-code-input')).toBeVisible();
     await expect(page.getByRole('link', { name: /Try a sample workflow/i })).toBeVisible();
 

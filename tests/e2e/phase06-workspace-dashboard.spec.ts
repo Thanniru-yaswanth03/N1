@@ -68,8 +68,9 @@ test.describe('N1 2.0 Phase 06: Global Command Center, Multi-Tool Workspace & Cu
     await expect(firstTextarea).toBeVisible({ timeout: 10000 });
     await firstTextarea.fill('{"instance":"ALPHA_UNIQUE_STATE"}');
 
-    // Open a duplicate independent instance of JSON Formatter
-    await page.getByRole('button', { name: 'Duplicate JSON Formatter' }).first().click();
+    // Open a duplicate independent instance of JSON Formatter via Tab Actions menu
+    await page.getByRole('button', { name: 'Actions for JSON Formatter' }).first().click();
+    await page.getByRole('menuitem', { name: 'Duplicate JSON Formatter' }).click();
     await expect(page.getByRole('tab')).toHaveCount(2);
 
     const secondTextarea = page.locator('textarea').first();
@@ -80,7 +81,8 @@ test.describe('N1 2.0 Phase 06: Global Command Center, Multi-Tool Workspace & Cu
     await expect(page.locator('textarea').first()).toHaveValue('{"instance":"ALPHA_UNIQUE_STATE"}');
 
     // Move Instance 2 to right split pane and verify side-by-side layout
-    await page.getByRole('button', { name: /Move JSON Formatter.*to split right pane/i }).nth(1).click();
+    await page.getByRole('button', { name: 'Actions for JSON Formatter' }).nth(1).click();
+    await page.getByRole('menuitem', { name: /Move JSON Formatter.*to split right pane/i }).click();
     await expect(page.getByRole('separator', { name: 'Resize workspace split panes' })).toBeVisible();
     await expect(page.locator('textarea')).toHaveCount(2);
 

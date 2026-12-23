@@ -97,6 +97,11 @@ export function runHeavyJsonDiffInBlobWorker(params: {
     }
   };
 
+  if (params.mode === 'json-format') {
+    // Use lossless token-preserving formatter rather than lossy JSON.parse/stringify
+    return runDataTaskBounded(() => formatJsonText(params.primary, 2), timeoutMs);
+  }
+
   if (
     typeof Worker === 'undefined' ||
     typeof Blob === 'undefined' ||
@@ -106,7 +111,7 @@ export function runHeavyJsonDiffInBlobWorker(params: {
     return runDataTaskBounded(runSyncFallback, timeoutMs);
   }
 
-  if (params.mode === 'json-format' || params.mode === 'json-tree') {
+  if (params.mode === 'json-tree') {
     let worker: Worker | null = null;
     let url: string | null = null;
     let settled = false;

@@ -211,7 +211,10 @@ export function Navbar() {
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('n1:open-command-palette'))}
             aria-label={`Open command palette search (${shortcutReadable})`}
-            className="inline-flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] px-2.5 py-1.5 text-xs font-semibold text-n1-text-secondary hover:text-n1-text-primary rounded-lg hover:bg-n1-surface-raised border border-n1-border-subtle transition-colors duration-150 focus-ring cursor-pointer"
+            className={cn(
+              'inline-flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] px-2.5 py-1.5 text-xs font-semibold text-n1-text-secondary hover:text-n1-text-primary rounded-lg hover:bg-n1-surface-raised border border-n1-border-subtle transition-colors duration-150 focus-ring cursor-pointer',
+              showDesktopSidebar && 'lg:hidden'
+            )}
             title={`Quick Launcher (${shortcutReadable})`}
           >
             <svg className="w-4 h-4 text-n1-text-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -228,7 +231,10 @@ export function Navbar() {
             onClick={() => openClipboardDrawer()}
             aria-label="Open N1 Clipboard shelf"
             title="N1 Clipboard Shelf"
-            className="hidden sm:inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] px-2.5 py-1.5 text-xs font-semibold text-n1-text-secondary hover:text-n1-text-primary rounded-lg hover:bg-n1-surface-raised border border-n1-border-subtle transition-colors duration-150 focus-ring cursor-pointer"
+            className={cn(
+              'hidden sm:inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] px-2.5 py-1.5 text-xs font-semibold text-n1-text-secondary hover:text-n1-text-primary rounded-lg hover:bg-n1-surface-raised border border-n1-border-subtle transition-colors duration-150 focus-ring cursor-pointer',
+              showDesktopSidebar && 'lg:hidden'
+            )}
           >
             <svg className="w-3.5 h-3.5 text-n1-text-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
@@ -246,7 +252,10 @@ export function Navbar() {
             onClick={() => openActivityDrawer()}
             aria-label="Open N1 Activity background task manager"
             title="N1 Activity Task Manager"
-            className="hidden sm:inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] px-2.5 py-1.5 text-xs font-semibold text-n1-text-secondary hover:text-n1-text-primary rounded-lg hover:bg-n1-surface-raised border border-n1-border-subtle transition-colors duration-150 focus-ring cursor-pointer"
+            className={cn(
+              'hidden sm:inline-flex items-center justify-center gap-1 min-w-[40px] min-h-[40px] px-2.5 py-1.5 text-xs font-semibold text-n1-text-secondary hover:text-n1-text-primary rounded-lg hover:bg-n1-surface-raised border border-n1-border-subtle transition-colors duration-150 focus-ring cursor-pointer',
+              showDesktopSidebar && 'lg:hidden'
+            )}
           >
             <svg className="w-3.5 h-3.5 text-n1-accent-text shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -276,7 +285,7 @@ export function Navbar() {
           <GraphicsSettingsControl variant="popover" className="hidden sm:block" />
 
           {/* Theme Selector */}
-          <div className="relative">
+          <div className={cn('relative', showDesktopSidebar && 'lg:hidden')}>
             <button
               type="button"
               onClick={() => setThemeDropdownOpen(!themeDropdownOpen)}

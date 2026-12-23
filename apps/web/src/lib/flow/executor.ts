@@ -8,7 +8,7 @@ import {
   type FlowNodeDefinition,
   type FlowNodeRunState,
 } from './types';
-import { validateFlowGraph } from './validator';
+import { getFlowInputReadiness, validateFlowGraph } from './validator';
 
 export interface FlowRunInput {
   graph: FlowGraphDefinition;
@@ -60,13 +60,15 @@ export async function runFlowWorkflowDag(params: {
 
   const startedAt = Date.now();
   const validation = validateFlowGraph(graph);
+  const readiness = getFlowInputReadiness(graph, stagedInputFiles.length);
 
   const nodeStates: Record<string, FlowNodeRunState> = {};
   for (const node of graph.nodes) {
     nodeStates[node.id] = {
       nodeId: node.id,
-      status: validation.valid ? 'queued' : 'failed',
+      status: validation.valid && readiness.ready ? 'queued' : 'failed',
       progress: 0,
+      message: !readiness.ready ? readiness.message ?? 'No input files provided.' : undefined,
       outputs: {},
     };
   }
@@ -101,6 +103,16 @@ export async function runFlowWorkflowDag(params: {
     };
     onStateChange?.(failedReport);
     throw new Error(validation.errors[0] || 'Workflow graph validation failed.');
+  }
+
+  if (!readiness.ready) {
+    const errMsg = readiness.message || 'Choose at least one file to start.';
+    const failedReport: FlowExecutionReport = {
+      ...makeSnapshot('failed', Date.now()),
+      validationErrors: [errMsg],
+    };
+    onStateChange?.(failedReport);
+    throw new Error(errMsg);
   }
 
   const nodeMap = new Map<string, FlowNodeDefinition>(graph.nodes.map(n => [n.id, n]));

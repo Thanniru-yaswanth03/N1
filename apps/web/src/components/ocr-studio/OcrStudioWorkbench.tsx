@@ -948,12 +948,12 @@ export function OcrStudioWorkbench({ instanceId }: { instanceId?: string }) {
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-n1-text">
-              N1 Local OCR Studio
+              Extract text from images and PDFs (OCR)
             </h1>
-            <Badge variant="success">On-Device WASM · EN / HI / TE</Badge>
+            <Badge variant="success">Processing happens on your device · EN / HI / TE</Badge>
           </div>
           <p className="text-xs text-n1-text-muted">
-            Browser-local Tesseract.js WASM recognition (initial runtime/language-pack download) for images &amp; scanned PDFs, with crop &amp; searchable PDF export.
+            Downloads language files once, then reads images and scanned PDFs directly on your device with optional crop and searchable PDF export.
           </p>
         </div>
 
@@ -1015,10 +1015,10 @@ export function OcrStudioWorkbench({ instanceId }: { instanceId?: string }) {
             Languages &amp; Filters
           </Button>
           <StudioPresetsPopover category="ocr" />
-          <Button type="button" size="sm" variant="ghost" onClick={() => openClipboardDrawer()}>
+          <Button type="button" size="sm" variant="ghost" className="lg:hidden" onClick={() => openClipboardDrawer()}>
             Clipboard
           </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => openActivityDrawer()}>
+          <Button type="button" size="sm" variant="ghost" className="lg:hidden" onClick={() => openActivityDrawer()}>
             Activity
           </Button>
         </div>
@@ -1174,7 +1174,15 @@ export function OcrStudioWorkbench({ instanceId }: { instanceId?: string }) {
                                   mode: 'standalone',
                                 })
                                 .then(res => {
-                                  if (res.ok) router.push('/inspect');
+                                  if (res.ok) {
+                                    router.push('/inspect');
+                                  } else {
+                                    toast({
+                                      variant: 'warning',
+                                      title: 'Could not open in Inspector',
+                                      description: res.message || 'Please try re-adding this file.',
+                                    });
+                                  }
                                 });
                             }}
                           >
@@ -1259,13 +1267,29 @@ export function OcrStudioWorkbench({ instanceId }: { instanceId?: string }) {
             onResetPageText={handleResetPageText}
             onCopyText={() => {
               if (!activeItem || activeItem.pages.length === 0) return;
-              const txt = exportOcrAsText(activeItem.pages, activeItem.filename);
+              const txt = exportOcrAsText(activeItem.pages, activeItem.filename).trim();
+              if (!txt) {
+                toast({
+                  variant: 'warning',
+                  title: 'No text to copy',
+                  description: 'No words were recognized yet. Try adjusting contrast or type text manually.',
+                });
+                return;
+              }
               void navigator.clipboard?.writeText(txt);
               toast({ variant: 'success', title: 'Copied recognized text' });
             }}
             onSendToClipboard={() => {
               if (!activeItem || activeItem.pages.length === 0) return;
-              const txt = exportOcrAsText(activeItem.pages, activeItem.filename);
+              const txt = exportOcrAsText(activeItem.pages, activeItem.filename).trim();
+              if (!txt) {
+                toast({
+                  variant: 'warning',
+                  title: 'No text to save',
+                  description: 'No words were recognized yet.',
+                });
+                return;
+              }
               const res = clipboardStore.addTextItem({
                 title: `OCR: ${activeItem.filename}`,
                 text: txt,

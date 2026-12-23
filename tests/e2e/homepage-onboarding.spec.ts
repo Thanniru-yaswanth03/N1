@@ -6,17 +6,16 @@ test.describe('N1 Homepage, Navigation & Onboarding E2E Suite', () => {
 
     // Check title and hero
     await expect(page).toHaveTitle(/N1/i);
-    await expect(page.locator('h1', { hasText: 'Temporary file sharing.' })).toBeVisible();
+    await expect(
+      page.locator('h1', { hasText: /Share files with a link that expires/i })
+    ).toBeVisible();
 
-    // Check Badges
-    await expect(page.locator('text=Anonymous • Zero-Account Platform')).toBeVisible();
-    await expect(page.locator('section').first().getByText('Self-Destructing by Design')).toBeVisible();
-
-    // Check 4 Platform Capabilities
-    await expect(page.locator('h3', { hasText: 'N1 Drop' })).toBeVisible();
-    await expect(page.locator('h3', { hasText: 'Study Board' })).toBeVisible();
-    await expect(page.locator('h3', { hasText: 'Quably Duel' })).toBeVisible();
-    await expect(page.locator('h3', { hasText: 'Developer Toolbox' })).toBeVisible();
+    // Check primary homepage actions & sample workflow + local privacy notes
+    await expect(page.getByRole('link', { name: /Create a link/i }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: /Try a sample workflow/i })).toBeVisible();
+    await expect(page.locator('h3', { hasText: 'No accounts' })).toBeVisible();
+    await expect(page.locator('h3', { hasText: 'Temporary links' })).toBeVisible();
+    await expect(page.locator('h3', { hasText: 'On-device tools' })).toBeVisible();
 
     // Check Footer Links
     await expect(page.locator('footer')).toBeVisible();
@@ -30,22 +29,22 @@ test.describe('N1 Homepage, Navigation & Onboarding E2E Suite', () => {
     // Navigate to Drop
     await page.locator('nav a', { hasText: 'Drop' }).click();
     await page.waitForURL('/drop');
-    await expect(page.locator('h1', { hasText: 'Create an Anonymous Drop' })).toBeVisible();
+    await expect(page.locator('h1', { hasText: /Create a share link/i })).toBeVisible();
 
     // Navigate to Study Board
     await page.locator('nav a', { hasText: 'Study Board' }).click();
     await page.waitForURL('/board');
-    await expect(page.locator('h1', { hasText: 'Collaborate Freely.' })).toBeVisible();
+    await expect(page.locator('h1', { hasText: /Start a shared whiteboard/i })).toBeVisible();
 
     // Navigate to Quably Duel
     await page.locator('nav a', { hasText: 'Quably Duel' }).click();
     await page.waitForURL('/duel');
-    await expect(page.locator('h1', { hasText: 'Anonymous Multiplayer Quiz Arena' })).toBeVisible();
+    await expect(page.locator('h1', { hasText: /Challenge a friend to a quiz/i })).toBeVisible();
 
     // Navigate to Tools
     await page.locator('nav a', { hasText: 'Tools' }).click();
     await page.waitForURL('/tools');
-    await expect(page.locator('h1', { hasText: 'Toolbox' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /^Tools$/i })).toBeVisible();
   });
 
   test('Drop Code quick lookup validates format and navigates to recipient URL', async ({ page }) => {

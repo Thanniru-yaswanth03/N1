@@ -342,7 +342,22 @@ class N1SessionRecoveryManager {
       return { saved: false, bytes: 0, reason: 'Session recovery is disabled in Privacy Center' };
     }
 
-    const now = Date.now();
+    let discardedBefore = 0;
+    if (typeof window !== 'undefined') {
+      try {
+        discardedBefore = Number(window.localStorage.getItem('n1_recovery_discarded_before_ms') || '0') || 0;
+      } catch {
+        // Ignore storage read failures
+      }
+    }
+    const now = Math.max(Date.now(), discardedBefore + 1);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem('n1_recovery_discarded_before_ms');
+      } catch {
+        // Ignore storage cleanup failures
+      }
+    }
     const raw: SessionRecoverySnapshot = {
       version: RECOVERY_SCHEMA_VERSION,
       savedAt: now,
@@ -436,6 +451,19 @@ class N1SessionRecoveryManager {
 
     const assetIds = sharedAssetStore.listActiveIds();
     const result = parseRecoveryPayload(rawPayload, Date.now(), new Set(assetIds));
+    if (result.status === 'ok' && typeof window !== 'undefined') {
+      try {
+        const discardedBefore = Number(
+          window.localStorage.getItem('n1_recovery_discarded_before_ms') || '0'
+        );
+        if (Number.isFinite(discardedBefore) && result.snapshot.savedAt <= discardedBefore) {
+          await this.clearSnapshot();
+          return { status: 'empty' };
+        }
+      } catch {
+        // Ignore storage read failures
+      }
+    }
     if (result.status === 'expired' || result.status === 'corrupt') {
       await this.clearSnapshot();
     }
@@ -460,6 +488,7 @@ class N1SessionRecoveryManager {
     if (typeof window !== 'undefined') {
       try {
         window.sessionStorage.removeItem(RECOVERY_DB_NAME);
+        window.localStorage.setItem('n1_recovery_discarded_before_ms', String(Date.now()));
       } catch {
         // Ignore
       }

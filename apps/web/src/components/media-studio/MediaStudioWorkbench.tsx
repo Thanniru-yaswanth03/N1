@@ -12,7 +12,6 @@ import {
   clipboardStore,
   openClipboardDrawer,
 } from '../../lib/clipboard/clipboard-store';
-import { openActivityDrawer } from '../../lib/activity/activity-manager';
 import { StudioPresetsPopover } from '../flow/StudioPresetsPopover';
 import {
   handoffStore,
@@ -21,11 +20,19 @@ import {
   MEDIA_STUDIO_TARGET,
   useIncomingToolHandoff,
 } from '../../lib/handoff/handoff-store';
-import { probeMediaCapabilities } from '../../lib/media-studio/capabilities';
+import {
+  probeMediaCapabilities,
+  validateVideoExportConfiguration,
+} from '../../lib/media-studio/capabilities';
 import {
   decodeAudioBufferFromBlob,
   inspectMediaSignature,
 } from '../../lib/media-studio/audio-engine';
+import {
+  computeVideoExportDimensions,
+  MediaExportError,
+  probeVideoMetadata,
+} from '../../lib/media-studio/video-engine';
 import { ensureMediaOperationsRegistered } from '../../lib/media-studio/operations';
 import {
   MEDIA_LOW_MEM_INPUT_BYTES,
@@ -35,7 +42,9 @@ import {
   type MediaCapabilityReport,
   type MediaExportResult,
   type MediaInspectionMeta,
+  type MediaJobFailureState,
   type VideoEditConfig,
+  type VideoExportConfigValidation,
 } from '../../lib/media-studio/types';
 import { MediaPreviewStage } from './MediaPreviewStage';
 import { MediaSubtitlesPanel } from './MediaSubtitlesPanel';
@@ -86,6 +95,7 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const activeJobIdRef = useRef<string | null>(null);
+  const lastFailedActionRef = useRef<'audio' | 'video' | 'extract-audio' | null>(null);
   const sourceAssetIdRef = useRef<string | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -93,6 +103,7 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
 
   const [tab, setTab] = useState<MediaStudioTab>('audio');
   const [capabilities, setCapabilities] = useState<MediaCapabilityReport | null>(null);
+  const [configValidation, setConfigValidation] = useState<VideoExportConfigValidation | null>(null);
   const [mediaMeta, setMediaMeta] = useState<MediaInspectionMeta | null>(null);
   const [sourceBlob, setSourceBlob] = useState<Blob | null>(null);
   const [audioChannels, setAudioChannels] = useState<Float32Array[] | null>(null);
@@ -101,6 +112,8 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
   const [audioConfig, setAudioConfig] = useState<AudioEditConfig>(DEFAULT_AUDIO_CONFIG);
   const [videoConfig, setVideoConfig] = useState<VideoEditConfig>(DEFAULT_VIDEO_CONFIG);
   const [exportResult, setExportResult] = useState<MediaExportResult | null>(null);
+  const [extractedFrameResult, setExtractedFrameResult] = useState<MediaExportResult | null>(null);
+  const [jobFailure, setJobFailure] = useState<MediaJobFailureState | null>(null);
   const [isBusy, setIsBusy] = useState<boolean>(false);
   const [progressPct, setProgressPct] = useState<number>(0);
   const [progressLabel, setProgressLabel] = useState<string>('');
@@ -152,6 +165,34 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (tab !== 'video' || !mediaMeta || mediaMeta.mediaKind !== 'video') {
+      setConfigValidation(null);
+      return;
+    }
+    let cancelled = false;
+    const dims = computeVideoExportDimensions(
+      mediaMeta.width || 1280,
+      mediaMeta.height || 720,
+      videoConfig.targetWidth,
+      videoConfig.rotationDeg
+    );
+    void validateVideoExportConfiguration({
+      width: dims.width,
+      height: dims.height,
+      fps: videoConfig.fps,
+      bitrateKbps: videoConfig.videoBitrateKbps,
+      outputFormat: videoConfig.outputFormat,
+      includeAudio: videoConfig.includeAudio,
+      rotationDeg: videoConfig.rotationDeg,
+    }).then(result => {
+      if (!cancelled) setConfigValidation(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, mediaMeta, videoConfig]);
 
   const loadMediaFileRef = useRef<(file: File) => Promise<void>>(async () => {});
   loadMediaFileRef.current = async (file: File) => {
@@ -214,6 +255,9 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
     sourceAssetIdRef.current = asset.id;
 
     setExportResult(null);
+    setExtractedFrameResult(null);
+    setJobFailure(null);
+    lastFailedActionRef.current = null;
     setSourceBlob(file);
 
     if (sig.mediaKind === 'audio') {
@@ -260,25 +304,9 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
       return;
     }
 
-    // Video metadata via isolated offscreen video
-    const probeUrl = URL.createObjectURL(file);
+    // Video metadata via isolated offscreen video (resolves Chromium MediaRecorder Infinity duration)
     try {
-      const dims = await new Promise<{ durationSec: number; width: number; height: number }>(
-        (resolve, reject) => {
-          const v = document.createElement('video');
-          v.preload = 'metadata';
-          v.muted = true;
-          v.onloadedmetadata = () => {
-            resolve({
-              durationSec: Number.isFinite(v.duration) ? Number(v.duration.toFixed(3)) : 0,
-              width: v.videoWidth || 0,
-              height: v.videoHeight || 0,
-            });
-          };
-          v.onerror = () => reject(new Error('Failed to decode video container metadata.'));
-          v.src = probeUrl;
-        }
-      );
+      const dims = await probeVideoMetadata(file);
 
       setAudioChannels(null);
       setWaveformPeaks([]);
@@ -308,8 +336,6 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
         description:
           err instanceof Error ? err.message : 'Browser could not decode this video file.',
       });
-    } finally {
-      URL.revokeObjectURL(probeUrl);
     }
   };
 
@@ -326,9 +352,17 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
   const trackAndAwaitJob = async (
     jobId: string,
     promise: Promise<MediaExportResult>,
-    initialLabel: string
+    initialLabel: string,
+    meta: {
+      kind: 'audio' | 'video' | 'extract-audio' | 'frame';
+      requestedFormat?: 'mp4' | 'webm' | 'gif' | 'mp3' | 'wav';
+    }
   ) => {
     activeJobIdRef.current = jobId;
+    if (meta.kind !== 'frame') {
+      setExportResult(null);
+      setJobFailure(null);
+    }
     setIsBusy(true);
     setProgressPct(0.05);
     setProgressLabel(initialLabel);
@@ -343,16 +377,71 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
 
     try {
       const result = await promise;
-      setExportResult(result);
+      if (meta.kind === 'frame') {
+        setExtractedFrameResult(result);
+      } else {
+        setExportResult(result);
+        setJobFailure(null);
+        lastFailedActionRef.current = null;
+      }
     } catch (err) {
       const cancelled =
         (err instanceof DOMException && err.name === 'AbortError') ||
         /cancel|abort/i.test(err instanceof Error ? err.message : '');
-      toast({
-        variant: cancelled ? 'warning' : 'error',
-        title: cancelled ? 'Media Task Cancelled' : 'Media Processing Error',
-        description: err instanceof Error ? err.message : 'Operation failed.',
-      });
+      if (cancelled) {
+        toast({
+          variant: 'warning',
+          title: 'Media Task Cancelled',
+          description: 'Export cancelled. Your source recording is still loaded.',
+        });
+      } else if (meta.kind === 'frame') {
+        toast({
+          variant: 'error',
+          title: 'Frame capture failed',
+          description: err instanceof Error ? err.message : 'Unable to capture video frame.',
+        });
+      } else {
+        lastFailedActionRef.current = meta.kind;
+        const rawMessage = err instanceof Error ? err.message : 'Operation failed.';
+        const tech =
+          err instanceof MediaExportError && err.technicalDetails
+            ? `${rawMessage}\n\n${err.technicalDetails}`
+            : rawMessage;
+        const headline =
+          meta.requestedFormat === 'mp4'
+            ? 'MP4 export failed. Your recording is still here.'
+            : meta.requestedFormat === 'webm'
+              ? 'WebM export failed. Your recording is still here.'
+              : meta.requestedFormat === 'gif'
+                ? 'GIF export failed. Your media is still here.'
+                : 'Audio export failed. Your media is still here.';
+        const canExportWebm =
+          meta.kind === 'video' &&
+          meta.requestedFormat === 'mp4' &&
+          Boolean(capabilities?.webmVp8Supported || capabilities?.webmVp9Supported);
+        const summary =
+          meta.kind === 'video' && meta.requestedFormat === 'mp4'
+            ? canExportWebm
+              ? 'Try again or choose WebM.'
+              : 'Try again or lower the resolution or frame rate.'
+            : rawMessage;
+
+        setJobFailure({
+          jobId,
+          jobType: meta.kind,
+          requestedFormat: meta.requestedFormat,
+          title: headline,
+          summary,
+          technicalDetails: tech,
+          canRetry: true,
+          canExportWebm,
+        });
+        toast({
+          variant: 'error',
+          title: headline,
+          description: summary,
+        });
+      }
     } finally {
       unsub();
       activeJobIdRef.current = null;
@@ -389,11 +478,15 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
       },
       config: {},
     });
-    await trackAndAwaitJob(job.id, promise, `Exporting ${audioConfig.outputFormat.toUpperCase()}...`);
+    await trackAndAwaitJob(job.id, promise, `Exporting ${audioConfig.outputFormat.toUpperCase()}...`, {
+      kind: 'audio',
+      requestedFormat: audioConfig.outputFormat === 'mp3' ? 'mp3' : 'wav',
+    });
   };
 
-  const handleRunVideoExport = async () => {
+  const handleRunVideoExport = async (overrideConfig?: VideoEditConfig) => {
     if (!mediaMeta || !sourceBlob || !capabilities) return;
+    const activeConfig = overrideConfig ?? videoConfig;
     const { job, promise } = processingEngine.submitJob<
       Record<string, never>,
       {
@@ -410,16 +503,25 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
       input: {
         videoBlob: sourceBlob,
         filename: mediaMeta.filename,
-        config: videoConfig,
+        config: activeConfig,
         capabilityReport: capabilities,
       },
       config: {},
     });
-    await trackAndAwaitJob(job.id, promise, `Encoding ${videoConfig.outputFormat.toUpperCase()}...`);
+    await trackAndAwaitJob(
+      job.id,
+      promise,
+      `Encoding ${activeConfig.outputFormat.toUpperCase()}...`,
+      {
+        kind: 'video',
+        requestedFormat: activeConfig.outputFormat,
+      }
+    );
   };
 
   const handleExtractAudioTrack = async () => {
     if (!mediaMeta || !sourceBlob || !capabilities) return;
+    const targetFmt = audioConfig.outputFormat === 'mp3' ? 'mp3' : 'wav';
     const { job, promise } = processingEngine.submitJob<
       Record<string, never>,
       {
@@ -438,7 +540,7 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
         filename: mediaMeta.filename,
         audioConfig: {
           ...audioConfig,
-          outputFormat: audioConfig.outputFormat === 'mp3' ? 'mp3' : 'wav',
+          outputFormat: targetFmt,
           trimStartSec: videoConfig.trimStartSec,
           trimEndSec: videoConfig.trimEndSec,
         },
@@ -446,7 +548,10 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
       },
       config: {},
     });
-    await trackAndAwaitJob(job.id, promise, 'Extracting audio track...');
+    await trackAndAwaitJob(job.id, promise, 'Extracting audio track...', {
+      kind: 'extract-audio',
+      requestedFormat: targetFmt,
+    });
   };
 
   const handleExtractFrame = async (overrideSec?: number) => {
@@ -476,7 +581,76 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
       },
       config: {},
     });
-    await trackAndAwaitJob(job.id, promise, 'Capturing video frame...');
+    await trackAndAwaitJob(job.id, promise, 'Capturing video frame...', {
+      kind: 'frame',
+    });
+  };
+
+  const handleRetryFailedJob = () => {
+    const failedKind = lastFailedActionRef.current;
+    if (failedKind === 'audio') {
+      void handleRunAudioExport();
+    } else if (failedKind === 'extract-audio') {
+      void handleExtractAudioTrack();
+    } else {
+      void handleRunVideoExport();
+    }
+  };
+
+  const handleFallbackExportWebm = () => {
+    const webmConfig: VideoEditConfig = { ...videoConfig, outputFormat: 'webm' };
+    setVideoConfig(webmConfig);
+    void handleRunVideoExport(webmConfig);
+  };
+
+  const sendResultToTool = async (
+    result: MediaExportResult | null,
+    targetSlug: typeof LENS_INSPECTOR_TARGET | typeof IMAGE_STUDIO_TARGET,
+    route: string
+  ) => {
+    if (!result) return;
+    const asset = await sharedAssetStore.acquireFromBlob({
+      blob: result.blob,
+      filename: result.filename,
+      mimeType: result.mimeType,
+      ownerId,
+      sessionId: 'media-studio-export',
+      retention: 'temporary',
+    });
+    const res = await handoffStore.dispatchToTool({
+      sourceOwner: ownerId,
+      targetSlug,
+      kind: 'file',
+      title: result.filename,
+      assetRefs: [
+        {
+          id: asset.id,
+          filename: asset.filename,
+          mimeType: asset.mimeType,
+          size: asset.size,
+          backend: asset.backend,
+          retention: asset.retention,
+        },
+      ],
+      mode: 'standalone',
+    });
+    if (res.ok) router.push(route);
+  };
+
+  const saveResultToClipboard = (result: MediaExportResult | null) => {
+    if (!result) return;
+    void clipboardStore
+      .addAssetItem({
+        blob: result.blob,
+        filename: result.filename,
+        mimeType: result.mimeType,
+        title: result.filename,
+        source: 'tool-output',
+        sourceLabel: 'Media Studio',
+      })
+      .then(res => {
+        if (res.ok) openClipboardDrawer();
+      });
   };
 
   const startLiveRecording = async (kind: 'mic' | 'screen') => {
@@ -756,12 +930,36 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
 
       {tab === 'video' && (
         <div className="space-y-3 rounded-2xl border border-n1-border bg-n1-surface p-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-semibold uppercase tracking-wide text-n1-text">
               Video, Compression &amp; GIF
             </h2>
-            <Badge variant="success">WebCodecs + GIF</Badge>
+            {configValidation ? (
+              <Badge variant={configValidation.supported ? 'success' : 'warning'}>
+                {configValidation.supported
+                  ? `Verified ${configValidation.width}×${configValidation.height} @ ${configValidation.fps}fps`
+                  : 'Check Config'}
+              </Badge>
+            ) : (
+              <Badge variant="muted">WebCodecs / GIF</Badge>
+            )}
           </div>
+
+          {configValidation && !configValidation.supported && (
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
+              {configValidation.reason || 'Requested encoder configuration is not supported in this browser.'}
+            </div>
+          )}
+          {configValidation &&
+            configValidation.supported &&
+            videoConfig.includeAudio &&
+            videoConfig.outputFormat !== 'gif' &&
+            !configValidation.audioSupported && (
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
+                {configValidation.warnings[0] ||
+                  'Browser audio encoder is unavailable for this container; export will save video track without re-encoded audio.'}
+              </div>
+            )}
 
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-1">
@@ -881,7 +1079,7 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
             <>
               <label className="block space-y-1">
                 <div className="flex justify-between">
-                  <span className="text-n1-text">Target Video Bitrate (Compression)</span>
+                  <span className="text-n1-text">Video quality and file size</span>
                   <span className="font-mono text-n1-text-muted">
                     {videoConfig.videoBitrateKbps} kbps
                   </span>
@@ -890,7 +1088,7 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
                   type="range"
                   min={350}
                   max={5000}
-                  step={100}
+                  step={50}
                   value={videoConfig.videoBitrateKbps}
                   onChange={e =>
                     setVideoConfig(v => ({ ...v, videoBitrateKbps: Number(e.target.value) }))
@@ -999,18 +1197,28 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
 
       {/* Runtime Capability Disclosure */}
       {capabilities && (
-        <div className="rounded-2xl border border-n1-border bg-n1-surface p-3 space-y-1.5 text-[11px] text-n1-text-muted">
-          <div className="font-semibold text-n1-text">Verified Browser Codec Support</div>
-          <div>
-            Audio out: <span className="font-mono text-n1-text">{capabilities.supportedAudioOutputs.join(', ')}</span>
+        <details className="rounded-xl border border-n1-border bg-n1-surface px-3 py-2 text-[11px] text-n1-text-muted">
+          <summary className="cursor-pointer font-medium text-n1-text select-none">
+            Details &amp; browser codec support
+          </summary>
+          <div className="mt-2 space-y-1 pt-2 border-t border-n1-border">
+            <div>
+              Audio out:{' '}
+              <span className="font-mono text-n1-text">
+                {capabilities.supportedAudioOutputs.join(', ')}
+              </span>
+            </div>
+            <div>
+              Video out:{' '}
+              <span className="font-mono text-n1-text">
+                {capabilities.supportedVideoOutputs.join(', ')}
+              </span>
+            </div>
+            {capabilities.disclosures.map((d, idx) => (
+              <p key={idx}>{d}</p>
+            ))}
           </div>
-          <div>
-            Video out: <span className="font-mono text-n1-text">{capabilities.supportedVideoOutputs.join(', ')}</span>
-          </div>
-          {capabilities.disclosures.map((d, idx) => (
-            <p key={idx}>{d}</p>
-          ))}
-        </div>
+        </details>
       )}
     </div>
   );
@@ -1024,10 +1232,10 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
             <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-n1-text">
               N1 Audio &amp; Video Studio
             </h1>
-            <Badge variant="success">100% Local · Web Audio + WebCodecs</Badge>
+            <Badge variant="success">100% Local Processing</Badge>
           </div>
           <p className="text-xs text-n1-text-muted">
-            Browser-local trim, normalize, fades, MP3/WAV/WebM/MP4/GIF transcoding, frame &amp; audio extraction, capture &amp; SRT/VTT subtitles.
+            Browser-local trim, normalize, fades, config-verified audio/video export, GIF, frame &amp; audio extraction, capture &amp; SRT/VTT subtitles.
           </p>
         </div>
 
@@ -1077,12 +1285,6 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
             </Button>
           )}
           <StudioPresetsPopover category="media" />
-          <Button type="button" size="sm" variant="ghost" onClick={() => openClipboardDrawer()}>
-            Clipboard
-          </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => openActivityDrawer()}>
-            Activity
-          </Button>
         </div>
       </header>
 
@@ -1165,79 +1367,26 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
             onDownloadExport={() => {
               if (exportResult) triggerBlobDownload(exportResult.blob, exportResult.filename);
             }}
-            onSendExportToLens={async () => {
-              if (!exportResult) return;
-              const asset = await sharedAssetStore.acquireFromBlob({
-                blob: exportResult.blob,
-                filename: exportResult.filename,
-                mimeType: exportResult.mimeType,
-                ownerId,
-                sessionId: 'media-studio-export',
-                retention: 'temporary',
-              });
-              const res = await handoffStore.dispatchToTool({
-                sourceOwner: ownerId,
-                targetSlug: LENS_INSPECTOR_TARGET,
-                kind: 'file',
-                title: exportResult.filename,
-                assetRefs: [
-                  {
-                    id: asset.id,
-                    filename: asset.filename,
-                    mimeType: asset.mimeType,
-                    size: asset.size,
-                    backend: asset.backend,
-                    retention: asset.retention,
-                  },
-                ],
-                mode: 'standalone',
-              });
-              if (res.ok) router.push('/inspect');
+            onSendExportToLens={() => void sendResultToTool(exportResult, LENS_INSPECTOR_TARGET, '/inspect')}
+            onSendExportToImageStudio={() => void sendResultToTool(exportResult, IMAGE_STUDIO_TARGET, '/studio/image')}
+            onSaveExportToClipboard={() => saveResultToClipboard(exportResult)}
+            extractedFrameResult={extractedFrameResult}
+            onDownloadExtractedFrame={() => {
+              if (extractedFrameResult) {
+                triggerBlobDownload(extractedFrameResult.blob, extractedFrameResult.filename);
+              }
             }}
-            onSendExportToImageStudio={async () => {
-              if (!exportResult) return;
-              const asset = await sharedAssetStore.acquireFromBlob({
-                blob: exportResult.blob,
-                filename: exportResult.filename,
-                mimeType: exportResult.mimeType,
-                ownerId,
-                sessionId: 'media-studio-export',
-                retention: 'temporary',
-              });
-              const res = await handoffStore.dispatchToTool({
-                sourceOwner: ownerId,
-                targetSlug: IMAGE_STUDIO_TARGET,
-                kind: 'file',
-                title: exportResult.filename,
-                assetRefs: [
-                  {
-                    id: asset.id,
-                    filename: asset.filename,
-                    mimeType: asset.mimeType,
-                    size: asset.size,
-                    backend: asset.backend,
-                    retention: asset.retention,
-                  },
-                ],
-                mode: 'standalone',
-              });
-              if (res.ok) router.push('/studio/image');
-            }}
-            onSaveExportToClipboard={() => {
-              if (!exportResult) return;
-              void clipboardStore
-                .addAssetItem({
-                  blob: exportResult.blob,
-                  filename: exportResult.filename,
-                  mimeType: exportResult.mimeType,
-                  title: exportResult.filename,
-                  source: 'tool-output',
-                  sourceLabel: 'Media Studio',
-                })
-                .then(res => {
-                  if (res.ok) openClipboardDrawer();
-                });
-            }}
+            onSendFrameToLens={() =>
+              void sendResultToTool(extractedFrameResult, LENS_INSPECTOR_TARGET, '/inspect')
+            }
+            onSendFrameToImageStudio={() =>
+              void sendResultToTool(extractedFrameResult, IMAGE_STUDIO_TARGET, '/studio/image')
+            }
+            onSaveFrameToClipboard={() => saveResultToClipboard(extractedFrameResult)}
+            jobFailure={jobFailure}
+            onRetryFailedJob={handleRetryFailedJob}
+            onFallbackExportWebm={handleFallbackExportWebm}
+            onDismissFailure={() => setJobFailure(null)}
           />
 
           <aside className="hidden lg:block">{renderInspectorControls()}</aside>

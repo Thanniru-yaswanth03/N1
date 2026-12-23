@@ -51,6 +51,7 @@ import {
   type FlowNodeDefinition,
 } from '../../lib/flow/types';
 import {
+  getFlowInputReadiness,
   parseAndValidateImportedFlow,
   serializeFlowGraphJson,
   validateFlowGraph,
@@ -484,6 +485,15 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
       return;
     }
 
+    const runReadiness = getFlowInputReadiness(targetGraph, stagedInputs.length);
+    if (!runReadiness.ready) {
+      toast({
+        variant: 'warning',
+        title: runReadiness.message || 'Choose at least one file to start.',
+      });
+      return;
+    }
+
     const runId = `flowrun_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     activeRunIdRef.current = runId;
     setIsRunning(true);
@@ -561,6 +571,10 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
   );
 
   const finalOutputs = runReport?.finalOutputs ?? [];
+  const inputReadiness = useMemo(
+    () => getFlowInputReadiness(graph, stagedInputs.length),
+    [graph, stagedInputs.length]
+  );
 
   return (
     <div className="space-y-4">
@@ -571,12 +585,28 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
             <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-n1-text">
               N1 Flow Visual Automation
             </h1>
-            <Badge variant={validation.valid ? 'success' : 'error'}>
-              {validation.valid ? 'Valid DAG' : `${validation.errors.length} Error(s)`}
+            <Badge
+              variant={
+                !validation.valid
+                  ? 'error'
+                  : !inputReadiness.ready
+                    ? 'warning'
+                    : 'success'
+              }
+            >
+              {!validation.valid
+                ? `${validation.errors.length} issue(s)`
+                : !inputReadiness.ready
+                  ? 'Steps connected · Add files'
+                  : graph.edges.length > 0
+                    ? 'Ready to run'
+                    : 'Ready to add steps'}
             </Badge>
           </div>
           <p className="text-xs text-n1-text-muted">
-            Compose local DAG workflows reusing Image, PDF, Dev, File, OCR &amp; Media engines — zero automatic execution on import.
+            {!inputReadiness.ready && validation.valid
+              ? inputReadiness.message
+              : 'Connect steps to process files on this device. Imported workflows wait until you run them.'}
           </p>
         </div>
 
@@ -635,7 +665,8 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
               type="button"
               size="sm"
               variant="primary"
-              disabled={!validation.valid}
+              disabled={!validation.valid || !inputReadiness.ready}
+              title={!inputReadiness.ready ? inputReadiness.message ?? undefined : undefined}
               onClick={() => void handleRunWorkflow()}
             >
               Run Workflow
@@ -698,10 +729,10 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
           >
             Export JSON
           </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => openClipboardDrawer()}>
+          <Button type="button" size="sm" variant="ghost" className="lg:hidden" onClick={() => openClipboardDrawer()}>
             Clipboard
           </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => openActivityDrawer()}>
+          <Button type="button" size="sm" variant="ghost" className="lg:hidden" onClick={() => openActivityDrawer()}>
             Activity
           </Button>
         </div>
@@ -794,9 +825,9 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
 
           <div className="space-y-1.5 border-t border-n1-border pt-2.5">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-n1-text">Operation Library</span>
+              <span className="font-semibold text-n1-text">Available steps</span>
               <span className="font-mono text-[11px] text-n1-text-muted">
-                {filteredCatalog.length} nodes
+                {filteredCatalog.length} steps
               </span>
             </div>
             <input
@@ -939,7 +970,19 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
             onDownloadArtifact={art => void handleDownloadArtifact(art)}
           />
 
-          {/* Final Collected Deliverables */}
+          {/* Final Collected Deliverables / Honest Empty Result State */}
+          {runReport && finalOutputs.length === 0 && !isRunning && (
+            <section
+              aria-label="Workflow Result"
+              className="rounded-2xl border border-n1-warning-border bg-n1-warning-soft/40 p-4 space-y-1.5 text-xs"
+            >
+              <div className="font-semibold text-n1-warning-text">No files processed</div>
+              <p className="text-[11px] text-n1-text-secondary">
+                {runReport.validationErrors?.[0] ||
+                  'This run produced no output files. Check your input files and step settings, then try again.'}
+              </p>
+            </section>
+          )}
           {finalOutputs.length > 0 && (
             <section
               aria-label="Workflow Final Deliverables"

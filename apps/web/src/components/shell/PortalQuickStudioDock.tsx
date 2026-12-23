@@ -31,11 +31,11 @@ const PILLAR_DETAIL: Record<
   },
   drop: {
     name: 'Drop Studio',
-    badge: 'Server-Mediated Ephemeral',
+    badge: 'Stored temporarily on N1',
     summary:
-      'Temporary server-stored transfers over HTTPS with salted bcryptjs passphrases, single-opening view limits, auto-expiry wipe, and 6-character recipient codes.',
+      'Upload files or text over HTTPS for temporary links with optional passwords, opening limits, and auto-expiry.',
     href: '/drop',
-    cta: 'Launch Drop →',
+    cta: 'Create a link →',
     accentClass: 'bg-n1-drop-soft text-n1-drop border-n1-drop-border',
   },
   board: {
@@ -73,10 +73,8 @@ const PILLAR_DETAIL: Record<
  */
 export function PortalQuickStudioDock({
   activePillar,
-  onSelectPillar,
 }: {
   activePillar: BrandPillar;
-  onSelectPillar: (pillar: BrandPillar) => void;
 }) {
   const { favorites: favSlugs, recentTools: recentSlugs } = useActivityPreferences();
 
@@ -142,44 +140,36 @@ export function PortalQuickStudioDock({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-          {(['core', 'drop', 'board', 'duel', 'tools'] as BrandPillar[]).map(pillar => {
-            const active = activePillar === pillar;
-            return (
-              <button
-                key={pillar}
-                type="button"
-                onClick={() => onSelectPillar(pillar)}
-                aria-label={`Preview ${pillar} module`}
-                aria-pressed={active}
-                className={cn(
-                  'min-h-[38px] px-2.5 py-1 rounded-lg border text-xs font-semibold capitalize transition-colors focus-ring cursor-pointer',
-                  active
-                    ? 'bg-n1-accent-soft text-n1-accent-text border-n1-accent-border'
-                    : 'bg-n1-surface-recessed text-n1-text-secondary border-n1-border-subtle hover:text-n1-text-primary'
-                )}
-              >
-                {pillar}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
             href={detail.href}
-            className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-n1-accent text-n1-bg text-xs font-bold inline-flex items-center hover:opacity-95 transition-opacity focus-ring"
+            className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-n1-accent text-n1-accent-fg text-xs font-semibold inline-flex items-center hover:bg-n1-accent-hover transition-colors focus-ring"
           >
             {detail.cta}
           </Link>
           <Link
-            href="/workspace"
-            className="min-h-[38px] px-3 py-1.5 rounded-lg border border-n1-border bg-n1-surface-raised text-xs font-semibold text-n1-text-primary hover:border-n1-accent-border inline-flex items-center focus-ring"
+            href="/board"
+            className="min-h-[40px] px-3 py-1.5 rounded-lg border border-n1-border bg-n1-surface-raised text-xs font-medium text-n1-text-primary hover:border-n1-accent-border inline-flex items-center focus-ring"
           >
-            Workspace
+            Board
           </Link>
           <Link
-            href="/dashboard"
-            className="min-h-[38px] px-3 py-1.5 rounded-lg border border-n1-border bg-n1-surface-raised text-xs font-semibold text-n1-text-primary hover:border-n1-accent-border inline-flex items-center focus-ring"
+            href="/duel"
+            className="min-h-[40px] px-3 py-1.5 rounded-lg border border-n1-border bg-n1-surface-raised text-xs font-medium text-n1-text-primary hover:border-n1-accent-border inline-flex items-center focus-ring"
           >
-            Dashboard
+            Duel
+          </Link>
+          <Link
+            href="/tools"
+            className="min-h-[40px] px-3 py-1.5 rounded-lg border border-n1-border bg-n1-surface-raised text-xs font-medium text-n1-text-primary hover:border-n1-accent-border inline-flex items-center focus-ring"
+          >
+            Tools
+          </Link>
+          <Link
+            href="/workspace"
+            className="min-h-[40px] px-3 py-1.5 rounded-lg border border-n1-border bg-n1-surface-raised text-xs font-medium text-n1-text-primary hover:border-n1-accent-border inline-flex items-center focus-ring"
+          >
+            Workspace
           </Link>
         </div>
       </div>

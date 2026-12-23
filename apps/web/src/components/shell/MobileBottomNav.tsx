@@ -59,6 +59,7 @@ export function MobileBottomNav() {
   }, []);
 
   useEffect(() => {
+    let blurTimer: number | null = null;
     const onFocusIn = (e: FocusEvent) => {
       const target = e.target as HTMLElement | null;
       if (
@@ -67,15 +68,33 @@ export function MobileBottomNav() {
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT')
       ) {
+        if (blurTimer !== null) {
+          window.clearTimeout(blurTimer);
+          blurTimer = null;
+        }
         setKeyboardOpen(true);
       }
     };
     const onFocusOut = () => {
-      setKeyboardOpen(false);
+      if (blurTimer !== null) window.clearTimeout(blurTimer);
+      // Delay slightly so tapping a form's submit button blurs the input without popping the fixed nav over the tap target mid-click
+      blurTimer = window.setTimeout(() => {
+        blurTimer = null;
+        const active = document.activeElement as HTMLElement | null;
+        if (
+          !active ||
+          (active.tagName !== 'INPUT' &&
+            active.tagName !== 'TEXTAREA' &&
+            active.tagName !== 'SELECT')
+        ) {
+          setKeyboardOpen(false);
+        }
+      }, 240);
     };
     window.addEventListener('focusin', onFocusIn);
     window.addEventListener('focusout', onFocusOut);
     return () => {
+      if (blurTimer !== null) window.clearTimeout(blurTimer);
       window.removeEventListener('focusin', onFocusIn);
       window.removeEventListener('focusout', onFocusOut);
     };

@@ -6,7 +6,7 @@ test.describe('N1 E2E: Participating, Duel Arena, and Study Board Suite', () => 
   }) => {
     // 1. Navigate to Quably Duel Hub
     await page.goto('/duel');
-    await expect(page.locator('h1', { hasText: 'Anonymous Multiplayer Quiz Arena' })).toBeVisible();
+    await expect(page.locator('h1', { hasText: /Challenge a friend to a quiz/i })).toBeVisible();
 
     // 2. Select Category (e.g. Python)
     const pythonBtn = page.locator('button', { hasText: 'Python' });
@@ -48,7 +48,7 @@ test.describe('N1 E2E: Participating, Duel Arena, and Study Board Suite', () => 
   }) => {
     // 1. Navigate to Study Board Hub
     await page.goto('/board');
-    await expect(page.locator('h1', { hasText: 'Collaborate Freely.' })).toBeVisible();
+    await expect(page.locator('h1', { hasText: /Start a shared whiteboard/i })).toBeVisible();
 
     // 2. Select Template (Flowchart or Mind Map)
     const mindMapCard = page.locator('text=Mind Map');

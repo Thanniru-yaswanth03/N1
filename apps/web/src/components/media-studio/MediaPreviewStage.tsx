@@ -4,7 +4,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { formatBytes } from '../../lib/utils';
-import type { MediaExportResult, MediaInspectionMeta } from '../../lib/media-studio/types';
+import type {
+  MediaExportResult,
+  MediaInspectionMeta,
+  MediaJobFailureState,
+} from '../../lib/media-studio/types';
 
 export interface MediaPreviewStageProps {
   mediaMeta: MediaInspectionMeta | null;
@@ -18,6 +22,15 @@ export interface MediaPreviewStageProps {
   onSendExportToLens: () => void;
   onSendExportToImageStudio: () => void;
   onSaveExportToClipboard: () => void;
+  extractedFrameResult?: MediaExportResult | null;
+  onDownloadExtractedFrame?: () => void;
+  onSendFrameToLens?: () => void;
+  onSendFrameToImageStudio?: () => void;
+  onSaveFrameToClipboard?: () => void;
+  jobFailure?: MediaJobFailureState | null;
+  onRetryFailedJob?: () => void;
+  onFallbackExportWebm?: () => void;
+  onDismissFailure?: () => void;
 }
 
 export function MediaPreviewStage({
@@ -32,9 +45,19 @@ export function MediaPreviewStage({
   onSendExportToLens,
   onSendExportToImageStudio,
   onSaveExportToClipboard,
+  extractedFrameResult = null,
+  onDownloadExtractedFrame,
+  onSendFrameToLens,
+  onSendFrameToImageStudio,
+  onSaveFrameToClipboard,
+  jobFailure = null,
+  onRetryFailedJob,
+  onFallbackExportWebm,
+  onDismissFailure,
 }: MediaPreviewStageProps) {
   const [sourceUrl, setSourceUrl] = useState<string | null>(null);
   const [exportUrl, setExportUrl] = useState<string | null>(null);
+  const [frameUrl, setFrameUrl] = useState<string | null>(null);
   const [playheadSec, setPlayheadSec] = useState<number>(0);
 
   const waveCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -64,6 +87,18 @@ export function MediaPreviewStage({
       setTimeout(() => URL.revokeObjectURL(url), 500);
     };
   }, [exportResult]);
+
+  useEffect(() => {
+    if (!extractedFrameResult) {
+      setFrameUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(extractedFrameResult.blob);
+    setFrameUrl(url);
+    return () => {
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+    };
+  }, [extractedFrameResult]);
 
   // Draw crisp responsive audio waveform highlighting trimmed range + playhead
   useEffect(() => {
@@ -196,20 +231,74 @@ export function MediaPreviewStage({
         </div>
       </section>
 
-      {/* Verified Output Preview & Compression Metrics */}
+      {/* Actionable Export Failure Card (separate from source recording & any prior PNG snapshot) */}
+      {jobFailure && (
+        <section
+          role="alert"
+          data-testid="media-export-failure"
+          aria-label="Export Failure Notice"
+          className="rounded-2xl border border-n1-error-border bg-n1-surface p-4 space-y-3"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Badge variant="error">Export Failed</Badge>
+                <h3 className="text-xs font-semibold text-n1-text">{jobFailure.title}</h3>
+              </div>
+              <p className="text-xs text-n1-text-muted">{jobFailure.summary}</p>
+            </div>
+            {onDismissFailure && (
+              <Button type="button" size="sm" variant="ghost" onClick={onDismissFailure}>
+                Dismiss
+              </Button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {onRetryFailedJob && (
+              <Button type="button" size="sm" variant="primary" onClick={onRetryFailedJob}>
+                Retry
+              </Button>
+            )}
+            {jobFailure.canExportWebm && onFallbackExportWebm && (
+              <Button type="button" size="sm" variant="secondary" onClick={onFallbackExportWebm}>
+                Export WebM
+              </Button>
+            )}
+          </div>
+
+          {jobFailure.technicalDetails && (
+            <details className="rounded-xl border border-n1-border bg-n1-surface-elevated px-3 py-2 text-[11px] text-n1-text-muted">
+              <summary className="cursor-pointer font-medium text-n1-text select-none">
+                Technical details
+              </summary>
+              <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-[11px] text-n1-text-secondary">
+                {jobFailure.technicalDetails}
+              </pre>
+            </details>
+          )}
+        </section>
+      )}
+
+      {/* Verified Audio/Video Output Preview & Compression Metrics */}
       {exportResult && exportUrl && (
         <section
           aria-label="Exported Media Output"
+          data-testid="media-export-output"
           className="rounded-2xl border border-n1-success-border bg-n1-surface p-4 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-xs font-semibold text-n1-text">{exportResult.filename}</h3>
-              <p className="text-[11px] font-mono text-n1-text-muted">
+              <div className="flex items-center gap-2">
+                <Badge variant="success">Exported Output</Badge>
+                <h3 className="text-xs font-semibold text-n1-text">{exportResult.filename}</h3>
+              </div>
+              <p className="text-[11px] font-mono text-n1-text-muted mt-0.5">
                 Input {formatBytes(exportResult.inputBytes)} → Output {formatBytes(exportResult.outputBytes)}
                 {sizeDeltaPct !== null ? ` (${sizeDeltaPct > 0 ? '+' : ''}${sizeDeltaPct}%)` : ''}
                 {exportResult.durationSec > 0 ? ` · ${exportResult.durationSec.toFixed(2)}s` : ''}
                 {exportResult.width && exportResult.height ? ` · ${exportResult.width}×${exportResult.height}` : ''}
+                {exportResult.codecUsed ? ` · ${exportResult.codecUsed}` : ''}
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -249,6 +338,60 @@ export function MediaPreviewStage({
           ) : (
             <audio src={exportUrl} controls className="w-full" />
           )}
+        </section>
+      )}
+
+      {/* Separate Captured Frame Snapshot Card (never masquerades as a video export) */}
+      {extractedFrameResult && frameUrl && (
+        <section
+          aria-label="Extracted Frame Snapshot"
+          data-testid="media-frame-output"
+          className="rounded-2xl border border-n1-border bg-n1-surface p-4 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <Badge variant="muted">
+                  {`Previous export · ${extractedFrameResult.mimeType === 'image/png' ? 'PNG' : extractedFrameResult.mimeType.split('/')[1]?.toUpperCase() || 'FRAME'}`}
+                </Badge>
+                <h3 className="text-xs font-semibold text-n1-text">{extractedFrameResult.filename}</h3>
+              </div>
+              <p className="text-[11px] font-mono text-n1-text-muted mt-0.5">
+                Captured frame snapshot (separate from video/audio export) · {formatBytes(extractedFrameResult.outputBytes)}
+                {extractedFrameResult.width && extractedFrameResult.height
+                  ? ` · ${extractedFrameResult.width}×${extractedFrameResult.height}`
+                  : ''}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {onDownloadExtractedFrame && (
+                <Button type="button" size="sm" variant="secondary" onClick={onDownloadExtractedFrame}>
+                  Download Frame
+                </Button>
+              )}
+              {onSaveFrameToClipboard && (
+                <Button type="button" size="sm" variant="ghost" onClick={onSaveFrameToClipboard}>
+                  Clipboard
+                </Button>
+              )}
+              {onSendFrameToLens && (
+                <Button type="button" size="sm" variant="ghost" onClick={onSendFrameToLens}>
+                  Inspect in Lens
+                </Button>
+              )}
+              {onSendFrameToImageStudio && (
+                <Button type="button" size="sm" variant="ghost" onClick={onSendFrameToImageStudio}>
+                  Image Studio
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <img
+            src={frameUrl}
+            alt={extractedFrameResult.filename}
+            className="max-h-[220px] rounded-xl border border-n1-border bg-n1-bg object-contain mx-auto"
+          />
         </section>
       )}
     </div>

@@ -82,5 +82,34 @@ export interface MediaExportResult {
   outputBytes: number;
   width?: number;
   height?: number;
+  exportCategory?: 'audio' | 'video' | 'frame';
+  codecUsed?: string;
   warnings: string[];
+}
+
+export interface VideoExportConfigValidation {
+  supported: boolean;
+  videoSupported: boolean;
+  audioSupported: boolean;
+  width: number;
+  height: number;
+  fps: number;
+  bitrateBps: number;
+  outputFormat: VideoOutputFormat;
+  selectedVideoCodec?: string;
+  selectedAudioCodec?: string;
+  hardwareAcceleration?: 'no-preference' | 'prefer-hardware' | 'prefer-software';
+  reason?: string;
+  warnings: string[];
+}
+
+export interface MediaJobFailureState {
+  jobId: string;
+  jobType: 'video' | 'audio' | 'frame' | 'extract-audio';
+  requestedFormat?: VideoOutputFormat | AudioOutputFormat;
+  title: string;
+  summary: string;
+  technicalDetails: string;
+  canRetry: boolean;
+  canExportWebm: boolean;
 }

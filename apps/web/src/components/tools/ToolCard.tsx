@@ -4,7 +4,6 @@ import React from 'react';
 import Link from 'next/link';
 import { ToolDefinition } from '../../types/tool';
 import { ToolIcon } from './ToolIcons';
-import { Badge } from '../ui/Badge';
 import { cn } from '../../lib/utils';
 
 interface ToolCardProps {
@@ -76,20 +75,6 @@ export function ToolCard({
               <h3 className="text-sm sm:text-base font-semibold text-n1-text-primary group-hover:text-n1-tools transition-colors truncate">
                 {tool.title}
               </h3>
-              {tool.badge && (
-                <Badge
-                  variant={
-                    tool.badge === 'Popular'
-                      ? 'gold'
-                      : tool.badge === 'New'
-                      ? 'primary'
-                      : 'outline'
-                  }
-                  size="sm"
-                >
-                  {tool.badge}
-                </Badge>
-              )}
             </div>
             <p className="text-xs text-n1-text-secondary line-clamp-1 mt-0.5">
               {tool.shortDescription}
@@ -167,21 +152,6 @@ export function ToolCard({
           </div>
 
           <div className="flex items-center gap-1.5">
-            {tool.badge && (
-              <Badge
-                variant={
-                  tool.badge === 'Popular'
-                    ? 'gold'
-                    : tool.badge === 'New'
-                    ? 'primary'
-                    : 'outline'
-                }
-                size="sm"
-              >
-                {tool.badge}
-              </Badge>
-            )}
-
             {onToggleFavorite && (
               <button
                 type="button"

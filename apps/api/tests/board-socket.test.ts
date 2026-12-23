@@ -891,7 +891,7 @@ describe('N1 Phase 16: Study Board Real-Time WebSocket Synchronization', () => {
     const selfKickErrPromise = waitForMessage(wsAdmin, 'ERROR');
     wsAdmin.send(JSON.stringify({ type: 'KICK_USER', targetUserId: adminId }));
     const selfErr = await selfKickErrPromise;
-    expect(selfErr.message.toLowerCase()).toContain('cannot kick yourself');
+    expect(selfErr.message.toLowerCase()).toContain('cannot remove your own session');
 
     // Attempt 3: Admin kicks disruptive participant
     const kickedPromise = waitForMessage(wsTroll, 'KICKED');
@@ -959,7 +959,7 @@ describe('N1 Phase 16: Study Board Real-Time WebSocket Synchronization', () => {
     const kickCreatorErrPromise = waitForMessage(wsStudent, 'ERROR');
     wsStudent.send(JSON.stringify({ type: 'KICK_USER', targetUserId: adminId }));
     const creatorKickErr = await kickCreatorErrPromise;
-    expect(creatorKickErr.message).toContain('room creator cannot be kicked');
+    expect(creatorKickErr.message).toContain('The host cannot be removed from this board.');
   });
 
   it('persists chat messages to MongoDB and delivers history to newly joined participants', async () => {

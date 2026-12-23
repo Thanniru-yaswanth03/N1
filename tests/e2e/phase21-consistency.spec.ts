@@ -7,7 +7,7 @@ test.describe('Phase 21: Privacy Accuracy, Catalog, Shortcuts & Dashboard Access
     page,
   }) => {
     await page.goto(`${WEB_URL}/`, { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { level: 1, name: /Temporary file sharing/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Share files, edit photos and work together/i })).toBeVisible();
     await expect(page.locator('text=Share without trace.')).toHaveCount(0);
     await expect(page.locator('kbd', { hasText: 'Ctrl+K' }).first()).toBeVisible();
 
@@ -68,7 +68,8 @@ test.describe('Phase 21: Privacy Accuracy, Catalog, Shortcuts & Dashboard Access
     await expect(textarea).toBeVisible({ timeout: 10000 });
     await textarea.fill('{"phase21":"copied"}');
 
-    await page.getByRole('button', { name: 'Duplicate JSON Formatter' }).first().click();
+    await page.getByRole('button', { name: 'Actions for JSON Formatter' }).first().click();
+    await page.getByRole('menuitem', { name: 'Duplicate JSON Formatter' }).click();
     await expect(page.locator('textarea').first()).toHaveValue('{"phase21":"copied"}');
 
     // Editing duplicate leaves original tab state intact
@@ -78,7 +79,11 @@ test.describe('Phase 21: Privacy Accuracy, Catalog, Shortcuts & Dashboard Access
 
     await page.goto(`${WEB_URL}/workspace?tool=image-converter`, { waitUntil: 'domcontentloaded' });
     await expect(
-      page.getByRole('button', { name: 'Open another Image Converter instance' })
+      page.getByRole('button', { name: 'Actions for Image Converter' }).first()
     ).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: 'Actions for Image Converter' }).first().click();
+    await expect(
+      page.getByRole('menuitem', { name: 'Open another Image Converter instance' })
+    ).toBeVisible({ timeout: 5000 });
   });
 });

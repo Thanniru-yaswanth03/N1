@@ -214,10 +214,10 @@ export function PdfStudioWorkbench({ instanceId }: { instanceId?: string }) {
           )}
 
           <StudioPresetsPopover category="pdf" />
-          <Button size="sm" variant="ghost" onClick={() => openClipboardDrawer()}>
+          <Button size="sm" variant="ghost" className="lg:hidden" onClick={() => openClipboardDrawer()}>
             Clipboard
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => openActivityDrawer()}>
+          <Button size="sm" variant="ghost" className="lg:hidden" onClick={() => openActivityDrawer()}>
             Activity
           </Button>
           <Link href="/studio/ocr">
@@ -228,47 +228,98 @@ export function PdfStudioWorkbench({ instanceId }: { instanceId?: string }) {
         </div>
       </header>
 
-      {/* Export Output Summary Banner (When ready) */}
+      {/* Export Output Summary Banner (clearly separates fresh vs stale previous export) */}
       {snapshot.lastExportResult && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-n1-success-border bg-n1-success-soft/40 text-xs">
-          <span className="font-mono text-n1-success-text font-semibold">
-            Ready: {snapshot.lastExportResult.filename} ({snapshot.lastExportResult.pageCount} pages ·{' '}
-            {(snapshot.lastExportResult.byteSize / 1024).toFixed(1)} KB)
-          </span>
+        <div
+          data-testid="pdf-export-banner"
+          data-export-stale={snapshot.isExportStale ? 'true' : 'false'}
+          className={`flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs ${
+            snapshot.isExportStale
+              ? 'border-n1-warning-border bg-n1-warning-soft/50'
+              : 'border-n1-success-border bg-n1-success-soft/40'
+          }`}
+        >
+          <div className="space-y-0.5 min-w-0">
+            <span
+              className={`font-mono font-semibold block ${
+                snapshot.isExportStale ? 'text-n1-warning-text' : 'text-n1-success-text'
+              }`}
+            >
+              {snapshot.isExportStale ? 'Previous export' : 'Ready'}: {snapshot.lastExportResult.filename} (
+              {snapshot.lastExportResult.pageCount} {snapshot.lastExportResult.pageCount === 1 ? 'page' : 'pages'} ·{' '}
+              {(snapshot.lastExportResult.byteSize / 1024).toFixed(1)} KB)
+            </span>
+            {snapshot.isExportStale && (
+              <span className="text-[11px] text-n1-text-secondary block">
+                You changed this PDF. Export again to include your edits.
+              </span>
+            )}
+          </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() => {
-                const b = controller.getLastExportBlob();
-                if (!b) return;
-                const url = URL.createObjectURL(b);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = snapshot.lastExportResult!.filename;
-                a.click();
-                setTimeout(() => URL.revokeObjectURL(url), 4000);
-              }}
-            >
-              Download Output
-            </Button>
+            {snapshot.isExportStale ? (
+              <>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled={snapshot.isBusy || snapshot.pages.length === 0}
+                  onClick={() => void controller.runExportEditedPdf()}
+                >
+                  Export updated PDF ({snapshot.pages.length}p)
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    const b = controller.getLastExportBlob();
+                    if (!b) return;
+                    const url = URL.createObjectURL(b);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = snapshot.lastExportResult!.filename;
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 4000);
+                  }}
+                >
+                  Download previous ({snapshot.lastExportResult.pageCount}p)
+                </Button>
+              </>
+            ) : (
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => {
+                  const b = controller.getLastExportBlob();
+                  if (!b) return;
+                  const url = URL.createObjectURL(b);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = snapshot.lastExportResult!.filename;
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(url), 4000);
+                }}
+              >
+                Download Output
+              </Button>
+            )}
             <Button
               size="sm"
               variant="secondary"
-              onClick={() => {
-                const b = controller.getLastExportBlob();
-                if (b) void handleSendOutputToLens(b, snapshot.lastExportResult!.filename);
-              }}
-            >
-              Verify in N1 Lens →
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
+              disabled={snapshot.isBusy}
               onClick={async () => {
-                const b = controller.getLastExportBlob();
-                if (!b) return;
-                const file = new File([b], snapshot.lastExportResult!.filename, { type: 'application/pdf' });
+                const fresh = await controller.ensureFreshExport();
+                if (fresh) await handleSendOutputToLens(fresh.blob, fresh.filename);
+              }}
+            >
+              {snapshot.isExportStale ? 'Export & Verify in N1 Lens →' : 'Verify in N1 Lens →'}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={snapshot.isBusy}
+              onClick={async () => {
+                const fresh = await controller.ensureFreshExport();
+                if (!fresh) return;
+                const file = new File([fresh.blob], fresh.filename, { type: 'application/pdf' });
                 const res = await dispatchFilesToDropStaging({
                   sourceOwner: 'pdf-studio',
                   files: [file],
@@ -283,10 +334,11 @@ export function PdfStudioWorkbench({ instanceId }: { instanceId?: string }) {
             <Button
               size="sm"
               variant="ghost"
+              disabled={snapshot.isBusy}
               onClick={async () => {
-                const b = controller.getLastExportBlob();
-                if (!b) return;
-                const file = new File([b], snapshot.lastExportResult!.filename, { type: 'application/pdf' });
+                const fresh = await controller.ensureFreshExport();
+                if (!fresh) return;
+                const file = new File([fresh.blob], fresh.filename, { type: 'application/pdf' });
                 const res = await dispatchToPairQueue({
                   sourceOwner: 'pdf-studio',
                   files: [file],

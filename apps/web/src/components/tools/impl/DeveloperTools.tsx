@@ -9,6 +9,13 @@ import {
 } from '../../../lib/workspace/instance-state';
 import { useIncomingToolHandoff } from '../../../lib/handoff/handoff-store';
 import { clipboardStore } from '../../../lib/clipboard/clipboard-store';
+import { formatJsonLossless } from '../../../lib/developer-studio/lossless-json';
+import {
+  formatDateToLocalDatetimeInput,
+  getBrowserTimezoneLabel,
+  parseEpochTimestampInput,
+  parseLocalDatetimeInput,
+} from '../../../lib/text-and-time';
 // ── MD5 Pure Client-Side Implementation ──────────────────────────────────────
 function md5(string: string): string {
   function rotateLeft(lValue: number, iShiftBits: number) {
@@ -159,11 +166,12 @@ function md5(string: string): string {
 }
 
 // ── 1. JSON Formatter & Validator ───────────────────────────────────────────
+
 export function JsonFormatterTool() {
   const workspaceMeta = useWorkspaceInstanceMeta();
   const isNarrowPane = Boolean(workspaceMeta?.isNarrowPane);
   const [input, setInput] = useWorkspaceScopedState('json_input', '{\n  "name": "N1 Platform",\n  "privacy": "First",\n  "features": ["Drop", "Tools", "Zero-Budget"],\n  "active": true\n}');
-  const [indent, setIndent] = useWorkspaceScopedState<number>('json_indent', 2);
+  const [indent, setIndent] = useWorkspaceScopedState<2 | 4 | 'minify'>('json_indent', 2);
   const [copied, setCopied] = useState(false);
 
   useIncomingToolHandoff('json-formatter', handoff => {
@@ -172,24 +180,26 @@ export function JsonFormatterTool() {
     }
   });
 
-  const { formatted, error, isValid } = useMemo(() => {
-    if (!input.trim()) return { formatted: '', error: null, isValid: true };
-    try {
-      const parsed = JSON.parse(input);
-      return { formatted: JSON.stringify(parsed, null, indent), error: null, isValid: true };
-    } catch (err: unknown) {
-      return { formatted: '', error: (err as Error).message, isValid: false };
+  const { formatted, error, isValid, duplicateWarnings } = useMemo(() => {
+    if (!input.trim()) {
+      return { formatted: '', error: null, isValid: true, duplicateWarnings: [] };
     }
+    const res = formatJsonLossless(input, indent);
+    if (!res.ok) {
+      return {
+        formatted: '',
+        error: res.error?.message || 'Invalid JSON syntax',
+        isValid: false,
+        duplicateWarnings: [],
+      };
+    }
+    return {
+      formatted: res.formatted,
+      error: null,
+      isValid: true,
+      duplicateWarnings: res.duplicateWarnings,
+    };
   }, [input, indent]);
-
-  const handleMinify = () => {
-    try {
-      const parsed = JSON.parse(input);
-      setInput(JSON.stringify(parsed));
-    } catch {
-      // Ignore invalid JSON on minify
-    }
-  };
 
   const handleCopy = () => {
     if (formatted) {
@@ -199,15 +209,27 @@ export function JsonFormatterTool() {
     }
   };
 
+  const handleDownload = () => {
+    if (!formatted) return;
+    const blob = new Blob([formatted], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = indent === 'minify' ? 'formatted.min.json' : 'formatted.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
+
   return (
     <div className="space-y-4">
       {/* Controls Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)]">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <span className="text-xs font-medium text-[var(--color-text-secondary)]">Indentation:</span>
-          {[2, 4].map(n => (
+          <span className="text-xs font-medium text-[var(--color-text-secondary)]">Format:</span>
+          {([2, 4] as const).map(n => (
             <button
               key={n}
+              type="button"
               onClick={() => setIndent(n)}
               className={`px-2.5 py-1 text-xs rounded-md border font-mono transition-colors ${
                   indent === n
@@ -218,7 +240,12 @@ export function JsonFormatterTool() {
               {n} spaces
             </button>
           ))}
-          <Button variant="secondary" size="sm" onClick={handleMinify} disabled={!isValid || !input.trim()}>
+          <Button
+            variant={indent === 'minify' ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setIndent(prev => (prev === 'minify' ? 2 : 'minify'))}
+            disabled={!isValid || !input.trim()}
+          >
             Minify JSON
           </Button>
         </div>
@@ -227,6 +254,11 @@ export function JsonFormatterTool() {
           {input.trim() && (
             <Badge variant={isValid ? 'success' : 'error'}>
               {isValid ? 'Valid JSON' : 'Syntax Error'}
+            </Badge>
+          )}
+          {duplicateWarnings.length > 0 && (
+            <Badge variant="warning">
+              {duplicateWarnings.length} Duplicate Key{duplicateWarnings.length > 1 ? 's' : ''}
             </Badge>
           )}
           <Button variant="secondary" size="sm" onClick={() => setInput('')}>
@@ -241,7 +273,7 @@ export function JsonFormatterTool() {
               clipboardStore.addTextItem({
                 text: formatted,
                 type: 'json',
-                title: 'Formatted JSON',
+                title: indent === 'minify' ? 'Minified JSON' : 'Formatted JSON',
                 source: 'tool-output',
                 sourceLabel: 'JSON Formatter',
               });
@@ -249,11 +281,35 @@ export function JsonFormatterTool() {
           >
             + Shelf
           </Button>
+          <Button variant="secondary" size="sm" onClick={handleDownload} disabled={!formatted}>
+            Download
+          </Button>
           <Button variant="primary" size="sm" onClick={handleCopy} disabled={!formatted}>
-            {copied ? 'Copied!' : 'Copy Formatted'}
+            {copied ? 'Copied!' : indent === 'minify' ? 'Copy Minified' : 'Copy Formatted'}
           </Button>
         </div>
       </div>
+
+      {duplicateWarnings.length > 0 && (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200 space-y-1"
+        >
+          <p className="font-semibold">
+            Duplicate object keys detected (all members preserved verbatim in output):
+          </p>
+          <ul className="list-disc pl-5 font-mono text-[11px]">
+            {duplicateWarnings.slice(0, 6).map((w, idx) => (
+              <li key={`${w.path}-${w.line}-${idx}`}>
+                &ldquo;{w.key}&rdquo; at {w.path} (line {w.line}, col {w.column})
+              </li>
+            ))}
+            {duplicateWarnings.length > 6 && (
+              <li>...and {duplicateWarnings.length - 6} more duplicate key(s).</li>
+            )}
+          </ul>
+        </div>
+      )}
 
       {/* Editor Grid */}
       <div className={isNarrowPane ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 lg:grid-cols-2 gap-4'}>
@@ -275,7 +331,7 @@ export function JsonFormatterTool() {
         {/* Output Pane */}
         <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
           <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] flex items-center justify-between text-xs font-semibold text-[var(--color-text-secondary)]">
-            <span>FORMATTED PREVIEW</span>
+            <span>{indent === 'minify' ? 'MINIFIED PREVIEW' : 'FORMATTED PREVIEW'}</span>
             {isValid && formatted && (
               <span className="font-mono text-[11px] text-emerald-400">
                 {formatted.split('\n').length} lines
@@ -909,47 +965,36 @@ export function HashGeneratorTool() {
 // ── 8. Timestamp Converter ──────────────────────────────────────────────────
 export function TimestampConverterTool() {
   const [nowSec, setNowSec] = useState<number | null>(null);
+  const [timezoneLabel, setTimezoneLabel] = useState<string>('Local');
   const [epochInput, setEpochInput] = useWorkspaceScopedState<string>('ts_epoch', '');
   const [dateInput, setDateInput] = useWorkspaceScopedState<string>('ts_date', '');
 
   useIncomingToolHandoff('timestamp-converter', handoff => {
     if (handoff.textPayload !== undefined) {
       const val = handoff.textPayload.trim();
-      if (/^\d{10,13}$/.test(val)) {
+      if (/^-?\d{1,16}$/.test(val)) {
         setEpochInput(val);
       } else {
-        setDateInput(val.slice(0, 16));
+        const parsed = parseLocalDatetimeInput(val);
+        setDateInput(parsed.ok ? formatDateToLocalDatetimeInput(parsed.date, true) : val.slice(0, 19));
       }
     }
   });
 
   useEffect(() => {
-    const now = Date.now();
-    const initialSec = Math.floor(now / 1000);
+    const nowMs = Date.now();
+    const initialSec = Math.floor(nowMs / 1000);
+    const alignedDate = new Date(initialSec * 1000);
+    setTimezoneLabel(getBrowserTimezoneLabel());
     setNowSec(initialSec);
-    setEpochInput((prev) => prev || String(initialSec));
-    setDateInput((prev) => prev || new Date(now).toISOString().slice(0, 16));
+    setEpochInput(prev => (prev === '' ? String(initialSec) : prev));
+    setDateInput(prev => (prev === '' ? formatDateToLocalDatetimeInput(alignedDate, true) : prev));
     const timer = setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  const parsedEpochDate = useMemo(() => {
-    const num = Number(epochInput.trim());
-    if (isNaN(num) || !num) return null;
-    // Auto-detect seconds vs milliseconds
-    const ms = num < 10000000000 ? num * 1000 : num;
-    return new Date(ms);
-  }, [epochInput]);
-
-  const convertedDateToEpoch = useMemo(() => {
-    if (!dateInput) return null;
-    const d = new Date(dateInput);
-    if (isNaN(d.getTime())) return null;
-    return {
-      sec: Math.floor(d.getTime() / 1000),
-      ms: d.getTime(),
-    };
-  }, [dateInput]);
+  const parsedEpoch = useMemo(() => parseEpochTimestampInput(epochInput), [epochInput]);
+  const convertedDateToEpoch = useMemo(() => parseLocalDatetimeInput(dateInput), [dateInput]);
 
   return (
     <div className="space-y-6">
@@ -957,7 +1002,7 @@ export function TimestampConverterTool() {
       <div className="p-6 rounded-2xl border border-n1-accent-border bg-n1-accent-soft flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
           <span className="text-xs uppercase tracking-wider text-n1-accent-text font-semibold block mb-1">
-            Current Unix Epoch Timestamp
+            Current Unix Epoch Timestamp ({timezoneLabel})
           </span>
           <div className="text-3xl sm:text-4xl font-mono font-bold text-n1-text-primary tracking-tight">
             {nowSec ?? '—'}
@@ -979,50 +1024,65 @@ export function TimestampConverterTool() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Epoch to Date */}
         <div className="p-5 rounded-xl border border-n1-border-subtle bg-n1-surface space-y-4">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-n1-text-secondary">
-            Epoch Timestamp &rarr; Human Date
-          </h4>
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-n1-text-secondary">
+              Epoch Timestamp &rarr; Human Date
+            </h4>
+            {parsedEpoch.ok && (
+              <span className="text-[10px] font-mono uppercase text-n1-text-muted">
+                {parsedEpoch.unit}
+              </span>
+            )}
+          </div>
           <input
             type="text"
+            aria-label="Unix epoch timestamp"
             value={epochInput}
             onChange={e => setEpochInput(e.target.value)}
-            placeholder="e.g. 1774868000"
+            placeholder="e.g. 0 or 1704067200000"
             className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-accent-text focus:outline-none focus:border-n1-accent"
           />
 
-          {parsedEpochDate && !isNaN(parsedEpochDate.getTime()) ? (
+          {parsedEpoch.ok ? (
             <div className="space-y-2 text-xs font-mono pt-2 border-t border-n1-border-subtle">
               <div>
                 <span className="text-n1-text-muted block text-[10px]">UTC Time:</span>
-                <span className="text-n1-text-primary">{parsedEpochDate.toUTCString()}</span>
+                <span className="text-n1-text-primary">{parsedEpoch.date.toUTCString()}</span>
               </div>
               <div>
-                <span className="text-n1-text-muted block text-[10px]">Local Time:</span>
-                <span className="text-n1-tools">{parsedEpochDate.toString()}</span>
+                <span className="text-n1-text-muted block text-[10px]">Local Time ({timezoneLabel}):</span>
+                <span className="text-n1-tools">{parsedEpoch.date.toString()}</span>
               </div>
               <div>
-                <span className="text-n1-text-muted block text-[10px]">ISO 8601:</span>
-                <span className="text-n1-accent-text">{parsedEpochDate.toISOString()}</span>
+                <span className="text-n1-text-muted block text-[10px]">ISO 8601 (UTC):</span>
+                <span className="text-n1-accent-text">{parsedEpoch.date.toISOString()}</span>
               </div>
             </div>
           ) : (
-            <p className="text-xs text-n1-error-text">Invalid timestamp format.</p>
+            <p role="alert" className="text-xs text-n1-error-text">{parsedEpoch.error}</p>
           )}
         </div>
 
         {/* Date to Epoch */}
         <div className="p-5 rounded-xl border border-n1-border-subtle bg-n1-surface space-y-4">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-n1-text-secondary">
-            Human Date &rarr; Epoch Timestamp
-          </h4>
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-n1-text-secondary">
+              Human Date &rarr; Epoch Timestamp
+            </h4>
+            <span className="text-[10px] font-mono text-n1-text-muted">
+              Interpreted in {timezoneLabel}
+            </span>
+          </div>
           <input
             type="datetime-local"
+            step="1"
+            aria-label={`Local date and time (${timezoneLabel})`}
             value={dateInput}
             onChange={e => setDateInput(e.target.value)}
             className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-accent-text focus:outline-none focus:border-n1-accent"
           />
 
-          {convertedDateToEpoch ? (
+          {convertedDateToEpoch.ok ? (
             <div className="space-y-2 text-xs font-mono pt-2 border-t border-n1-border-subtle">
               <div>
                 <span className="text-n1-text-muted block text-[10px]">Seconds (Unix):</span>
@@ -1032,9 +1092,13 @@ export function TimestampConverterTool() {
                 <span className="text-n1-text-muted block text-[10px]">Milliseconds:</span>
                 <span className="text-n1-accent-text select-all">{convertedDateToEpoch.ms}</span>
               </div>
+              <div>
+                <span className="text-n1-text-muted block text-[10px]">ISO 8601 (UTC):</span>
+                <span className="text-n1-text-secondary">{convertedDateToEpoch.date.toISOString()}</span>
+              </div>
             </div>
           ) : (
-            <p className="text-xs text-rose-400">Invalid date input.</p>
+            <p role="alert" className="text-xs text-n1-error-text">{convertedDateToEpoch.error}</p>
           )}
         </div>
       </div>

@@ -11,10 +11,10 @@ test.describe('N1 2.0 Phase 04: Adaptive Application Shell, Portal & Responsive 
     const dock = page.getByTestId('portal-quick-studio-dock');
     await expect(dock).toBeVisible();
 
-    // Selecting pillar in Quick Studio Dock updates Spatial Core state & CTA
-    await page.getByRole('button', { name: 'Preview drop module' }).click();
+    // Selecting Drop inside Spatial Core updates the Quick Studio Dock & CTA
+    await page.getByTestId('n1-spatial-core').getByRole('button', { name: 'Drop', exact: true }).click();
     await expect(dock).toContainText('Drop Studio');
-    await expect(dock).toContainText('Server-Mediated Ephemeral');
+    await expect(dock).toContainText('Stored temporarily on N1');
     await expect(
       page.getByTestId('n1-spatial-core').getByRole('button', { name: 'Drop', exact: true })
     ).toHaveAttribute('aria-pressed', 'true');

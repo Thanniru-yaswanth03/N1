@@ -1,67 +1,79 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
+import {
+  calculateAgeFromIsoDate,
+  calculateDiscountBreakdown,
+  calculateGstBreakdown,
+  calculateLoanEmi,
+  calculatePercentChange,
+  calculatePercentOf,
+  calculateWhatPercentOf,
+  formatInrAmount,
+  formatLocalIsoDate,
+} from '../../../lib/calculators';
 import { useWorkspaceScopedState } from '../../../lib/workspace/instance-state';
+
+function toInputText(value: string | number | null | undefined): string {
+  return value === null || value === undefined ? '' : String(value);
+}
 
 // ── 1. GST Calculator ───────────────────────────────────────────────────────
 export function GstCalculatorTool() {
-  const [amount, setAmount] = useWorkspaceScopedState<number>('gst_amount', 10000);
-  const [rate, setRate] = useWorkspaceScopedState<number>('gst_rate', 18);
+  const uid = useId();
+  const [amount, setAmount] = useWorkspaceScopedState<string | number>('gst_amount', '1000');
+  const [rate, setRate] = useWorkspaceScopedState<string | number>('gst_rate', '18');
   const [isInclusive, setIsInclusive] = useWorkspaceScopedState<boolean>('gst_inclusive', false);
 
-  const rates = [3, 5, 12, 18, 28];
+  const rates = [0, 3, 5, 12, 18, 28];
 
-  const result = useMemo(() => {
-    const val = Number(amount) || 0;
-    const r = Number(rate) || 0;
+  const amountText = toInputText(amount);
+  const rateText = toInputText(rate);
 
-    if (isInclusive) {
-      // GST is already included in amount
-      const base = (val * 100) / (100 + r);
-      const gst = val - base;
-      return {
-        baseAmount: base,
-        gstAmount: gst,
-        cgst: gst / 2,
-        sgst: gst / 2,
-        totalAmount: val,
-      };
-    } else {
-      // GST is to be added
-      const gst = (val * r) / 100;
-      return {
-        baseAmount: val,
-        gstAmount: gst,
-        cgst: gst / 2,
-        sgst: gst / 2,
-        totalAmount: val + gst,
-      };
-    }
-  }, [amount, rate, isInclusive]);
+  const result = useMemo(
+    () => calculateGstBreakdown(amountText, rateText, isInclusive),
+    [amountText, rateText, isInclusive]
+  );
+
+  const numericRate = Number(rateText);
+  const halfRateLabel = Number.isFinite(numericRate) && numericRate >= 0 ? `${numericRate / 2}%` : '—';
 
   return (
     <div className="space-y-6">
       <div className="p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-2">
-              Initial Amount (₹ / $)
+            <label
+              htmlFor={`${uid}-gst-amount`}
+              className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-2"
+            >
+              Initial Amount (₹)
             </label>
             <input
+              id={`${uid}-gst-amount`}
               type="number"
               min="0"
-              value={amount}
-              onChange={e => setAmount(Number(e.target.value))}
+              step="any"
+              value={amountText}
+              onChange={e => setAmount(e.target.value)}
+              aria-invalid={Boolean(result.errors.amount)}
+              aria-describedby={result.errors.amount ? `${uid}-gst-amount-err` : undefined}
               className="w-full p-3 rounded-lg border border-n1-border bg-n1-surface-raised text-lg font-mono font-bold text-n1-text-primary focus:outline-none focus:border-n1-accent"
             />
+            {result.errors.amount && (
+              <p id={`${uid}-gst-amount-err`} role="alert" className="mt-1.5 text-xs text-n1-error-text">
+                {result.errors.amount}
+              </p>
+            )}
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2">
+            <span className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2">
               Calculation Type
-            </label>
+            </span>
             <div className="grid grid-cols-2 gap-2">
               <button
+                type="button"
                 onClick={() => setIsInclusive(false)}
                 className={`py-3 text-xs font-semibold rounded-lg border transition-colors ${
                   !isInclusive
@@ -72,6 +84,7 @@ export function GstCalculatorTool() {
                 GST Exclusive (+ Add GST)
               </button>
               <button
+                type="button"
                 onClick={() => setIsInclusive(true)}
                 className={`py-3 text-xs font-semibold rounded-lg border transition-colors ${
                   isInclusive
@@ -85,17 +98,42 @@ export function GstCalculatorTool() {
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2">
-            Tax Slab Rate (%)
-          </label>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor={`${uid}-gst-rate`}
+              className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary"
+            >
+              Tax Slab Rate (%)
+            </label>
+            <div className="w-28">
+              <input
+                id={`${uid}-gst-rate`}
+                type="number"
+                min="0"
+                max="100"
+                step="any"
+                value={rateText}
+                onChange={e => setRate(e.target.value)}
+                aria-invalid={Boolean(result.errors.rate)}
+                aria-describedby={result.errors.rate ? `${uid}-gst-rate-err` : undefined}
+                className="w-full px-2.5 py-1.5 rounded-lg border border-n1-border bg-n1-surface-raised text-xs font-mono font-bold text-n1-text-primary focus:outline-none focus:border-n1-accent"
+              />
+            </div>
+          </div>
+          {result.errors.rate && (
+            <p id={`${uid}-gst-rate-err`} role="alert" className="text-xs text-n1-error-text">
+              {result.errors.rate}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2.5">
             {rates.map(r => (
               <button
                 key={r}
-                onClick={() => setRate(r)}
+                type="button"
+                onClick={() => setRate(String(r))}
                 className={`px-4 py-2 text-xs font-mono font-bold rounded-lg border transition-colors ${
-                  rate === r
+                  rateText.trim() !== '' && Number(rateText) === r
                     ? 'border-n1-success-border bg-n1-success-soft text-n1-success-text'
                     : 'border-n1-border-subtle text-n1-text-secondary hover:bg-n1-surface-raised'
                 }`}
@@ -108,172 +146,225 @@ export function GstCalculatorTool() {
       </div>
 
       {/* Result Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface">
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-n1-text-muted block mb-1">
-            Base Net Amount
-          </span>
-          <span className="text-xl font-mono font-bold text-n1-text-primary">
-            ₹{result.baseAmount.toFixed(2)}
-          </span>
-        </div>
+      {result.ok ? (
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+          <div className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface">
+            <span className="text-[10px] uppercase tracking-wider font-semibold text-n1-text-muted block mb-1">
+              Base Net Amount
+            </span>
+            <span className="text-xl font-mono font-bold text-n1-text-primary">
+              {formatInrAmount(result.baseAmount, 2)}
+            </span>
+          </div>
 
-        <div className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface">
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-n1-text-muted block mb-1">
-            CGST ({rate / 2}%)
-          </span>
-          <span className="text-xl font-mono font-bold text-n1-accent-text">
-            ₹{result.cgst.toFixed(2)}
-          </span>
-        </div>
+          <div className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface">
+            <span className="text-[10px] uppercase tracking-wider font-semibold text-n1-text-muted block mb-1">
+              Total GST ({rateText}%)
+            </span>
+            <span className="text-xl font-mono font-bold text-n1-warning-text">
+              {formatInrAmount(result.gstAmount, 2)}
+            </span>
+          </div>
 
-        <div className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface">
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-n1-text-muted block mb-1">
-            SGST ({rate / 2}%)
-          </span>
-          <span className="text-xl font-mono font-bold text-n1-accent-text">
-            ₹{result.sgst.toFixed(2)}
-          </span>
-        </div>
+          <div className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface">
+            <span className="text-[10px] uppercase tracking-wider font-semibold text-n1-text-muted block mb-1">
+              CGST ({halfRateLabel})
+            </span>
+            <span className="text-xl font-mono font-bold text-n1-accent-text">
+              {formatInrAmount(result.cgst, 2)}
+            </span>
+          </div>
 
-        <div className="p-4 rounded-xl border border-n1-success-border bg-n1-success-soft">
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-n1-success-text block mb-1">
-            Total Final Price
-          </span>
-          <span className="text-xl font-mono font-bold text-n1-success-text">
-            ₹{result.totalAmount.toFixed(2)}
-          </span>
+          <div className="p-4 rounded-xl border border-n1-border-subtle bg-n1-surface">
+            <span className="text-[10px] uppercase tracking-wider font-semibold text-n1-text-muted block mb-1">
+              SGST ({halfRateLabel})
+            </span>
+            <span className="text-xl font-mono font-bold text-n1-accent-text">
+              {formatInrAmount(result.sgst, 2)}
+            </span>
+          </div>
+
+          <div className="p-4 rounded-xl border border-n1-success-border bg-n1-success-soft col-span-2 sm:col-span-1">
+            <span className="text-[10px] uppercase tracking-wider font-semibold text-n1-success-text block mb-1">
+              Total Final Price
+            </span>
+            <span className="text-xl font-mono font-bold text-n1-success-text">
+              {formatInrAmount(result.totalAmount, 2)}
+            </span>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div
+          role="status"
+          className="p-4 rounded-xl border border-n1-error-border bg-n1-error-soft text-xs text-n1-error-text"
+        >
+          Fix the highlighted inputs above to see the GST breakdown.
+        </div>
+      )}
     </div>
   );
 }
 
 // ── 2. Loan EMI Calculator ──────────────────────────────────────────────────
 export function EmiCalculatorTool() {
-  const [loanAmount, setLoanAmount] = useWorkspaceScopedState<number>('emi_loan', 1000000);
-  const [interestRate, setInterestRate] = useWorkspaceScopedState<number>('emi_rate', 8.5);
-  const [tenureYears, setTenureYears] = useWorkspaceScopedState<number>('emi_tenure', 5);
+  const uid = useId();
+  const [loanAmount, setLoanAmount] = useWorkspaceScopedState<string | number>('emi_loan', '1000000');
+  const [interestRate, setInterestRate] = useWorkspaceScopedState<string | number>('emi_rate', '8.5');
+  const [tenureYears, setTenureYears] = useWorkspaceScopedState<string | number>('emi_tenure', '5');
 
-  const { monthlyEmi, totalInterest, totalPayment } = useMemo(() => {
-    const P = Number(loanAmount) || 0;
-    const annualRate = Number(interestRate) || 0;
-    const r = annualRate / 12 / 100;
-    const n = (Number(tenureYears) || 0) * 12;
+  const loanText = toInputText(loanAmount);
+  const rateText = toInputText(interestRate);
+  const tenureText = toInputText(tenureYears);
 
-    if (P <= 0 || r <= 0 || n <= 0) {
-      return { monthlyEmi: 0, totalInterest: 0, totalPayment: 0 };
-    }
-
-    const emi = (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
-    const total = emi * n;
-    const interest = total - P;
-
-    return {
-      monthlyEmi: emi,
-      totalInterest: interest,
-      totalPayment: total,
-    };
-  }, [loanAmount, interestRate, tenureYears]);
+  const emiResult = useMemo(
+    () => calculateLoanEmi(loanText, rateText, tenureText),
+    [loanText, rateText, tenureText]
+  );
 
   return (
     <div className="space-y-6">
       <div className="p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] grid grid-cols-1 sm:grid-cols-3 gap-6">
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-2">
+          <label
+            htmlFor={`${uid}-emi-principal`}
+            className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-2"
+          >
             Loan Amount (₹)
           </label>
           <input
+            id={`${uid}-emi-principal`}
             type="number"
-            min="1000"
-            step="10000"
-            value={loanAmount}
-            onChange={e => setLoanAmount(Number(e.target.value))}
+            min="1"
+            step="1000"
+            value={loanText}
+            onChange={e => setLoanAmount(e.target.value)}
+            aria-invalid={Boolean(emiResult.errors.loanAmount)}
+            aria-describedby={emiResult.errors.loanAmount ? `${uid}-emi-principal-err` : undefined}
             className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-text-primary focus:outline-none focus:border-n1-accent"
           />
+          {emiResult.errors.loanAmount && (
+            <p id={`${uid}-emi-principal-err`} role="alert" className="mt-1.5 text-xs text-n1-error-text">
+              {emiResult.errors.loanAmount}
+            </p>
+          )}
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2">
+          <label
+            htmlFor={`${uid}-emi-rate`}
+            className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2"
+          >
             Interest Rate (% p.a.)
           </label>
           <input
+            id={`${uid}-emi-rate`}
             type="number"
-            min="0.1"
-            max="30"
+            min="0"
+            max="100"
             step="0.1"
-            value={interestRate}
-            onChange={e => setInterestRate(Number(e.target.value))}
+            value={rateText}
+            onChange={e => setInterestRate(e.target.value)}
+            aria-invalid={Boolean(emiResult.errors.interestRate)}
+            aria-describedby={emiResult.errors.interestRate ? `${uid}-emi-rate-err` : undefined}
             className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-text-primary focus:outline-none focus:border-n1-accent"
           />
+          {emiResult.errors.interestRate && (
+            <p id={`${uid}-emi-rate-err`} role="alert" className="mt-1.5 text-xs text-n1-error-text">
+              {emiResult.errors.interestRate}
+            </p>
+          )}
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2">
+          <label
+            htmlFor={`${uid}-emi-tenure`}
+            className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2"
+          >
             Tenure (Years)
           </label>
           <input
+            id={`${uid}-emi-tenure`}
             type="number"
-            min="1"
-            max="30"
-            value={tenureYears}
-            onChange={e => setTenureYears(Number(e.target.value))}
+            min="0.1"
+            max="100"
+            step="any"
+            value={tenureText}
+            onChange={e => setTenureYears(e.target.value)}
+            aria-invalid={Boolean(emiResult.errors.tenureYears)}
+            aria-describedby={emiResult.errors.tenureYears ? `${uid}-emi-tenure-err` : undefined}
             className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-text-primary focus:outline-none focus:border-n1-accent"
           />
+          {emiResult.errors.tenureYears && (
+            <p id={`${uid}-emi-tenure-err`} role="alert" className="mt-1.5 text-xs text-n1-error-text">
+              {emiResult.errors.tenureYears}
+            </p>
+          )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-5 rounded-xl border border-n1-accent-border bg-n1-accent-soft text-center">
-          <span className="text-xs uppercase tracking-wider font-semibold text-n1-accent-text block mb-1">
-            Monthly EMI
-          </span>
-          <span className="text-2xl sm:text-3xl font-mono font-bold text-n1-text-primary">
-            ₹{Math.round(monthlyEmi).toLocaleString('en-IN')}
-          </span>
-        </div>
+      {emiResult.ok ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="p-5 rounded-xl border border-n1-accent-border bg-n1-accent-soft text-center">
+            <span className="text-xs uppercase tracking-wider font-semibold text-n1-accent-text block mb-1">
+              Monthly EMI
+            </span>
+            <span className="text-2xl sm:text-3xl font-mono font-bold text-n1-text-primary">
+              ₹{Math.round(emiResult.monthlyEmi).toLocaleString('en-IN')}
+            </span>
+          </div>
 
-        <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-center">
-          <span className="text-xs uppercase tracking-wider font-semibold text-[var(--color-text-muted)] block mb-1">
-            Total Interest Payable
-          </span>
-          <span className="text-2xl sm:text-3xl font-mono font-bold text-n1-warning-text">
-            ₹{Math.round(totalInterest).toLocaleString('en-IN')}
-          </span>
-        </div>
+          <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-center">
+            <span className="text-xs uppercase tracking-wider font-semibold text-[var(--color-text-muted)] block mb-1">
+              Total Interest Payable
+            </span>
+            <span className="text-2xl sm:text-3xl font-mono font-bold text-n1-warning-text">
+              ₹{Math.round(emiResult.totalInterest).toLocaleString('en-IN')}
+            </span>
+          </div>
 
-        <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-center">
-          <span className="text-xs uppercase tracking-wider font-semibold text-[var(--color-text-muted)] block mb-1">
-            Total Payment (Principal + Int)
-          </span>
-          <span className="text-2xl sm:text-3xl font-mono font-bold text-n1-success-text">
-            ₹{Math.round(totalPayment).toLocaleString('en-IN')}
-          </span>
+          <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-center">
+            <span className="text-xs uppercase tracking-wider font-semibold text-[var(--color-text-muted)] block mb-1">
+              Total Payment (Principal + Int)
+            </span>
+            <span className="text-2xl sm:text-3xl font-mono font-bold text-n1-success-text">
+              ₹{Math.round(emiResult.totalPayment).toLocaleString('en-IN')}
+            </span>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div
+          role="status"
+          className="p-4 rounded-xl border border-n1-error-border bg-n1-error-soft text-xs text-n1-error-text"
+        >
+          Fix the highlighted fields above to calculate monthly EMI.
+        </div>
+      )}
     </div>
   );
 }
 
 // ── 3. Percentage Calculator ────────────────────────────────────────────────
 export function PercentageCalculatorTool() {
-  const [valA, setValA] = useWorkspaceScopedState<number>('pct_valA', 25);
-  const [valB, setValB] = useWorkspaceScopedState<number>('pct_valB', 200);
+  const uid = useId();
+  const [valA, setValA] = useWorkspaceScopedState<string | number>('pct_valA', '25');
+  const [valB, setValB] = useWorkspaceScopedState<string | number>('pct_valB', '200');
 
-  const [partA, setPartA] = useWorkspaceScopedState<number>('pct_partA', 50);
-  const [partB, setPartB] = useWorkspaceScopedState<number>('pct_partB', 250);
+  const [partA, setPartA] = useWorkspaceScopedState<string | number>('pct_partA', '50');
+  const [partB, setPartB] = useWorkspaceScopedState<string | number>('pct_partB', '250');
 
-  const [fromVal, setFromVal] = useWorkspaceScopedState<number>('pct_fromVal', 80);
-  const [toVal, setToVal] = useWorkspaceScopedState<number>('pct_toVal', 120);
+  const [fromVal, setFromVal] = useWorkspaceScopedState<string | number>('pct_fromVal', '80');
+  const [toVal, setToVal] = useWorkspaceScopedState<string | number>('pct_toVal', '120');
 
-  const res1 = useMemo(() => ((valA * valB) / 100).toFixed(2), [valA, valB]);
-  const res2 = useMemo(() => partB ? ((partA / partB) * 100).toFixed(2) : '0', [partA, partB]);
-  const res3 = useMemo(() => {
-    if (!fromVal) return '0';
-    const diff = toVal - fromVal;
-    const pct = (diff / fromVal) * 100;
-    return `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`;
-  }, [fromVal, toVal]);
+  const valAText = toInputText(valA);
+  const valBText = toInputText(valB);
+  const partAText = toInputText(partA);
+  const partBText = toInputText(partB);
+  const fromText = toInputText(fromVal);
+  const toText = toInputText(toVal);
+
+  const res1 = useMemo(() => calculatePercentOf(valAText, valBText), [valAText, valBText]);
+  const res2 = useMemo(() => calculateWhatPercentOf(partAText, partBText), [partAText, partBText]);
+  const res3 = useMemo(() => calculatePercentChange(fromText, toText), [fromText, toText]);
 
   return (
     <div className="space-y-6">
@@ -283,25 +374,53 @@ export function PercentageCalculatorTool() {
           <h4 className="text-xs font-semibold uppercase tracking-wider text-n1-accent-text">
             What is X% of Y?
           </h4>
-          <div className="space-y-2">
-            <input
-              type="number"
-              value={valA}
-              onChange={e => setValA(Number(e.target.value))}
-              className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
-              placeholder="X %"
-            />
-            <input
-              type="number"
-              value={valB}
-              onChange={e => setValB(Number(e.target.value))}
-              className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
-              placeholder="Y number"
-            />
+          <div className="space-y-3">
+            <div>
+              <label htmlFor={`${uid}-pct-x`} className="block text-[11px] font-medium text-n1-text-secondary mb-1">
+                Percentage (X%)
+              </label>
+              <input
+                id={`${uid}-pct-x`}
+                type="number"
+                step="any"
+                value={valAText}
+                onChange={e => setValA(e.target.value)}
+                aria-invalid={Boolean(res1.errors.first)}
+                aria-describedby={res1.errors.first ? `${uid}-pct-x-err` : undefined}
+                className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
+              />
+              {res1.errors.first && (
+                <p id={`${uid}-pct-x-err`} role="alert" className="mt-1 text-[11px] text-n1-error-text">
+                  {res1.errors.first}
+                </p>
+              )}
+            </div>
+            <div>
+              <label htmlFor={`${uid}-pct-y`} className="block text-[11px] font-medium text-n1-text-secondary mb-1">
+                Base Value (Y)
+              </label>
+              <input
+                id={`${uid}-pct-y`}
+                type="number"
+                step="any"
+                value={valBText}
+                onChange={e => setValB(e.target.value)}
+                aria-invalid={Boolean(res1.errors.second)}
+                aria-describedby={res1.errors.second ? `${uid}-pct-y-err` : undefined}
+                className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
+              />
+              {res1.errors.second && (
+                <p id={`${uid}-pct-y-err`} role="alert" className="mt-1 text-[11px] text-n1-error-text">
+                  {res1.errors.second}
+                </p>
+              )}
+            </div>
           </div>
           <div className="pt-2 border-t border-n1-border-subtle">
             <span className="text-[10px] text-n1-text-muted block">Result:</span>
-            <span className="text-xl font-mono font-bold text-n1-text-primary">{res1}</span>
+            <span className="text-xl font-mono font-bold text-n1-text-primary">
+              {res1.ok ? res1.formatted : 'Undefined'}
+            </span>
           </div>
         </div>
 
@@ -310,25 +429,53 @@ export function PercentageCalculatorTool() {
           <h4 className="text-xs font-semibold uppercase tracking-wider text-n1-info-text">
             X is what % of Y?
           </h4>
-          <div className="space-y-2">
-            <input
-              type="number"
-              value={partA}
-              onChange={e => setPartA(Number(e.target.value))}
-              className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
-              placeholder="X value"
-            />
-            <input
-              type="number"
-              value={partB}
-              onChange={e => setPartB(Number(e.target.value))}
-              className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
-              placeholder="Y total"
-            />
+          <div className="space-y-3">
+            <div>
+              <label htmlFor={`${uid}-ratio-x`} className="block text-[11px] font-medium text-n1-text-secondary mb-1">
+                Part Value (X)
+              </label>
+              <input
+                id={`${uid}-ratio-x`}
+                type="number"
+                step="any"
+                value={partAText}
+                onChange={e => setPartA(e.target.value)}
+                aria-invalid={Boolean(res2.errors.first)}
+                aria-describedby={res2.errors.first ? `${uid}-ratio-x-err` : undefined}
+                className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
+              />
+              {res2.errors.first && (
+                <p id={`${uid}-ratio-x-err`} role="alert" className="mt-1 text-[11px] text-n1-error-text">
+                  {res2.errors.first}
+                </p>
+              )}
+            </div>
+            <div>
+              <label htmlFor={`${uid}-ratio-y`} className="block text-[11px] font-medium text-n1-text-secondary mb-1">
+                Total Value (Y, non-zero)
+              </label>
+              <input
+                id={`${uid}-ratio-y`}
+                type="number"
+                step="any"
+                value={partBText}
+                onChange={e => setPartB(e.target.value)}
+                aria-invalid={Boolean(res2.errors.second)}
+                aria-describedby={res2.errors.second ? `${uid}-ratio-y-err` : undefined}
+                className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
+              />
+              {res2.errors.second && (
+                <p id={`${uid}-ratio-y-err`} role="alert" className="mt-1 text-[11px] text-n1-error-text">
+                  {res2.errors.second}
+                </p>
+              )}
+            </div>
           </div>
           <div className="pt-2 border-t border-n1-border-subtle">
             <span className="text-[10px] text-n1-text-muted block">Result:</span>
-            <span className="text-xl font-mono font-bold text-n1-text-primary">{res2}%</span>
+            <span className="text-xl font-mono font-bold text-n1-text-primary">
+              {res2.ok ? res2.formatted : 'Undefined'}
+            </span>
           </div>
         </div>
 
@@ -337,25 +484,53 @@ export function PercentageCalculatorTool() {
           <h4 className="text-xs font-semibold uppercase tracking-wider text-n1-success-text">
             Increase / Decrease %
           </h4>
-          <div className="space-y-2">
-            <input
-              type="number"
-              value={fromVal}
-              onChange={e => setFromVal(Number(e.target.value))}
-              className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
-              placeholder="From value"
-            />
-            <input
-              type="number"
-              value={toVal}
-              onChange={e => setToVal(Number(e.target.value))}
-              className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
-              placeholder="To value"
-            />
+          <div className="space-y-3">
+            <div>
+              <label htmlFor={`${uid}-chg-from`} className="block text-[11px] font-medium text-n1-text-secondary mb-1">
+                From Value (non-zero)
+              </label>
+              <input
+                id={`${uid}-chg-from`}
+                type="number"
+                step="any"
+                value={fromText}
+                onChange={e => setFromVal(e.target.value)}
+                aria-invalid={Boolean(res3.errors.first)}
+                aria-describedby={res3.errors.first ? `${uid}-chg-from-err` : undefined}
+                className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
+              />
+              {res3.errors.first && (
+                <p id={`${uid}-chg-from-err`} role="alert" className="mt-1 text-[11px] text-n1-error-text">
+                  {res3.errors.first}
+                </p>
+              )}
+            </div>
+            <div>
+              <label htmlFor={`${uid}-chg-to`} className="block text-[11px] font-medium text-n1-text-secondary mb-1">
+                To Value
+              </label>
+              <input
+                id={`${uid}-chg-to`}
+                type="number"
+                step="any"
+                value={toText}
+                onChange={e => setToVal(e.target.value)}
+                aria-invalid={Boolean(res3.errors.second)}
+                aria-describedby={res3.errors.second ? `${uid}-chg-to-err` : undefined}
+                className="w-full p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
+              />
+              {res3.errors.second && (
+                <p id={`${uid}-chg-to-err`} role="alert" className="mt-1 text-[11px] text-n1-error-text">
+                  {res3.errors.second}
+                </p>
+              )}
+            </div>
           </div>
           <div className="pt-2 border-t border-n1-border-subtle">
             <span className="text-[10px] text-n1-text-muted block">Change:</span>
-            <span className="text-xl font-mono font-bold text-n1-success-text">{res3}</span>
+            <span className="text-xl font-mono font-bold text-n1-success-text">
+              {res3.ok ? res3.formatted : 'Undefined'}
+            </span>
           </div>
         </div>
       </div>
@@ -365,106 +540,145 @@ export function PercentageCalculatorTool() {
 
 // ── 4. Discount & Savings Calculator ────────────────────────────────────────
 export function DiscountCalculatorTool() {
-  const [originalPrice, setOriginalPrice] = useWorkspaceScopedState<number>('disc_price', 2499);
-  const [discountPercent, setDiscountPercent] = useWorkspaceScopedState<number>('disc_pct', 30);
-  const [extraCoupon, setExtraCoupon] = useWorkspaceScopedState<number>('disc_extra', 10);
+  const uid = useId();
+  const [originalPrice, setOriginalPrice] = useWorkspaceScopedState<string | number>('disc_price', '2499');
+  const [discountPercent, setDiscountPercent] = useWorkspaceScopedState<string | number>('disc_pct', '30');
+  const [extraCoupon, setExtraCoupon] = useWorkspaceScopedState<string | number>('disc_extra', '10');
 
-  const { finalPrice, totalSaved, effectivePercent } = useMemo(() => {
-    const p = Number(originalPrice) || 0;
-    const d1 = Number(discountPercent) || 0;
-    const d2 = Number(extraCoupon) || 0;
+  const priceText = toInputText(originalPrice);
+  const d1Text = toInputText(discountPercent);
+  const d2Text = toInputText(extraCoupon);
 
-    const afterFirst = p - (p * d1) / 100;
-    const finalVal = afterFirst - (afterFirst * d2) / 100;
-    const saved = p - finalVal;
-    const eff = p > 0 ? (saved / p) * 100 : 0;
-
-    return {
-      finalPrice: Math.max(0, finalVal),
-      totalSaved: Math.max(0, saved),
-      effectivePercent: eff,
-    };
-  }, [originalPrice, discountPercent, extraCoupon]);
+  const result = useMemo(
+    () => calculateDiscountBreakdown(priceText, d1Text, d2Text),
+    [priceText, d1Text, d2Text]
+  );
 
   return (
     <div className="space-y-6">
       <div className="p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] grid grid-cols-1 sm:grid-cols-3 gap-6">
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-2">
+          <label
+            htmlFor={`${uid}-disc-price`}
+            className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-2"
+          >
             Original Price (₹)
           </label>
           <input
+            id={`${uid}-disc-price`}
             type="number"
             min="0"
-            value={originalPrice}
-            onChange={e => setOriginalPrice(Number(e.target.value))}
+            step="any"
+            value={priceText}
+            onChange={e => setOriginalPrice(e.target.value)}
+            aria-invalid={Boolean(result.errors.originalPrice)}
+            aria-describedby={result.errors.originalPrice ? `${uid}-disc-price-err` : undefined}
             className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-text-primary focus:outline-none"
           />
+          {result.errors.originalPrice && (
+            <p id={`${uid}-disc-price-err`} role="alert" className="mt-1.5 text-xs text-n1-error-text">
+              {result.errors.originalPrice}
+            </p>
+          )}
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2">
+          <label
+            htmlFor={`${uid}-disc-primary`}
+            className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2"
+          >
             Primary Discount (%)
           </label>
           <input
+            id={`${uid}-disc-primary`}
             type="number"
             min="0"
             max="100"
-            value={discountPercent}
-            onChange={e => setDiscountPercent(Number(e.target.value))}
+            step="any"
+            value={d1Text}
+            onChange={e => setDiscountPercent(e.target.value)}
+            aria-invalid={Boolean(result.errors.discountPercent)}
+            aria-describedby={result.errors.discountPercent ? `${uid}-disc-primary-err` : undefined}
             className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-text-primary focus:outline-none"
           />
+          {result.errors.discountPercent && (
+            <p id={`${uid}-disc-primary-err`} role="alert" className="mt-1.5 text-xs text-n1-error-text">
+              {result.errors.discountPercent}
+            </p>
+          )}
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2">
+          <label
+            htmlFor={`${uid}-disc-extra`}
+            className="block text-xs font-semibold uppercase tracking-wider text-n1-text-secondary mb-2"
+          >
             Extra Coupon Discount (%)
           </label>
           <input
+            id={`${uid}-disc-extra`}
             type="number"
             min="0"
             max="100"
-            value={extraCoupon}
-            onChange={e => setExtraCoupon(Number(e.target.value))}
+            step="any"
+            value={d2Text}
+            onChange={e => setExtraCoupon(e.target.value)}
+            aria-invalid={Boolean(result.errors.extraCoupon)}
+            aria-describedby={result.errors.extraCoupon ? `${uid}-disc-extra-err` : undefined}
             className="w-full p-2.5 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-text-primary focus:outline-none"
           />
+          {result.errors.extraCoupon && (
+            <p id={`${uid}-disc-extra-err`} role="alert" className="mt-1.5 text-xs text-n1-error-text">
+              {result.errors.extraCoupon}
+            </p>
+          )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-xl border border-n1-success-border bg-n1-success-soft text-center">
-          <span className="text-xs uppercase tracking-wider font-semibold text-n1-success-text block mb-1">
-            You Pay (Final Price)
-          </span>
-          <span className="text-3xl font-mono font-bold text-n1-text-primary">
-            ₹{finalPrice.toFixed(2)}
-          </span>
-        </div>
+      {result.ok ? (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="p-5 rounded-xl border border-n1-success-border bg-n1-success-soft text-center">
+            <span className="text-xs uppercase tracking-wider font-semibold text-n1-success-text block mb-1">
+              You Pay (Final Price)
+            </span>
+            <span className="text-3xl font-mono font-bold text-n1-text-primary">
+              {formatInrAmount(result.finalPrice, 2)}
+            </span>
+          </div>
 
-        <div className="p-5 rounded-xl border border-n1-border-subtle bg-n1-surface text-center">
-          <span className="text-xs uppercase tracking-wider font-semibold text-n1-text-muted block mb-1">
-            You Save
-          </span>
-          <span className="text-3xl font-mono font-bold text-n1-accent-text">
-            ₹{totalSaved.toFixed(2)}
-          </span>
-        </div>
+          <div className="p-5 rounded-xl border border-n1-border-subtle bg-n1-surface text-center">
+            <span className="text-xs uppercase tracking-wider font-semibold text-n1-text-muted block mb-1">
+              You Save
+            </span>
+            <span className="text-3xl font-mono font-bold text-n1-accent-text">
+              {formatInrAmount(result.totalSaved, 2)}
+            </span>
+          </div>
 
-        <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-center">
-          <span className="text-xs uppercase tracking-wider font-semibold text-[var(--color-text-muted)] block mb-1">
-            Total Discount
-          </span>
-          <span className="text-3xl font-mono font-bold text-n1-warning-text">
-            {effectivePercent.toFixed(1)}% OFF
-          </span>
+          <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-center">
+            <span className="text-xs uppercase tracking-wider font-semibold text-[var(--color-text-muted)] block mb-1">
+              Total Discount
+            </span>
+            <span className="text-3xl font-mono font-bold text-n1-warning-text">
+              {result.effectivePercent.toFixed(1)}% OFF
+            </span>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div
+          role="status"
+          className="p-4 rounded-xl border border-n1-error-border bg-n1-error-soft text-xs text-n1-error-text"
+        >
+          Enter a non-negative price and discount percentages between 0% and 100%.
+        </div>
+      )}
     </div>
   );
 }
 
 // ── 5. Age & Milestone Calculator ───────────────────────────────────────────
 export function AgeCalculatorTool() {
+  const uid = useId();
   const [birthDate, setBirthDate] = useWorkspaceScopedState<string>('age_birthDate', '2000-01-15');
   const [referenceNow, setReferenceNow] = useState<Date | null>(null);
 
@@ -472,61 +686,43 @@ export function AgeCalculatorTool() {
     setReferenceNow(new Date());
   }, []);
 
+  const maxIsoDate = useMemo(
+    () => (referenceNow ? formatLocalIsoDate(referenceNow) : undefined),
+    [referenceNow]
+  );
+
   const ageData = useMemo(() => {
-    if (!birthDate || !referenceNow) return null;
-    const b = new Date(birthDate);
-    const now = referenceNow;
-    if (isNaN(b.getTime()) || b > now) return null;
-
-    let years = now.getFullYear() - b.getFullYear();
-    let months = now.getMonth() - b.getMonth();
-    let days = now.getDate() - b.getDate();
-
-    if (days < 0) {
-      months -= 1;
-      const prevMonthLastDay = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
-      days += prevMonthLastDay;
-    }
-    if (months < 0) {
-      years -= 1;
-      months += 12;
-    }
-
-    const totalDays = Math.floor((now.getTime() - b.getTime()) / (1000 * 60 * 60 * 24));
-    const totalHours = totalDays * 24;
-
-    // Next birthday calculation
-    const nextBirthday = new Date(now.getFullYear(), b.getMonth(), b.getDate());
-    if (nextBirthday < now) {
-      nextBirthday.setFullYear(now.getFullYear() + 1);
-    }
-    const daysUntilNext = Math.ceil((nextBirthday.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-
-    return {
-      years,
-      months,
-      days,
-      totalDays,
-      totalHours,
-      daysUntilNext,
-    };
+    if (!referenceNow) return null;
+    return calculateAgeFromIsoDate(birthDate, referenceNow);
   }, [birthDate, referenceNow]);
 
   return (
     <div className="space-y-6">
-      <div className="p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4 max-w-md mx-auto">
-        <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+      <div className="p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-3 max-w-md mx-auto">
+        <label
+          htmlFor={`${uid}-age-dob`}
+          className="block text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]"
+        >
           Select Date of Birth
         </label>
         <input
+          id={`${uid}-age-dob`}
           type="date"
+          max={maxIsoDate}
           value={birthDate}
           onChange={e => setBirthDate(e.target.value)}
+          aria-invalid={Boolean(ageData && !ageData.ok)}
+          aria-describedby={ageData && !ageData.ok ? `${uid}-age-dob-err` : undefined}
           className="w-full p-3 rounded-lg border border-n1-border bg-n1-surface-raised text-sm font-mono text-n1-text-primary focus:outline-none focus:border-n1-accent"
         />
+        {ageData && !ageData.ok && ageData.error && (
+          <p id={`${uid}-age-dob-err`} role="alert" className="text-xs text-n1-error-text">
+            {ageData.error}
+          </p>
+        )}
       </div>
 
-      {ageData && (
+      {ageData && ageData.ok && (
         <div className="space-y-4">
           {/* Exact Age */}
           <div className="p-6 rounded-2xl border border-n1-accent-border bg-n1-accent-soft text-center">
@@ -565,7 +761,7 @@ export function AgeCalculatorTool() {
                 Next Birthday In
               </span>
               <span className="text-xl font-mono font-bold text-n1-warning-text">
-                {ageData.daysUntilNext} days
+                {ageData.isBirthdayToday ? 'Today!' : `${ageData.daysUntilNext} days`}
               </span>
             </div>
           </div>

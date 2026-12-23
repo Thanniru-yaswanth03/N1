@@ -9,6 +9,8 @@ import {
   EXPIRY_DURATIONS_MS,
   ExpiryPreset,
   EXPIRY_PRESETS,
+  parseStrictDropViewLimit,
+  resolveEffectiveDropLimits,
 } from '@n1/shared';
 import { env } from '../config/env.js';
 import {
@@ -191,24 +193,33 @@ export class DropService {
         }
       }
 
-      // 4. Validate Optional View Limit
-      let maxViews: number | null = null;
+      // 4. Validate Optional View Limit (strict whole integer 1–100)
+      let parsedMaxViews: number | null = null;
       const rawMaxViews = params.max_views ?? params.maxViews ?? params.view_limit ?? params.viewLimit;
       if (rawMaxViews !== undefined && rawMaxViews !== null && rawMaxViews !== '') {
-        const parsedViews = Number(rawMaxViews);
-        if (!Number.isInteger(parsedViews) || parsedViews < 1 || parsedViews > 100) {
+        const parsed = parseStrictDropViewLimit(
+          typeof rawMaxViews === 'number' || typeof rawMaxViews === 'string'
+            ? rawMaxViews
+            : String(rawMaxViews)
+        );
+        if (!parsed.ok) {
           throw new DropServiceError(
             400,
             'INVALID_VIEW_LIMIT',
-            'Maximum view limit must be an integer between 1 and 100.'
+            parsed.reason
           );
         }
-        maxViews = parsedViews;
+        parsedMaxViews = parsed.value;
       }
 
-      // 5. Validate Optional Burn After Reading
+      // 5. Validate Optional Burn After Reading and resolve one consistent access rule
       const rawBurn = params.burn_after_reading ?? params.burnAfterReading;
       const burnAfterReading = rawBurn === true || rawBurn === 'true' || rawBurn === '1';
+      const effectiveLimits = resolveEffectiveDropLimits({
+        burnAfterReading,
+        maxViews: parsedMaxViews,
+      });
+      const maxViews = effectiveLimits.maxViews;
 
       // 6. Type-Specific Validation
       let textContent: string | null = null;
@@ -676,7 +687,7 @@ export class DropService {
         createdAt: drop.createdAt.toISOString(),
         expiresAt: drop.expiresAt.toISOString(),
         viewCount: 1,
-        maxViews: drop.viewLimit,
+        maxViews: drop.viewLimit ?? 1,
         burnAfterReading: true,
       };
     }

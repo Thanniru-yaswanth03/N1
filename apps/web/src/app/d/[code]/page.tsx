@@ -955,13 +955,13 @@ export default function ViewDropPage() {
 
               {drop?.burnAfterReading && (
                 <Badge variant="gold" size="sm">
-                  Burn After Reading 🔥
+                  Delete after one opening
                 </Badge>
               )}
 
-              {drop?.maxViews && (
+              {(drop?.burnAfterReading || drop?.maxViews) && (
                 <Badge variant="muted" size="sm">
-                  Views: {drop.viewCount || 1} / {drop.maxViews}
+                  Views: {drop.viewCount || 1} / {drop.burnAfterReading ? 1 : drop.maxViews}
                 </Badge>
               )}
             </div>
@@ -1015,12 +1015,12 @@ export default function ViewDropPage() {
             <span className="text-xl shrink-0 mt-0.5">🔥</span>
             <div className="space-y-1 text-xs">
               <p className="font-bold text-n1-warning-text uppercase tracking-wide">
-                Burn-After-Reading Active
+                Delete after one opening
               </p>
               <p className="text-n1-text-secondary leading-relaxed">
                 {drop.dropType === 'text'
-                  ? 'This confidential text drop has self-destructed on the server. Copy or save your text now; once you close or reload this window, it cannot be retrieved again.'
-                  : 'Downloading files from this drop will permanently destroy them on the server immediately. Make sure to download or save your files now.'}
+                  ? 'This text has already been deleted from the server after this first opening. Copy or save it before leaving this page.'
+                  : 'Downloading files from this link deletes them from the server after this download session. Save your files now.'}
               </p>
             </div>
           </div>

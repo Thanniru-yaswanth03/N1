@@ -283,6 +283,12 @@ body {
     color var(--motion-base) var(--ease-standard);
 }
 
+@media (max-width: 767px) {
+  html {
+    scroll-padding-bottom: 5.5rem;
+  }
+}
+
 /* Subtle Instrumental Radial Ambience */
 body::before {
   content: '';

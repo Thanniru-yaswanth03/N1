@@ -20,24 +20,25 @@ import { PillarMotif } from '../../components/brand/Graphics';
 import { DropTransferVisual } from '../../components/drop/DropTransferVisual';
 import { DROP_CREATE_TARGET, useIncomingToolHandoff } from '../../lib/handoff/handoff-store';
 
-const MAX_FILES = 10;
-const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
-const MAX_TOTAL_SIZE_BYTES = 200 * 1024 * 1024; // 200 MB
-const MAX_TEXT_LENGTH = 10000;
+import {
+  ALLOWED_EXTENSIONS as SHARED_ALLOWED_EXTENSIONS,
+  type ExpiryPreset,
+  MAX_FILES_PER_DROP,
+  MAX_FILE_SIZE_BYTES,
+  MAX_TEXT_CHARACTERS,
+  MAX_TOTAL_DROP_SIZE_BYTES as MAX_TOTAL_SIZE_BYTES,
+} from '@n1/shared';
+import {
+  DROP_EXPIRY_UI_OPTIONS,
+  evaluateDropAccess,
+  type ViewLimitSelectOption,
+} from '../../lib/drop-rules';
 
-const ALLOWED_EXTENSIONS = [
-  'jpg', 'jpeg', 'png', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'zip'
-];
-
-type ExpiryOption = '15m' | '1h' | '6h' | '24h' | '7d';
-
-const EXPIRY_PRESETS: Array<{ value: ExpiryOption; label: string; desc: string }> = [
-  { value: '15m', label: '15m', desc: '15 Minutes' },
-  { value: '1h', label: '1h', desc: '1 Hour (Recommended)' },
-  { value: '6h', label: '6h', desc: '6 Hours' },
-  { value: '24h', label: '24h', desc: '24 Hours' },
-  { value: '7d', label: '7d', desc: '7 Days' },
-];
+const MAX_FILES = MAX_FILES_PER_DROP;
+const MAX_TEXT_LENGTH = MAX_TEXT_CHARACTERS;
+const ALLOWED_EXTENSIONS: readonly string[] = SHARED_ALLOWED_EXTENSIONS;
+type ExpiryOption = ExpiryPreset;
+const EXPIRY_PRESETS = DROP_EXPIRY_UI_OPTIONS;
 
 function getFileExtension(filename: string): string {
   if (!filename.includes('.')) return '';
@@ -94,9 +95,28 @@ export default function CreateDropPage() {
   const [isPasswordProtected, setIsPasswordProtected] = useState(false);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [viewLimitOption, setViewLimitOption] = useState<'none' | '1' | '2' | '5' | '10' | 'custom'>('none');
+  const [viewLimitOption, setViewLimitOption] = useState<ViewLimitSelectOption>('none');
   const [customViewLimit, setCustomViewLimit] = useState('');
   const [burnAfterReading, setBurnAfterReading] = useState(false);
+  const previousViewLimitRef = useRef<{
+    option: ViewLimitSelectOption;
+    custom: string;
+  }>({ option: 'none', custom: '' });
+
+  const handleToggleBurnAfterReading = (enabled: boolean) => {
+    if (enabled && !burnAfterReading) {
+      previousViewLimitRef.current = {
+        option: viewLimitOption,
+        custom: customViewLimit,
+      };
+      setBurnAfterReading(true);
+      setViewLimitOption('1');
+    } else if (!enabled && burnAfterReading) {
+      setBurnAfterReading(false);
+      setViewLimitOption(previousViewLimitRef.current.option);
+      setCustomViewLimit(previousViewLimitRef.current.custom);
+    }
+  };
 
   // Submission & Progress State
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -150,6 +170,18 @@ export default function CreateDropPage() {
     return 'text-n1-text-muted';
   }, [textLength]);
 
+  const dropAccess = useMemo(
+    () =>
+      evaluateDropAccess({
+        expiry,
+        viewLimitOption,
+        customViewLimit,
+        burnAfterReading,
+        isPasswordProtected,
+      }),
+    [expiry, viewLimitOption, customViewLimit, burnAfterReading, isPasswordProtected]
+  );
+
   // Validation Guard for Submit Button
   const isFormValid = useMemo(() => {
     if (isSubmitting) return false;
@@ -168,9 +200,8 @@ export default function CreateDropPage() {
       return false;
     }
 
-    if (viewLimitOption === 'custom') {
-      const parsed = parseInt(customViewLimit, 10);
-      if (isNaN(parsed) || parsed < 1 || parsed > 100) return false;
+    if (!dropAccess.valid) {
+      return false;
     }
 
     return true;
@@ -185,8 +216,7 @@ export default function CreateDropPage() {
     isTextOverLimit,
     isPasswordProtected,
     password,
-    viewLimitOption,
-    customViewLimit,
+    dropAccess.valid,
   ]);
 
   // Handle Drag & Drop Events
@@ -286,13 +316,7 @@ export default function CreateDropPage() {
     setStatusMessage('Preparing Drop...');
 
     try {
-      let resolvedViewLimit: number | null = null;
-      if (viewLimitOption === 'custom') {
-        const parsed = parseInt(customViewLimit, 10);
-        resolvedViewLimit = isNaN(parsed) ? null : parsed;
-      } else if (viewLimitOption !== 'none') {
-        resolvedViewLimit = parseInt(viewLimitOption, 10);
-      }
+      const resolvedViewLimit = dropAccess.maxViews;
 
       let response;
 
@@ -312,13 +336,13 @@ export default function CreateDropPage() {
           formData.append('max_views', String(resolvedViewLimit));
         }
 
-        setStatusMessage('Encrypting and uploading files...');
+        setStatusMessage('Uploading files to temporary N1 storage...');
         response = await apiClient.createDrop(formData, percent => {
           setUploadProgress(percent);
           if (percent < 100) {
             setStatusMessage(`Uploading files... ${percent}%`);
           } else {
-            setStatusMessage('Finalizing Drop and generating secure code...');
+            setStatusMessage('Finalizing share link...');
           }
         });
       } else {
@@ -336,7 +360,7 @@ export default function CreateDropPage() {
           payload['max_views'] = resolvedViewLimit;
         }
 
-        setStatusMessage('Creating confidential text drop...');
+        setStatusMessage('Saving temporary text link...');
         response = await apiClient.createDrop(payload, percent => {
           setUploadProgress(percent);
         });
@@ -388,15 +412,15 @@ export default function CreateDropPage() {
         </div>
         <div className="inline-flex flex-wrap justify-center items-center gap-2 mb-3">
           <Badge variant="primary" dot pulse>
-            Server-Mediated Ephemeral
+            Stored temporarily on N1
           </Badge>
-          <Badge variant="gold">Self-Destructing</Badge>
+          <Badge variant="gold">Auto-expiring link</Badge>
         </div>
         <h1 className="type-display font-bold text-n1-text-primary tracking-tight mb-2">
-          Create an Anonymous Drop
+          Create a share link
         </h1>
         <p className="text-sm text-n1-text-secondary max-w-lg mx-auto">
-          Stage files or text for temporary server storage over HTTPS with optional salted bcryptjs passphrases and automatic purge upon expiry, view limit, or burn.
+          Upload files or text over HTTPS for temporary storage on N1. Files are not encrypted on your device unless you encrypt them beforehand (for example in File Studio).
         </p>
       </div>
 
@@ -598,7 +622,7 @@ export default function CreateDropPage() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label htmlFor="text-drop-content" className="text-xs font-semibold text-n1-text-secondary select-none">
-                    Confidential Text Payload
+                    Text to share
                   </label>
                   {/* Live Character Counter with Dynamic Color States */}
                   <span className={`text-xs font-mono select-none ${charCounterColorClass}`}>
@@ -611,7 +635,7 @@ export default function CreateDropPage() {
                   rows={8}
                   value={textContent}
                   onChange={e => setTextContent(e.target.value)}
-                  placeholder="Paste or type confidential notes, credentials, private keys, or code snippets here..."
+                  placeholder="Paste meeting notes, code snippets, or text to share..."
                   disabled={isSubmitting}
                   className={`w-full bg-n1-surface-raised border text-n1-text-primary placeholder:text-n1-text-muted text-base sm:text-sm rounded-xl p-4 transition-all duration-200 focus-ring font-mono leading-relaxed resize-y min-h-[180px] ${isTextOverLimit
                       ? 'border-rose-500 focus-visible:ring-rose-500'
@@ -635,7 +659,7 @@ export default function CreateDropPage() {
                 <svg className="w-3.5 h-3.5 text-n1-accent-text" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                Auto-Destruct Timer
+                Link expires in
               </label>
               <span className="text-[11px] text-n1-text-muted">
                 {EXPIRY_PRESETS.find(p => p.value === expiry)?.desc}
@@ -679,9 +703,9 @@ export default function CreateDropPage() {
                   </div>
                   <div>
                     <label htmlFor="password-toggle" className="text-sm font-semibold text-n1-text-primary cursor-pointer select-none">
-                      Passphrase Protection
+                      Password protection
                     </label>
-                    <p className="text-xs text-n1-text-secondary">Require passphrase to unlock &amp; download</p>
+                    <p className="text-xs text-n1-text-secondary">Require a password to open this link.</p>
                   </div>
                 </div>
 
@@ -742,15 +766,16 @@ export default function CreateDropPage() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                   </svg>
                   <label htmlFor="view-limit-select" className="text-xs font-semibold text-n1-text-primary">
-                    Max View Limit
+                    How many times can this be opened?
                   </label>
                 </div>
 
                 <select
                   id="view-limit-select"
-                  value={viewLimitOption}
-                  onChange={e => setViewLimitOption(e.target.value as typeof viewLimitOption)}
-                  className="w-full bg-n1-surface-raised border border-n1-border text-n1-text-primary text-xs rounded-lg px-3 py-2 focus-ring"
+                  value={burnAfterReading ? '1' : viewLimitOption}
+                  disabled={burnAfterReading || isSubmitting}
+                  onChange={e => setViewLimitOption(e.target.value as ViewLimitSelectOption)}
+                  className="w-full bg-n1-surface-raised border border-n1-border text-n1-text-primary text-xs rounded-lg px-3 py-2 focus-ring disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <option value="none">Unlimited views</option>
                   <option value="1">1 view (Locks after 1 opening)</option>
@@ -761,21 +786,34 @@ export default function CreateDropPage() {
                 </select>
 
                 <p className="text-[11px] text-n1-text-muted leading-snug">
-                  Counts once per opening or successful unlock. Failed passphrases, metadata checks, and multi-file/ZIP downloads in that opened session do not use extra views.
+                  {burnAfterReading
+                    ? 'Locked to 1 opening while Delete after one opening is on.'
+                    : 'Counts once per opening or successful unlock. Failed passwords, metadata checks, and multi-file/ZIP downloads in that opened session do not use extra views.'}
                 </p>
 
-                {viewLimitOption === 'custom' && (
-                  <input
-                    id="custom-view-limit-input"
-                    aria-label="Custom view limit"
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={customViewLimit}
-                    onChange={e => setCustomViewLimit(e.target.value)}
-                    placeholder="Enter limit (1 - 100)"
-                    className="w-full bg-n1-surface-raised border border-n1-border text-n1-text-primary text-xs rounded-lg px-3 py-1.5 focus-ring font-mono"
-                  />
+                {!burnAfterReading && viewLimitOption === 'custom' && (
+                  <div className="space-y-1">
+                    <input
+                      id="custom-view-limit-input"
+                      aria-label="Custom view limit"
+                      type="text"
+                      inputMode="numeric"
+                      value={customViewLimit}
+                      onChange={e => setCustomViewLimit(e.target.value)}
+                      placeholder="Enter a whole number (1 - 100)"
+                      className={`w-full bg-n1-surface-raised border text-n1-text-primary text-xs rounded-lg px-3 py-1.5 focus-ring font-mono ${
+                        dropAccess.customViewError ? 'border-rose-500' : 'border-n1-border'
+                      }`}
+                    />
+                    {dropAccess.customViewError && (
+                      <p
+                        data-testid="custom-view-limit-error"
+                        className="text-[11px] text-n1-error-text"
+                      >
+                        {dropAccess.customViewError}
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -786,10 +824,10 @@ export default function CreateDropPage() {
                     <span className="text-base">🔥</span>
                     <div>
                       <label htmlFor="burn-toggle" className="text-xs font-semibold text-n1-text-primary cursor-pointer select-none">
-                        Burn After Reading
+                        Delete after one opening
                       </label>
                       <p className="text-[11px] text-n1-text-secondary leading-tight mt-0.5">
-                        Destroys content immediately upon first access
+                        Deletes text on first opening or files right after download.
                       </p>
                     </div>
                   </div>
@@ -799,7 +837,7 @@ export default function CreateDropPage() {
                       id="burn-toggle"
                       type="checkbox"
                       checked={burnAfterReading}
-                      onChange={e => setBurnAfterReading(e.target.checked)}
+                      onChange={e => handleToggleBurnAfterReading(e.target.checked)}
                       className="sr-only peer"
                     />
                     <div className="w-9 h-5 bg-n1-surface-raised peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500" />
@@ -825,6 +863,7 @@ export default function CreateDropPage() {
             }
             progressPct={uploadProgress}
             itemCount={activeTab === 'files' ? files.length : textContent.trim() ? 1 : 0}
+            itemMode={activeTab}
           />
 
           {/* 19. Upload Progress Bar (when in flight) */}
@@ -860,6 +899,16 @@ export default function CreateDropPage() {
                 ✕
               </button>
             </div>
+          )}
+
+          {/* Derived plain-English access rule summary */}
+          {dropAccess.summary && (
+            <p
+              data-testid="drop-rule-summary"
+              className="rounded-xl border border-n1-border bg-n1-surface px-3.5 py-2.5 text-xs text-n1-text-secondary"
+            >
+              {dropAccess.summary}
+            </p>
           )}
 
           {/* 14. Submit Button (Disabled above limits, 21. Loading state) */}
