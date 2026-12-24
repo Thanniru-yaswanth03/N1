@@ -817,6 +817,15 @@ body::after {
   }
 }
 
+@media (min-width: 720px) and (max-height: 520px) {
+  .n1-board-side {
+    position: relative;
+    width: 310px;
+    box-shadow: none;
+    z-index: 45;
+  }
+}
+
 @media (max-width: 600px) {
   .n1-board-side {
     width: 100%;
@@ -895,6 +904,29 @@ body::after {
     height: 20px;
     width: 1px;
     margin: auto 1px;
+  }
+}
+
+.n1-board-tool-popover {
+  position: fixed;
+  top: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+@media (min-width: 601px) and (min-height: 521px) {
+  .n1-board-tool-popover {
+    position: absolute;
+    left: calc(100% + 10px);
+    transform: none;
+  }
+  .n1-board-tool-popover-top {
+    top: 0;
+    bottom: auto;
+  }
+  .n1-board-tool-popover-bottom {
+    top: auto;
+    bottom: 0;
   }
 }
 
