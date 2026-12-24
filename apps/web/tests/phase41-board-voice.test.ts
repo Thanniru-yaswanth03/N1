@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MAX_BOARD_VOICE_PARTICIPANTS } from '@n1/shared';
 import { boardSocketClientMessageSchema } from '@n1/validation';
 import { buildVoiceIceConfig, DEFAULT_STUN_SERVERS } from '../src/lib/board-voice/ice-config';
-import { mapMicrophoneErrorMessage } from '../src/lib/board-voice/voice-manager';
+import { mapMicrophoneErrorMessage, VOICE_AUDIO_CONSTRAINTS } from '../src/lib/board-voice/voice-manager';
 
 describe('Phase 41 — Board Voice Config, Schemas & Error Mapping', () => {
   it('enforces the 5-person voice limit constant', () => {
@@ -77,5 +77,14 @@ describe('Phase 41 — Board Voice Config, Schemas & Error Mapping', () => {
     expect(mapMicrophoneErrorMessage({ name: 'NotFoundError' })).toMatch(/No microphone/i);
     expect(mapMicrophoneErrorMessage({ name: 'NotReadableError' })).toMatch(/already in use/i);
     expect(mapMicrophoneErrorMessage({ name: 'AbortError' })).toMatch(/dismissed/i);
+  });
+
+  it('requests mono voice-call constraints with echo cancellation, noise suppression, and AGC', () => {
+    expect(VOICE_AUDIO_CONSTRAINTS).toEqual({
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+      channelCount: { ideal: 1 },
+    });
   });
 });

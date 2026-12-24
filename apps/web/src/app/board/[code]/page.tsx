@@ -128,6 +128,8 @@ export default function StudyBoardRoomPage() {
   const [currentUser, setCurrentUser] = useState<ConnectedBoardUser | null>(null);
   const socketRef = useRef<ReturnType<typeof connectBoardSocket> | null>(null);
   const voiceManagerRef = useRef<BoardVoiceManager | null>(null);
+  const voiceManagerInitPromiseRef = useRef<Promise<BoardVoiceManager> | null>(null);
+  const voiceManagerInitGenRef = useRef(0);
   const [voiceState, setVoiceState] = useState<BoardVoiceRoomState>({
     enabled: true,
     maxParticipants: MAX_BOARD_VOICE_PARTICIPANTS,
@@ -161,6 +163,8 @@ export default function StudyBoardRoomPage() {
   }, [voiceJoined, voiceMuted, voiceListenOnly, voicePttEnabled, voicePttActive]);
 
   const disposeVoiceSession = useCallback(() => {
+    voiceManagerInitGenRef.current += 1;
+    voiceManagerInitPromiseRef.current = null;
     if (voiceManagerRef.current) {
       voiceManagerRef.current.dispose();
       voiceManagerRef.current = null;
@@ -177,29 +181,45 @@ export default function StudyBoardRoomPage() {
 
   const ensureVoiceManager = useCallback(async (selfUserId: string) => {
     if (voiceManagerRef.current) return voiceManagerRef.current;
-    const mod = await import('../../../lib/board-voice/voice-manager');
-    if (!mod.isWebRtcVoiceSupported()) {
-      throw new Error('This browser does not support WebRTC voice chat.');
+    if (voiceManagerInitPromiseRef.current) return voiceManagerInitPromiseRef.current;
+    const initGen = ++voiceManagerInitGenRef.current;
+    const initPromise = (async () => {
+      const mod = await import('../../../lib/board-voice/voice-manager');
+      if (!mod.isWebRtcVoiceSupported()) {
+        throw new Error('This browser does not support WebRTC voice chat.');
+      }
+      const mgr = new mod.BoardVoiceManager(selfUserId, {
+        onSendSignal: (targetUserId, signalType, payload) => {
+          socketRef.current?.sendVoiceSignal(targetUserId, signalType, payload);
+        },
+        onPeerStateChange: (peerUserId, state) => {
+          setVoicePeerStates(prev => ({ ...prev, [peerUserId]: state }));
+        },
+        onSpeakingChange: (userId, speaking) => {
+          setVoiceSpeakingIds(prev => (prev[userId] === speaking ? prev : { ...prev, [userId]: speaking }));
+        },
+        onAutoplayBlocked: blocked => setVoiceAutoplayBlocked(blocked),
+        onError: message => {
+          setVoiceError(message);
+          setVoiceMuted(true);
+          socketRef.current?.sendVoiceSetSelfState(true);
+        },
+      });
+      if (voiceManagerInitGenRef.current !== initGen) {
+        mgr.dispose();
+        throw new Error('Voice initialization was cancelled.');
+      }
+      voiceManagerRef.current = mgr;
+      return mgr;
+    })();
+    voiceManagerInitPromiseRef.current = initPromise;
+    try {
+      return await initPromise;
+    } finally {
+      if (voiceManagerInitGenRef.current === initGen) {
+        voiceManagerInitPromiseRef.current = null;
+      }
     }
-    const mgr = new mod.BoardVoiceManager(selfUserId, {
-      onSendSignal: (targetUserId, signalType, payload) => {
-        socketRef.current?.sendVoiceSignal(targetUserId, signalType, payload);
-      },
-      onPeerStateChange: (peerUserId, state) => {
-        setVoicePeerStates(prev => ({ ...prev, [peerUserId]: state }));
-      },
-      onSpeakingChange: (userId, speaking) => {
-        setVoiceSpeakingIds(prev => (prev[userId] === speaking ? prev : { ...prev, [userId]: speaking }));
-      },
-      onAutoplayBlocked: blocked => setVoiceAutoplayBlocked(blocked),
-      onError: message => {
-        setVoiceError(message);
-        setVoiceMuted(true);
-        socketRef.current?.sendVoiceSetSelfState(true);
-      },
-    });
-    voiceManagerRef.current = mgr;
-    return mgr;
   }, []);
 
   const handleJoinVoice = useCallback(
