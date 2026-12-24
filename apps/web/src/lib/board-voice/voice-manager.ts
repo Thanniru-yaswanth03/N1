@@ -41,15 +41,35 @@ interface PeerEntry {
   reconnectTimer: ReturnType<typeof setTimeout> | null;
   volume: number;
   remoteMuted: boolean;
-  remoteAnalyser: AnalyserNode | null;
-  remoteSource: MediaStreamAudioSourceNode | null;
   remoteStream: MediaStream | null;
+  remoteTrackId: string | null;
   speaking: boolean;
 }
 
 const MAX_RECONNECT_ATTEMPTS = 3;
 const SPEAKING_THRESHOLD = 0.032;
+const REMOTE_AUDIO_LEVEL_THRESHOLD = 0.04;
 const SPEAKING_POLL_MS = 160;
+
+/**
+ * Standard voice-call microphone constraints for desktop, Android Chrome, and iOS Safari.
+ * Requests mono capture so stereo/dual-mic arrays do not degrade browser AEC/NS pipelines.
+ * Keeps autoGainControl enabled by default so quiet built-in laptop/phone mics remain audible.
+ */
+export const VOICE_AUDIO_CONSTRAINTS: MediaTrackConstraints = {
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+  channelCount: { ideal: 1 },
+};
+
+export interface AppliedMicrophoneSettings {
+  echoCancellation?: boolean;
+  noiseSuppression?: boolean;
+  autoGainControl?: boolean;
+  channelCount?: number;
+  sampleRate?: number;
+}
 
 export function mapMicrophoneErrorMessage(err: unknown): string {
   if (typeof window !== 'undefined' && !window.isSecureContext) {
@@ -106,6 +126,8 @@ export class BoardVoiceManager {
   private localAnalyser: AnalyserNode | null = null;
   private localSource: MediaStreamAudioSourceNode | null = null;
   private localSpeaking = false;
+  private micRequestId = 0;
+  private appliedMicSettings: AppliedMicrophoneSettings | null = null;
   private speakingTimer: ReturnType<typeof setInterval> | null = null;
   private audioContainer: HTMLDivElement | null = null;
   private disposed = false;
@@ -132,6 +154,10 @@ export class BoardVoiceManager {
     return Boolean(this.localStream && this.localStream.getAudioTracks().some(t => t.readyState === 'live'));
   }
 
+  public getAppliedMicrophoneSettings(): AppliedMicrophoneSettings | null {
+    return this.appliedMicSettings ? { ...this.appliedMicSettings } : null;
+  }
+
   public async listAudioInputs(): Promise<MediaDeviceInfo[]> {
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) {
       return [];
@@ -154,21 +180,47 @@ export class BoardVoiceManager {
       throw new Error('This browser does not support microphone capture. Try Listen-only mode.');
     }
 
+    const requestId = ++this.micRequestId;
     const constraints: MediaStreamConstraints = {
       video: false,
       audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
+        ...VOICE_AUDIO_CONSTRAINTS,
         ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
       },
     };
 
     const newStream = await navigator.mediaDevices.getUserMedia(constraints);
+    // Abort and immediately release tracks if disposed or superseded by a newer mic request
+    if (this.disposed || requestId !== this.micRequestId) {
+      newStream.getTracks().forEach(t => {
+        t.enabled = false;
+        try {
+          t.stop();
+        } catch {
+          // ignore
+        }
+      });
+      throw new Error('Microphone request was cancelled.');
+    }
+
     const audioTrack = newStream.getAudioTracks()[0];
     if (!audioTrack) {
       newStream.getTracks().forEach(t => t.stop());
       throw new Error('No audio track was returned by the microphone.');
+    }
+
+    // Record actual browser-applied settings for diagnostics (never records audio)
+    try {
+      const s = audioTrack.getSettings();
+      this.appliedMicSettings = {
+        echoCancellation: s.echoCancellation,
+        noiseSuppression: s.noiseSuppression,
+        autoGainControl: s.autoGainControl,
+        channelCount: s.channelCount,
+        sampleRate: s.sampleRate,
+      };
+    } catch {
+      this.appliedMicSettings = null;
     }
 
     // Always start muted until caller explicitly unmutes
@@ -226,13 +278,21 @@ export class BoardVoiceManager {
     for (const track of this.localStream.getAudioTracks()) {
       track.enabled = !muted;
     }
-    if (muted && this.localSpeaking) {
-      this.localSpeaking = false;
-      this.callbacks.onSpeakingChange(this.selfUserId, false);
+    if (muted) {
+      if (this.localSpeaking) {
+        this.localSpeaking = false;
+        this.callbacks.onSpeakingChange(this.selfUserId, false);
+      }
+      if (this.audioCtx && this.audioCtx.state === 'running') {
+        void this.audioCtx.suspend().catch(() => {});
+      }
+    } else if (this.audioCtx && this.audioCtx.state === 'suspended') {
+      void this.audioCtx.resume().catch(() => {});
     }
   }
 
   public releaseLocalMicrophone(): void {
+    this.appliedMicSettings = null;
     if (this.localSource) {
       try {
         this.localSource.disconnect();
@@ -242,6 +302,9 @@ export class BoardVoiceManager {
       this.localSource = null;
     }
     this.localAnalyser = null;
+    if (this.audioCtx && this.audioCtx.state === 'running') {
+      void this.audioCtx.suspend().catch(() => {});
+    }
 
     if (this.localStream) {
       for (const track of this.localStream.getAudioTracks()) {
@@ -512,30 +575,37 @@ export class BoardVoiceManager {
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
       analyser.smoothingTimeConstant = 0.6;
+      // Intentionally NEVER connect analyser to ctx.destination (zero local monitoring/echo)
       source.connect(analyser);
       this.localSource = source;
       this.localAnalyser = analyser;
+      // Start suspended since microphone always begins muted
+      if (ctx.state === 'running') {
+        void ctx.suspend().catch(() => {});
+      }
       this.ensureSpeakingMonitor();
     } catch {
       this.localAnalyser = null;
     }
   }
 
-  private attachRemoteAnalyser(entry: PeerEntry, stream: MediaStream): void {
-    const ctx = this.ensureAudioContext();
-    if (!ctx) return;
+  private getRemoteSpeakingLevel(entry: PeerEntry): number {
     try {
-      if (entry.remoteSource) entry.remoteSource.disconnect();
-      const source = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.6;
-      source.connect(analyser);
-      entry.remoteSource = source;
-      entry.remoteAnalyser = analyser;
+      const receivers = entry.pc.getReceivers();
+      for (const receiver of receivers) {
+        if (receiver.track?.kind !== 'audio') continue;
+        if (typeof receiver.getSynchronizationSources === 'function') {
+          const sources = receiver.getSynchronizationSources();
+          if (sources && sources.length > 0) {
+            const level = sources[0]?.audioLevel ?? 0;
+            if (level > 0) return level;
+          }
+        }
+      }
     } catch {
-      entry.remoteAnalyser = null;
+      // ignore if browser does not expose synchronization sources
     }
+    return 0;
   }
 
   private computeRmsLevel(analyser: AnalyserNode): number {
@@ -566,16 +636,17 @@ export class BoardVoiceManager {
         this.callbacks.onSpeakingChange(this.selfUserId, false);
       }
 
-      // Remote peer levels
+      // Remote peer levels via native WebRTC RTCRtpReceiver.getSynchronizationSources()
+      // (avoids routing remote WebRTC streams into AudioContext, protecting OS/iOS AEC)
       for (const entry of this.peers.values()) {
-        if (!entry.remoteAnalyser || entry.remoteMuted) {
+        if (entry.remoteMuted || entry.pc.connectionState !== 'connected') {
           if (entry.speaking) {
             entry.speaking = false;
             this.callbacks.onSpeakingChange(entry.userId, false);
           }
           continue;
         }
-        const speaking = this.computeRmsLevel(entry.remoteAnalyser) > SPEAKING_THRESHOLD;
+        const speaking = this.getRemoteSpeakingLevel(entry) > REMOTE_AUDIO_LEVEL_THRESHOLD;
         if (speaking !== entry.speaking) {
           entry.speaking = speaking;
           this.callbacks.onSpeakingChange(entry.userId, speaking);
@@ -588,6 +659,7 @@ export class BoardVoiceManager {
     const pc = new RTCPeerConnection({ iceServers: this.iceServers });
     const audioEl = document.createElement('audio');
     audioEl.autoplay = true;
+    (audioEl as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
     audioEl.setAttribute('playsinline', 'true');
     const savedVol = this.peerVolumes.get(peerUserId) ?? 1;
     audioEl.volume = savedVol;
@@ -607,9 +679,8 @@ export class BoardVoiceManager {
       reconnectTimer: null,
       volume: savedVol,
       remoteMuted: true,
-      remoteAnalyser: null,
-      remoteSource: null,
       remoteStream: null,
+      remoteTrackId: null,
       speaking: false,
     };
 
@@ -647,9 +718,25 @@ export class BoardVoiceManager {
     };
 
     pc.ontrack = event => {
-      if (this.disposed) return;
+      if (this.disposed || event.track.kind !== 'audio') return;
+      // Prevent duplicate audio binding / playback stutter when renegotiation re-fires ontrack
+      // for the same live remote audio track.
+      if (entry.remoteTrackId === event.track.id && entry.audioEl.srcObject) {
+        entry.audioEl.muted = entry.remoteMuted;
+        entry.audioEl.volume = entry.volume;
+        return;
+      }
+      if (entry.audioEl.srcObject) {
+        try {
+          entry.audioEl.pause();
+          entry.audioEl.srcObject = null;
+        } catch {
+          // ignore
+        }
+      }
       const stream = event.streams[0] ?? new MediaStream([event.track]);
       entry.remoteStream = stream;
+      entry.remoteTrackId = event.track.id;
       entry.audioEl.srcObject = stream;
       entry.audioEl.muted = entry.remoteMuted;
       entry.audioEl.volume = entry.volume;
@@ -657,7 +744,6 @@ export class BoardVoiceManager {
         .play()
         .then(() => this.callbacks.onAutoplayBlocked(false))
         .catch(() => this.callbacks.onAutoplayBlocked(true));
-      this.attachRemoteAnalyser(entry, stream);
     };
 
     pc.onnegotiationneeded = async () => {
@@ -736,16 +822,8 @@ export class BoardVoiceManager {
       clearTimeout(entry.reconnectTimer);
       entry.reconnectTimer = null;
     }
-    if (entry.remoteSource) {
-      try {
-        entry.remoteSource.disconnect();
-      } catch {
-        // ignore
-      }
-      entry.remoteSource = null;
-    }
-    entry.remoteAnalyser = null;
     entry.remoteStream = null;
+    entry.remoteTrackId = null;
     try {
       entry.pc.onicecandidate = null;
       entry.pc.ontrack = null;
