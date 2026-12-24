@@ -145,11 +145,14 @@ export default function DuelHubPage() {
           </div>
 
           {/* Direct Room Code Entry */}
-          <div className="w-full md:w-auto md:min-w-[320px] bg-n1-surface border border-n1-border rounded-xl p-4 shadow-sm">
+          <div className="w-full md:w-auto md:min-w-[300px] md:max-w-[380px] min-w-0 bg-n1-surface border border-n1-border rounded-xl p-4 shadow-sm">
             <div className="text-xs font-semibold text-n1-text-secondary mb-2">
               Have a Challenge Code?
             </div>
-            <form onSubmit={handleJoinDirect} className="flex items-center gap-2">
+            <form
+              onSubmit={handleJoinDirect}
+              className="flex flex-col min-[400px]:flex-row items-stretch min-[400px]:items-center gap-2 min-w-0"
+            >
               <input
                 type="text"
                 aria-label="Enter 6-character duel room code"
@@ -157,9 +160,9 @@ export default function DuelHubPage() {
                 value={joinCode}
                 onChange={e => setJoinCode(e.target.value.toUpperCase())}
                 maxLength={6}
-                className="flex-1 min-h-[44px] bg-n1-surface-recessed border border-n1-border rounded-lg px-3 py-1.5 text-center text-base sm:text-sm font-mono tracking-widest uppercase text-n1-duel font-bold placeholder:text-n1-text-muted focus-ring"
+                className="min-w-0 w-full min-[400px]:flex-1 min-h-[44px] bg-n1-surface-recessed border border-n1-border rounded-lg px-3 py-1.5 text-center text-base sm:text-sm font-mono tracking-[0.18em] uppercase text-n1-duel font-bold placeholder:text-n1-text-muted focus-ring"
               />
-              <Button type="submit" variant="secondary" size="sm" className="shrink-0">
+              <Button type="submit" variant="secondary" size="md" className="shrink-0 w-full min-[400px]:w-auto">
                 Join Duel
               </Button>
             </form>

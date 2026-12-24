@@ -1,18 +1,26 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import QRCode from 'qrcode';
 import {
   BOARD_TEMPLATES,
   BoardChatMessage,
   BoardTemplate,
+  BoardVoiceRoomState,
   ConnectedBoardUser,
 } from '@n1/shared';
+import type { PeerVoiceConnectionState } from '../../lib/board-voice/voice-manager';
 import { BoardConnectionStatus } from '../../lib/board-client';
 import { BoardIcons } from './BoardIcons';
 
-export type BoardSidePane = 'people' | 'share' | 'chat' | 'templates';
+const BoardVoicePanel = dynamic(
+  () => import('./BoardVoicePanel').then(m => m.BoardVoicePanel),
+  { ssr: false, loading: () => <div className="p-4 text-xs opacity-70">Loading voice controls...</div> }
+);
+
+export type BoardSidePane = 'people' | 'share' | 'chat' | 'templates' | 'voice';
 
 export interface BoardSidePanelProps {
   activePane: BoardSidePane | null;
@@ -48,6 +56,40 @@ export interface BoardSidePanelProps {
   handRaised: boolean;
   onToggleRaiseHand: () => void;
   onSelectTemplate: (t: BoardTemplate) => void;
+  voiceProps?: {
+    voiceState: BoardVoiceRoomState;
+    joined: boolean;
+    listenOnly: boolean;
+    muted: boolean;
+    pttEnabled: boolean;
+    pttActive: boolean;
+    autoplayBlocked: boolean;
+    voiceError: string | null;
+    peerStates: Record<string, PeerVoiceConnectionState>;
+    speakingUserIds: Record<string, boolean>;
+    peerVolumes: Record<string, number>;
+    audioDevices: MediaDeviceInfo[];
+    selectedDeviceId: string;
+    onJoinVoice: (listenOnly: boolean) => void;
+    onLeaveVoice: () => void;
+    onToggleMute: () => void;
+    onSwitchToListenOnly: () => void;
+    onSwitchToMicMode: () => void;
+    onTogglePtt: (enabled: boolean) => void;
+    onPttStart: () => void;
+    onPttEnd: () => void;
+    onSelectDevice: (deviceId: string) => void;
+    onSetPeerVolume: (peerUserId: string, volume01: number) => void;
+    onRetryPeer: (peerUserId: string) => void;
+    onUnlockAudio: () => void;
+    onRequestSpeak: (requested: boolean) => void;
+    onHostMute: (targetUserId: string) => void;
+    onHostMuteAll: () => void;
+    onHostSetRestrict: (targetUserId: string, restricted: boolean) => void;
+    onHostRemove: (targetUserId: string) => void;
+    onHostSetEnabled: (enabled: boolean) => void;
+    onClearError: () => void;
+  };
 }
 
 const QUICK_REACTIONS = ['👍', '👏', '💡', '❤️', '🔥'];
@@ -94,6 +136,7 @@ export function BoardSidePanel({
   handRaised,
   onToggleRaiseHand,
   onSelectTemplate,
+  voiceProps,
 }: BoardSidePanelProps) {
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [showSecretValue, setShowSecretValue] = useState(false);
@@ -170,6 +213,7 @@ export function BoardSidePanel({
     share: 'Share board',
     chat: 'Chat',
     templates: 'Templates',
+    voice: 'Voice',
   };
 
   const statusText =
@@ -245,15 +289,21 @@ export function BoardSidePanel({
     roleLabel: string,
     subLabel: string | null,
     actions?: React.ReactNode
-  ) => (
+  ) => {
+    const vp = voiceProps?.voiceState.participants.find(p => p.userId === user.id);
+    const isSpeaking = Boolean(
+      vp && voiceProps?.speakingUserIds[user.id] && !vp.muted && !vp.listenOnly && !vp.speakRestricted
+    );
+    return (
     <div key={user.id} className="space-y-1.5 py-1.5">
       <div className="flex items-center gap-3 min-w-0">
         <span
-          className="w-[38px] h-[38px] rounded-full shrink-0 grid place-items-center text-[12.5px] font-bold tracking-[-0.03em]"
+          className="w-[38px] h-[38px] rounded-full shrink-0 grid place-items-center text-[12.5px] font-bold tracking-[-0.03em] transition-shadow"
           style={{
             backgroundColor: 'var(--n1b-ctrl)',
-            border: '1px solid var(--n1b-line)',
+            border: isSpeaking ? '1px solid var(--n1b-flame)' : '1px solid var(--n1b-line)',
             color: 'var(--n1b-ink)',
+            boxShadow: isSpeaking ? '0 0 0 2px var(--n1b-flame)' : 'none',
           }}
         >
           {getInitials(user.name)}
@@ -265,12 +315,13 @@ export function BoardSidePanel({
           >
             {user.name}
           </div>
-          {subLabel && (
+          {(subLabel || vp) && (
             <div
               className="text-[13px] leading-[1.35] truncate"
-              style={{ color: 'var(--n1b-dim)' }}
+              style={{ color: isSpeaking ? 'var(--n1b-flame)' : 'var(--n1b-dim)' }}
             >
-              {subLabel}
+              {subLabel ? subLabel : ''}
+              {vp ? `${subLabel ? ' · ' : ''}${vp.speakRestricted ? 'Speak restricted' : vp.listenOnly ? 'Listening' : isSpeaking ? 'Speaking' : vp.muted ? 'Voice muted' : 'In voice'}` : ''}
             </div>
           )}
         </div>
@@ -294,6 +345,7 @@ export function BoardSidePanel({
       )}
     </div>
   );
+  };
 
   const recoveryBlock = (
     <div className="pt-2 pb-4">
@@ -465,6 +517,17 @@ export function BoardSidePanel({
           <BoardIcons.X size={19} />
         </button>
       </div>
+
+      {/* ── VOICE PANE ── */}
+      {activePane === 'voice' && voiceProps && (
+        <div style={{ padding: '0 var(--n1b-pad) 24px' }} className="flex-1 overflow-y-auto">
+          <BoardVoicePanel
+            {...voiceProps}
+            currentUserId={currentUser?.id ?? null}
+            isAdmin={isAdmin}
+          />
+        </div>
+      )}
 
       {/* ── PEOPLE PANE ── */}
       {activePane === 'people' && (

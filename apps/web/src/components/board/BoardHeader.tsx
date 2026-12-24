@@ -19,6 +19,11 @@ export interface BoardHeaderProps {
   unreadMessageCount: number;
   handRaised: boolean;
   onToggleRaiseHand: () => void;
+  voiceCount?: number;
+  voiceMax?: number;
+  voiceJoined?: boolean;
+  voiceMuted?: boolean;
+  voiceListenOnly?: boolean;
   onExportPng: () => void;
   onExportSvg: () => void;
   onExportJson: () => void;
@@ -40,6 +45,11 @@ export function BoardHeader({
   unreadMessageCount,
   handRaised,
   onToggleRaiseHand,
+  voiceCount = 0,
+  voiceMax = 5,
+  voiceJoined = false,
+  voiceMuted = true,
+  voiceListenOnly = false,
   onExportPng,
   onExportSvg,
   onExportJson,
@@ -462,6 +472,50 @@ export function BoardHeader({
                 {unreadMessageCount}
               </span>
             )}
+          </button>
+
+          <button
+            type="button"
+            id="board-voice-toggle"
+            onClick={() => onTogglePane('voice')}
+            aria-label={
+              voiceJoined
+                ? `Voice chat: ${voiceCount}/${voiceMax} connected (${voiceListenOnly ? 'listening' : voiceMuted ? 'muted' : 'unmuted'})`
+                : `Join Voice: ${voiceCount}/${voiceMax} in voice`
+            }
+            aria-pressed={activePane === 'voice'}
+            title={voiceJoined ? 'Voice controls' : 'Join Voice'}
+            className="n1-board-btn px-2 sm:px-2.5 min-h-[40px] sm:min-h-[39px]"
+            style={{
+              color: voiceJoined
+                ? !voiceMuted && !voiceListenOnly
+                  ? 'var(--n1b-flame)'
+                  : 'var(--n1b-good)'
+                : activePane === 'voice'
+                ? 'var(--n1b-ink)'
+                : 'var(--n1b-dim)',
+            }}
+          >
+            {voiceJoined ? (
+              voiceListenOnly ? (
+                <BoardIcons.Headphones size={18} />
+              ) : voiceMuted ? (
+                <BoardIcons.MicOff size={18} />
+              ) : (
+                <BoardIcons.Mic size={18} />
+              )
+            ) : (
+              <BoardIcons.Mic size={18} />
+            )}
+            <span className="hidden min-[960px]:inline">
+              {voiceJoined ? 'Voice' : 'Join Voice'}
+            </span>
+            <small
+              className="hidden min-[420px]:inline font-mono text-[12px] font-normal"
+              style={{ color: voiceCount >= voiceMax ? 'var(--n1b-flame)' : 'var(--n1b-dim)' }}
+            >
+              {voiceCount}/{voiceMax}
+            </small>
           </button>
 
           <button

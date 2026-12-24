@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { getEffectivePageGeometry } from '../../lib/pdf-studio/processor';
 import type { N1PdfStudioController } from '../../lib/pdf-studio/studio-store';
 import type { PdfPagePlanItem } from '../../lib/pdf-studio/types';
 import { Button } from '../ui/Button';
@@ -129,8 +130,9 @@ export function PdfThumbnailsRail({
             const globalIndex = pages.findIndex(x => x.id === p.id);
             const isActive = p.id === activePageId;
             const thumb = controller.getThumbnailUrl(p);
-            const effW = p.addedRotationDeg === 90 || p.addedRotationDeg === 270 ? p.heightPt : p.widthPt;
-            const effH = p.addedRotationDeg === 90 || p.addedRotationDeg === 270 ? p.widthPt : p.heightPt;
+            const geom = getEffectivePageGeometry(p);
+            const effW = geom.widthPt;
+            const effH = geom.heightPt;
 
             return (
               <div
@@ -170,9 +172,9 @@ export function PdfThumbnailsRail({
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-semibold text-n1-text-primary truncate">
                         Page {globalIndex + 1}
-                        {p.addedRotationDeg !== 0 && (
+                        {geom.totalRotationDeg !== 0 && (
                           <span className="ml-1 text-[10px] font-mono text-n1-accent-text">
-                            ({p.addedRotationDeg}°)
+                            ({geom.totalRotationDeg}°)
                           </span>
                         )}
                       </div>

@@ -347,7 +347,7 @@ export function DataStudioPanel({
               }}
               className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                 subMode === m.id
-                  ? 'bg-n1-accent text-n1-accent-foreground font-semibold'
+                  ? 'bg-n1-accent text-n1-accent-fg font-semibold'
                   : 'border border-n1-border bg-n1-surface-recessed text-n1-text-secondary hover:text-n1-text-primary'
               }`}
             >

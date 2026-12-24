@@ -172,6 +172,57 @@ export const boardSocketClientMessageSchema = z.discriminatedUnion('type', [
     type: z.literal('STOP_PRESENTING'),
   }),
   z.object({
+    type: z.literal('VOICE_JOIN'),
+    listenOnly: z.boolean().optional(),
+    muted: z.boolean().optional(),
+  }),
+  z.object({
+    type: z.literal('VOICE_LEAVE'),
+  }),
+  z.object({
+    type: z.literal('VOICE_SET_SELF_STATE'),
+    muted: z.boolean(),
+    listenOnly: z.boolean().optional(),
+  }),
+  z.object({
+    type: z.literal('VOICE_REQUEST_SPEAK'),
+    requested: z.boolean(),
+  }),
+  z.object({
+    type: z.literal('VOICE_SIGNAL'),
+    targetUserId: z.string().min(1).max(100),
+    signalType: z.enum(['offer', 'answer', 'ice-candidate']),
+    sdp: z.string().max(32768).optional(),
+    candidate: z
+      .object({
+        candidate: z.string().max(2048),
+        sdpMid: z.string().max(64).nullable().optional(),
+        sdpMLineIndex: z.number().int().min(0).max(64).nullable().optional(),
+        usernameFragment: z.string().max(256).nullable().optional(),
+      })
+      .optional(),
+  }),
+  z.object({
+    type: z.literal('VOICE_HOST_MUTE'),
+    targetUserId: z.string().min(1).max(100),
+  }),
+  z.object({
+    type: z.literal('VOICE_HOST_MUTE_ALL'),
+  }),
+  z.object({
+    type: z.literal('VOICE_HOST_SET_RESTRICT'),
+    targetUserId: z.string().min(1).max(100),
+    restricted: z.boolean(),
+  }),
+  z.object({
+    type: z.literal('VOICE_HOST_REMOVE'),
+    targetUserId: z.string().min(1).max(100),
+  }),
+  z.object({
+    type: z.literal('VOICE_HOST_SET_ENABLED'),
+    enabled: z.boolean(),
+  }),
+  z.object({
     type: z.literal('PING'),
   }),
 ]);

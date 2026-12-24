@@ -36,10 +36,48 @@ function hexToRgbTuple(hex: string): [number, number, number] {
   ];
 }
 
-function normalizeRot(deg: number): PdfRotationDeg {
+export function normalizePdfRotation(deg: number): PdfRotationDeg {
   const m = ((Math.round(deg / 90) * 90) % 360 + 360) % 360;
   if (m === 90 || m === 180 || m === 270) return m;
   return 0;
+}
+
+export function getEffectivePageGeometry(
+  page: Pick<PdfPagePlanItem, 'widthPt' | 'heightPt' | 'intrinsicRotationDeg' | 'addedRotationDeg'>
+): {
+  totalRotationDeg: PdfRotationDeg;
+  widthPt: number;
+  heightPt: number;
+  orientation: 'portrait' | 'landscape';
+} {
+  const totalRotationDeg = normalizePdfRotation(
+    (page.intrinsicRotationDeg ?? 0) + page.addedRotationDeg
+  );
+  const swapped = totalRotationDeg === 90 || totalRotationDeg === 270;
+  const widthPt = swapped ? page.heightPt : page.widthPt;
+  const heightPt = swapped ? page.widthPt : page.heightPt;
+  return {
+    totalRotationDeg,
+    widthPt,
+    heightPt,
+    orientation: widthPt > heightPt ? 'landscape' : 'portrait',
+  };
+}
+
+/**
+ * Converts a visual top-left point (vx, vy in pt) to raw unrotated PDF bottom-left coordinates.
+ */
+export function mapVisualPointToRaw(
+  vx: number,
+  vy: number,
+  rawWidthPt: number,
+  rawHeightPt: number,
+  totalRotationDeg: PdfRotationDeg
+): { x: number; y: number } {
+  if (totalRotationDeg === 90) return { x: vy, y: vx };
+  if (totalRotationDeg === 180) return { x: rawWidthPt - vx, y: vy };
+  if (totalRotationDeg === 270) return { x: rawWidthPt - vy, y: rawHeightPt - vx };
+  return { x: vx, y: rawHeightPt - vy };
 }
 
 /**
@@ -302,6 +340,12 @@ export async function exportEditedPdfDocument(params: {
         const [r, g, b] = hexToRgbTuple(planItem.blankBackgroundHex);
         page.drawRectangle({ x: 0, y: 0, width: w, height: h, color: rgb(r, g, b) });
       }
+      const blankRot = normalizePdfRotation(
+        (planItem.intrinsicRotationDeg ?? 0) + planItem.addedRotationDeg
+      );
+      if (blankRot !== 0) {
+        page.setRotation(degrees(blankRot));
+      }
     } else {
       const srcDoc = loadedSources.get(planItem.sourceDocId!);
       if (!srcDoc) throw new Error(`Missing loaded source document for "${planItem.sourceName}".`);
@@ -309,12 +353,12 @@ export async function exportEditedPdfDocument(params: {
       if (!copied) throw new Error(`Failed copying page ${planItem.sourcePageNumber} of "${planItem.sourceName}".`);
       page = outDoc.addPage(copied);
       const baseAngle = page.getRotation().angle;
-      const finalAngle = normalizeRot(baseAngle + planItem.addedRotationDeg);
+      const finalAngle = normalizePdfRotation(baseAngle + planItem.addedRotationDeg);
       page.setRotation(degrees(finalAngle));
     }
 
     const sz = page.getSize();
-    const rotAngle = normalizeRot(page.getRotation().angle);
+    const rotAngle = normalizePdfRotation(page.getRotation().angle);
     const visWidth = rotAngle === 90 || rotAngle === 270 ? sz.height : sz.width;
     const visHeight = rotAngle === 90 || rotAngle === 270 ? sz.width : sz.height;
     const oneBasedPage = idx + 1;
@@ -388,14 +432,18 @@ export async function exportEditedPdfDocument(params: {
         }
       } else if (ann.kind === 'text' && ann.text) {
         const sizePt = Math.max(7, Math.min(72, ann.fontSizePt ?? 14));
+        const visX = ann.x * visWidth + 2;
+        const visY = ann.y * visHeight + sizePt;
+        const anchor = mapVisualPointToRaw(visX, visY, sz.width, sz.height, rotAngle);
         page.drawText(ann.text, {
-          x: mapped.x + 2,
-          y: mapped.y + Math.max(2, mapped.height - sizePt),
+          x: anchor.x,
+          y: anchor.y,
           size: sizePt,
           font: fontRegular,
           color: rgb(cr, cg, cb),
           opacity: Math.max(0.1, Math.min(1, ann.opacity)),
-          maxWidth: Math.max(24, mapped.width),
+          maxWidth: Math.max(24, ann.width * visWidth),
+          rotate: degrees(rotAngle),
         });
       } else if (ann.kind === 'signature') {
         const sigImgBytes =
@@ -404,25 +452,46 @@ export async function exportEditedPdfDocument(params: {
         if (sigImgBytes && sigImgBytes.byteLength > 8) {
           const isPng = sigImgBytes[0] === 0x89 && sigImgBytes[1] === 0x50;
           const embeddedSig = isPng ? await outDoc.embedPng(sigImgBytes) : await outDoc.embedJpg(sigImgBytes);
-          const fitScale = Math.min(mapped.width / embeddedSig.width, mapped.height / embeddedSig.height);
+          const fitScale = Math.min(
+            (ann.width * visWidth) / embeddedSig.width,
+            (ann.height * visHeight) / embeddedSig.height
+          );
           const drawW = embeddedSig.width * fitScale;
           const drawH = embeddedSig.height * fitScale;
+          const visCx = (ann.x + ann.width / 2) * visWidth;
+          const visCy = (ann.y + ann.height / 2) * visHeight;
+          const anchor = mapVisualPointToRaw(
+            visCx - drawW / 2,
+            visCy + drawH / 2,
+            sz.width,
+            sz.height,
+            rotAngle
+          );
           page.drawImage(embeddedSig, {
-            x: mapped.x + (mapped.width - drawW) / 2,
-            y: mapped.y + (mapped.height - drawH) / 2,
+            x: anchor.x,
+            y: anchor.y,
             width: drawW,
             height: drawH,
             opacity: Math.max(0.1, Math.min(1, ann.opacity)),
+            rotate: degrees(rotAngle),
           });
         } else if (ann.text) {
           const sizePt = Math.max(12, Math.min(48, ann.fontSizePt ?? 22));
+          const anchor = mapVisualPointToRaw(
+            ann.x * visWidth + 4,
+            (ann.y + ann.height * 0.65) * visHeight,
+            sz.width,
+            sz.height,
+            rotAngle
+          );
           page.drawText(ann.text, {
-            x: mapped.x + 4,
-            y: mapped.y + Math.max(4, mapped.height * 0.35),
+            x: anchor.x,
+            y: anchor.y,
             size: sizePt,
             font: fontItalic,
             color: rgb(cr, cg, cb),
             opacity: Math.max(0.15, Math.min(1, ann.opacity)),
+            rotate: degrees(rotAngle),
           });
         }
       }
@@ -442,39 +511,55 @@ export async function exportEditedPdfDocument(params: {
           const stepY = Math.max(140, visHeight / 4);
           for (let gx = 40; gx < visWidth; gx += stepX) {
             for (let gy = 60; gy < visHeight; gy += stepY) {
+              const anchor = mapVisualPointToRaw(gx, gy, sz.width, sz.height, rotAngle);
               page.drawText(watermark.text, {
-                x: gx,
-                y: gy,
+                x: anchor.x,
+                y: anchor.y,
                 size: fs,
                 font: fontRegular,
                 color: rgb(wr, wg, wb),
                 opacity: op,
-                rotate: degrees(watermark.rotationDeg),
+                rotate: degrees(rotAngle + watermark.rotationDeg),
               });
             }
           }
         } else {
+          const anchor = mapVisualPointToRaw(
+            Math.max(24, visWidth * 0.24),
+            Math.max(24, visHeight * 0.52),
+            sz.width,
+            sz.height,
+            rotAngle
+          );
           page.drawText(watermark.text, {
-            x: Math.max(24, sz.width * 0.24),
-            y: Math.max(24, sz.height * 0.48),
+            x: anchor.x,
+            y: anchor.y,
             size: fs,
             font: fontRegular,
             color: rgb(wr, wg, wb),
             opacity: op,
-            rotate: degrees(watermark.rotationDeg),
+            rotate: degrees(rotAngle + watermark.rotationDeg),
           });
         }
       } else if (watermark.kind === 'image' && watermarkEmbeddedImg) {
-        const maxW = sz.width * (Math.max(8, Math.min(80, watermark.scalePct)) / 100);
+        const maxW = visWidth * (Math.max(8, Math.min(80, watermark.scalePct)) / 100);
         const s = maxW / watermarkEmbeddedImg.width;
         const dw = watermarkEmbeddedImg.width * s;
         const dh = watermarkEmbeddedImg.height * s;
+        const anchor = mapVisualPointToRaw(
+          (visWidth - dw) / 2,
+          (visHeight + dh) / 2,
+          sz.width,
+          sz.height,
+          rotAngle
+        );
         page.drawImage(watermarkEmbeddedImg, {
-          x: (sz.width - dw) / 2,
-          y: (sz.height - dh) / 2,
+          x: anchor.x,
+          y: anchor.y,
           width: dw,
           height: dh,
           opacity: op,
+          rotate: degrees(rotAngle),
         });
       }
     }
@@ -495,21 +580,23 @@ export async function exportEditedPdfDocument(params: {
       const fs = Math.max(7, Math.min(24, pageNumbers.fontSizePt));
       const tw = fontRegular.widthOfTextAtSize(label, fs);
       const margin = 26;
-      const px =
+      const vx =
         pageNumbers.position === 'bottom-left'
           ? margin
           : pageNumbers.position === 'bottom-right' || pageNumbers.position === 'top-right'
-          ? Math.max(margin, sz.width - tw - margin)
-          : (sz.width - tw) / 2;
-      const py = pageNumbers.position === 'top-right' ? Math.max(margin, sz.height - 28) : 20;
+          ? Math.max(margin, visWidth - tw - margin)
+          : (visWidth - tw) / 2;
+      const vy = pageNumbers.position === 'top-right' ? 28 : Math.max(margin, visHeight - 20);
+      const anchor = mapVisualPointToRaw(vx, vy, sz.width, sz.height, rotAngle);
 
       page.drawText(label, {
-        x: px,
-        y: py,
+        x: anchor.x,
+        y: anchor.y,
         size: fs,
         font: fontRegular,
         color: rgb(pr, pg, pb),
         opacity: Math.max(0.15, Math.min(1, pageNumbers.opacity)),
+        rotate: degrees(rotAngle),
       });
     }
 
@@ -522,23 +609,27 @@ export async function exportEditedPdfDocument(params: {
       const fs = Math.max(7, Math.min(20, headerFooter.fontSizePt));
       const op = Math.max(0.15, Math.min(1, headerFooter.opacity));
       if (headerFooter.headerText.trim()) {
+        const anchor = mapVisualPointToRaw(28, 28, sz.width, sz.height, rotAngle);
         page.drawText(headerFooter.headerText.trim(), {
-          x: 28,
-          y: Math.max(24, sz.height - 28),
+          x: anchor.x,
+          y: anchor.y,
           size: fs,
           font: fontRegular,
           color: rgb(hr, hg, hb),
           opacity: op,
+          rotate: degrees(rotAngle),
         });
       }
       if (headerFooter.footerText.trim()) {
+        const anchor = mapVisualPointToRaw(28, Math.max(24, visHeight - 20), sz.width, sz.height, rotAngle);
         page.drawText(headerFooter.footerText.trim(), {
-          x: 28,
-          y: 20,
+          x: anchor.x,
+          y: anchor.y,
           size: fs,
           font: fontRegular,
           color: rgb(hr, hg, hb),
           opacity: op,
+          rotate: degrees(rotAngle),
         });
       }
     }

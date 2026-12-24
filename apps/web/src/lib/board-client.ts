@@ -4,6 +4,10 @@ import {
   BoardTemplate,
   BoardSocketClientMessage,
   BoardSocketServerMessage,
+  BoardVoiceIceCandidatePayload,
+  BoardVoiceRejectReason,
+  BoardVoiceRoomState,
+  BoardVoiceSignalType,
   ConnectedBoardUser,
   BoardChatMessage,
 } from '@n1/shared';
@@ -408,7 +412,8 @@ export interface BoardSocketCallbacks {
     allowParticipantEditing: boolean,
     role?: 'admin' | 'participant',
     presenterUserId?: string | null,
-    recentMessages?: BoardChatMessage[]
+    recentMessages?: BoardChatMessage[],
+    voiceState?: BoardVoiceRoomState
   ) => void;
   onUserJoined: (user: ConnectedBoardUser) => void;
   onUserLeft: (userId: string) => void;
@@ -459,6 +464,16 @@ export interface BoardSocketCallbacks {
     presenterName?: string;
   }) => void;
   onHostClaimed?: (creatorToken?: string) => void;
+  onVoiceState?: (voiceState: BoardVoiceRoomState) => void;
+  onVoiceSignal?: (signal: {
+    fromUserId: string;
+    signalType: BoardVoiceSignalType;
+    sdp?: string;
+    candidate?: BoardVoiceIceCandidatePayload;
+  }) => void;
+  onVoiceRejected?: (event: { reason: BoardVoiceRejectReason; message: string }) => void;
+  onVoiceRemoved?: (event: { reason: string }) => void;
+  onVoiceHostMuted?: (event: { byUserName: string }) => void;
 }
 
 export function connectBoardSocket(
@@ -493,6 +508,20 @@ export function connectBoardSocket(
   sendReaction: (emoji: string) => void;
   sendStartPresenting: () => void;
   sendStopPresenting: () => void;
+  sendVoiceJoin: (listenOnly?: boolean, muted?: boolean) => void;
+  sendVoiceLeave: () => void;
+  sendVoiceSetSelfState: (muted: boolean, listenOnly?: boolean) => void;
+  sendVoiceRequestSpeak: (requested: boolean) => void;
+  sendVoiceSignal: (
+    targetUserId: string,
+    signalType: BoardVoiceSignalType,
+    payload: { sdp?: string; candidate?: BoardVoiceIceCandidatePayload }
+  ) => void;
+  sendVoiceHostMute: (targetUserId: string) => void;
+  sendVoiceHostMuteAll: () => void;
+  sendVoiceHostSetRestrict: (targetUserId: string, restricted: boolean) => void;
+  sendVoiceHostRemove: (targetUserId: string) => void;
+  sendVoiceHostSetEnabled: (enabled: boolean) => void;
   disconnect: () => void;
 } {
   let ws: WebSocket | null = null;
@@ -573,7 +602,8 @@ export function connectBoardSocket(
                 msg.allowParticipantEditing,
                 msg.role,
                 msg.presenterUserId,
-                msg.recentMessages
+                msg.recentMessages,
+                msg.voiceState
               );
               break;
             case 'USER_JOINED':
@@ -643,6 +673,21 @@ export function connectBoardSocket(
               break;
             case 'PRESENTATION_STATE':
               callbacks.onPresentationState?.(msg);
+              break;
+            case 'VOICE_STATE':
+              callbacks.onVoiceState?.(msg.voiceState);
+              break;
+            case 'VOICE_SIGNAL':
+              callbacks.onVoiceSignal?.(msg);
+              break;
+            case 'VOICE_REJECTED':
+              callbacks.onVoiceRejected?.(msg);
+              break;
+            case 'VOICE_REMOVED':
+              callbacks.onVoiceRemoved?.(msg);
+              break;
+            case 'VOICE_HOST_MUTED':
+              callbacks.onVoiceHostMuted?.(msg);
               break;
             case 'PONG':
               // Keepalive acknowledged
@@ -780,6 +825,42 @@ export function connectBoardSocket(
     },
     sendStopPresenting: () => {
       send({ type: 'STOP_PRESENTING' });
+    },
+    sendVoiceJoin: (listenOnly = false, muted = true) => {
+      send({ type: 'VOICE_JOIN', listenOnly, muted });
+    },
+    sendVoiceLeave: () => {
+      send({ type: 'VOICE_LEAVE' });
+    },
+    sendVoiceSetSelfState: (muted: boolean, listenOnly?: boolean) => {
+      send({ type: 'VOICE_SET_SELF_STATE', muted, listenOnly });
+    },
+    sendVoiceRequestSpeak: (requested: boolean) => {
+      send({ type: 'VOICE_REQUEST_SPEAK', requested });
+    },
+    sendVoiceSignal: (targetUserId, signalType, payload) => {
+      send({
+        type: 'VOICE_SIGNAL',
+        targetUserId,
+        signalType,
+        sdp: payload.sdp,
+        candidate: payload.candidate,
+      });
+    },
+    sendVoiceHostMute: (targetUserId: string) => {
+      send({ type: 'VOICE_HOST_MUTE', targetUserId });
+    },
+    sendVoiceHostMuteAll: () => {
+      send({ type: 'VOICE_HOST_MUTE_ALL' });
+    },
+    sendVoiceHostSetRestrict: (targetUserId: string, restricted: boolean) => {
+      send({ type: 'VOICE_HOST_SET_RESTRICT', targetUserId, restricted });
+    },
+    sendVoiceHostRemove: (targetUserId: string) => {
+      send({ type: 'VOICE_HOST_REMOVE', targetUserId });
+    },
+    sendVoiceHostSetEnabled: (enabled: boolean) => {
+      send({ type: 'VOICE_HOST_SET_ENABLED', enabled });
     },
     disconnect: () => {
       isClosedManually = true;

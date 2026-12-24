@@ -158,7 +158,7 @@ export function GlobalFlowNotices() {
                 hour: '2-digit',
                 minute: '2-digit',
               })}
-              . Passwords and tokens are never stored.
+              . This recovery snapshot excludes passwords, tokens, and clipboard items. (Recent Drops history is stored separately in your browser.)
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">

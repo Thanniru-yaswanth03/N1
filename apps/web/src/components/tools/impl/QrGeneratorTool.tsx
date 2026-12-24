@@ -226,12 +226,12 @@ export function QrGeneratorTool() {
           )}
         </div>
 
-        <div className="p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4 shadow-sm">
-          <div className="flex items-center justify-between">
+        <div className="p-4 sm:p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-secondary)]">
               Color Customization
             </label>
-            <div className="flex gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {COLOR_PRESETS.map(preset => (
                 <button
                   key={preset.name}
@@ -240,9 +240,10 @@ export function QrGeneratorTool() {
                     setFgColor(preset.fg);
                     setBgColor(preset.bg);
                   }}
-                  className="w-5 h-5 rounded-full border border-n1-border shadow-sm transition-transform hover:scale-110"
+                  className="w-6 h-6 rounded-full border border-n1-border shadow-sm transition-transform hover:scale-110 focus-ring shrink-0"
                   style={{ background: `linear-gradient(135deg, ${preset.fg} 50%, ${preset.bg} 50%)` }}
                   title={preset.name}
+                  aria-label={`Color preset: ${preset.name}`}
                 />
               ))}
             </div>

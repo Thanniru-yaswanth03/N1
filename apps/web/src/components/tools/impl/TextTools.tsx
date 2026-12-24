@@ -11,6 +11,7 @@ import {
   cleanTextMultilingual,
   convertMultilingualCases,
 } from '../../../lib/text-and-time';
+import { computeStructuredLineDiff } from '../../../lib/developer-studio/utilities-engine';
 
 // ── 1. Word Counter ─────────────────────────────────────────────────────────
 export function WordCounterTool() {
@@ -30,7 +31,7 @@ export function WordCounterTool() {
   return (
     <div className="space-y-6">
       {/* Metric Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         <div className="p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-center">
           <span className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider block mb-1">
             Words
@@ -63,8 +64,27 @@ export function WordCounterTool() {
             Reading Time
           </span>
           <span className="text-2xl sm:text-3xl font-bold text-n1-warning-text font-mono">
-            {stats.readingMinutes === 0 ? '0 min' : `~${stats.readingMinutes}m`}
+            {stats.wordCount === 0
+              ? '0 min'
+              : stats.wordCount < 200
+              ? '< 1 min'
+              : `~${stats.readingMinutes} min`}
           </span>
+          <span className="block text-[10px] text-n1-text-muted mt-0.5">~200 words/min</span>
+        </div>
+
+        <div className="col-span-2 sm:col-span-1 p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] text-center">
+          <span className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider block mb-1">
+            Speaking Time
+          </span>
+          <span className="text-2xl sm:text-3xl font-bold text-n1-info-text font-mono">
+            {stats.wordCount === 0
+              ? '0 min'
+              : stats.wordCount < 130
+              ? '< 1 min'
+              : `~${stats.speakingMinutes} min`}
+          </span>
+          <span className="block text-[10px] text-n1-text-muted mt-0.5">~130 words/min</span>
         </div>
       </div>
 
@@ -359,6 +379,7 @@ export function TextCleanerTool() {
   const [removeBlankLines, setRemoveBlankLines] = useWorkspaceScopedState<boolean>('cleaner_blank', true);
   const [removeEmojis, setRemoveEmojis] = useWorkspaceScopedState<boolean>('cleaner_emoji', false);
   const [straightQuotes, setStraightQuotes] = useWorkspaceScopedState<boolean>('cleaner_quotes', true);
+  const [copied, setCopied] = useState(false);
 
   useIncomingToolHandoff('text-cleaner', handoff => {
     if (handoff.textPayload !== undefined) {
@@ -444,10 +465,15 @@ export function TextCleanerTool() {
           <div className="px-4 py-2.5 bg-n1-surface-raised border-b border-n1-border-subtle flex items-center justify-between text-xs font-semibold text-n1-tools">
             <span>CLEANED TEXT</span>
             <button
-              onClick={() => navigator.clipboard.writeText(cleaned)}
-              className="text-[11px] text-n1-text-secondary hover:text-n1-text-primary"
+              type="button"
+              onClick={() => {
+                void navigator.clipboard.writeText(cleaned);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1800);
+              }}
+              className="text-[11px] text-n1-text-secondary hover:text-n1-text-primary cursor-pointer"
             >
-              Copy
+              {copied ? 'Copied!' : 'Copy'}
             </button>
           </div>
           <textarea
@@ -478,26 +504,12 @@ export function TextDiffTool() {
     }
   });
 
-  const diffLines = useMemo(() => {
-    const origLines = original.split('\n');
-    const modLines = modified.split('\n');
-    const max = Math.max(origLines.length, modLines.length);
-    const result: Array<{ type: 'same' | 'added' | 'removed' | 'modified'; orig?: string; mod?: string; num: number }> = [];
-
-    for (let i = 0; i < max; i++) {
-      const o = origLines[i];
-      const m = modLines[i];
-      if (o === m) {
-        result.push({ type: 'same', orig: o, mod: m, num: i + 1 });
-      } else if (o !== undefined && m === undefined) {
-        result.push({ type: 'removed', orig: o, num: i + 1 });
-      } else if (o === undefined && m !== undefined) {
-        result.push({ type: 'added', mod: m, num: i + 1 });
-      } else {
-        result.push({ type: 'modified', orig: o, mod: m, num: i + 1 });
-      }
+  const diffResult = useMemo(() => {
+    try {
+      return { ok: true as const, data: computeStructuredLineDiff(original, modified) };
+    } catch (err) {
+      return { ok: false as const, error: err instanceof Error ? err.message : String(err) };
     }
-    return result;
   }, [original, modified]);
 
   return (
@@ -508,6 +520,7 @@ export function TextDiffTool() {
             ORIGINAL TEXT
           </div>
           <textarea
+            aria-label="Original text"
             value={original}
             onChange={e => setOriginal(e.target.value)}
             className="w-full h-48 p-4 bg-transparent text-xs font-mono text-[var(--color-text-primary)] resize-none focus:outline-none"
@@ -519,6 +532,7 @@ export function TextDiffTool() {
             MODIFIED TEXT
           </div>
           <textarea
+            aria-label="Modified text"
             value={modified}
             onChange={e => setModified(e.target.value)}
             className="w-full h-48 p-4 bg-transparent text-xs font-mono text-[var(--color-text-primary)] resize-none focus:outline-none"
@@ -527,46 +541,62 @@ export function TextDiffTool() {
       </div>
 
       {/* Visual Diff View */}
-      <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
-        <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-[var(--color-text-secondary)] flex items-center justify-between">
-          <span>LINE-BY-LINE COMPARISON</span>
-          <div className="flex items-center gap-3 text-[11px] font-mono">
-            <span className="text-emerald-400">+ Additions</span>
-            <span className="text-rose-400">- Removals</span>
+      {!diffResult.ok ? (
+        <div role="alert" className="p-4 rounded-xl border border-n1-error-border bg-n1-error-soft text-xs font-mono text-n1-error-text">
+          {diffResult.error}
+        </div>
+      ) : (
+        <div className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
+          <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-[var(--color-text-secondary)] flex flex-wrap items-center justify-between gap-2">
+            <span>LINE-BY-LINE COMPARISON</span>
+            <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono">
+              <span className="text-n1-success-text">
+                +{diffResult.data.addedLines} addition{diffResult.data.addedLines === 1 ? '' : 's'}
+              </span>
+              <span className="text-n1-error-text">
+                −{diffResult.data.removedLines} removal{diffResult.data.removedLines === 1 ? '' : 's'}
+              </span>
+              <span className="text-n1-text-muted">
+                {diffResult.data.unchangedLines} unchanged
+              </span>
+            </div>
+          </div>
+
+          <div className="p-3 font-mono text-xs divide-y divide-[var(--color-border-subtle)]/40 max-h-96 overflow-auto">
+            {diffResult.data.rows.length === 0 ? (
+              <div className="py-6 text-center text-n1-text-muted">
+                Both inputs are empty — nothing to compare.
+              </div>
+            ) : (
+              diffResult.data.rows.map((line, idx) => (
+                <div key={idx} className="py-1 flex items-start gap-2 min-w-0">
+                  <span className="w-7 text-[var(--color-text-muted)] select-none text-right shrink-0">
+                    {line.origNum ?? ''}
+                  </span>
+                  <span className="w-7 text-[var(--color-text-muted)] select-none text-right shrink-0">
+                    {line.modNum ?? ''}
+                  </span>
+                  {line.type === 'same' && (
+                    <div className="flex-1 min-w-0 whitespace-pre-wrap break-words text-[var(--color-text-secondary)] pl-2">
+                      {line.text === '' ? '\u00A0' : line.text}
+                    </div>
+                  )}
+                  {line.type === 'removed' && (
+                    <div className="flex-1 min-w-0 whitespace-pre-wrap break-words p-1 rounded bg-n1-error-soft text-n1-error-text border-l-2 border-n1-error pl-2">
+                      − {line.text === '' ? '(blank line)' : line.text}
+                    </div>
+                  )}
+                  {line.type === 'added' && (
+                    <div className="flex-1 min-w-0 whitespace-pre-wrap break-words p-1 rounded bg-n1-success-soft text-n1-success-text border-l-2 border-n1-success pl-2">
+                      + {line.text === '' ? '(blank line)' : line.text}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
           </div>
         </div>
-
-        <div className="p-3 font-mono text-xs divide-y divide-[var(--color-border-subtle)]/40 max-h-96 overflow-y-auto">
-          {diffLines.map(line => (
-            <div key={line.num} className="py-1 flex items-start gap-3">
-              <span className="w-8 text-[var(--color-text-muted)] select-none text-right">{line.num}</span>
-              {line.type === 'same' && (
-                <div className="text-[var(--color-text-secondary)] pl-2">{line.orig}</div>
-              )}
-              {line.type === 'modified' && (
-                <div className="flex-1 space-y-1">
-                  <div className="p-1 rounded bg-n1-error-soft text-n1-error-text border-l-2 border-n1-error pl-2">
-                    - {line.orig}
-                  </div>
-                  <div className="p-1 rounded bg-n1-success-soft text-n1-success-text border-l-2 border-n1-success pl-2">
-                    + {line.mod}
-                  </div>
-                </div>
-              )}
-              {line.type === 'removed' && (
-                <div className="flex-1 p-1 rounded bg-n1-error-soft text-n1-error-text border-l-2 border-n1-error pl-2">
-                  - {line.orig}
-                </div>
-              )}
-              {line.type === 'added' && (
-                <div className="flex-1 p-1 rounded bg-n1-success-soft text-n1-success-text border-l-2 border-n1-success pl-2">
-                  + {line.mod}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -2,12 +2,12 @@ import React from 'react';
 import Link from 'next/link';
 import { Card, Badge, Button } from '../../components/ui';
 import { TOOLS } from '../../lib/tools-data';
-import { BOARD_TEMPLATES } from '@n1/shared';
+import { BOARD_TEMPLATES, DUEL_CATEGORIES } from '@n1/shared';
 
 export const metadata = {
   title: 'Help & Documentation | N1 Platform',
   description:
-    'Comprehensive guide to N1 Drop, Study Board, Quably Duel, and Developer Toolbox. Zero accounts, auto-expiring ephemeral privacy.',
+    'Guide to N1 Drop, Study Board, Quably Duel, and browser-local tools & studios. No accounts required; clear local vs server storage boundaries.',
 };
 
 export default function HelpPage() {
@@ -25,8 +25,8 @@ export default function HelpPage() {
           Platform Documentation
         </h1>
         <p className="text-base sm:text-lg text-n1-text-secondary leading-relaxed max-w-3xl">
-          Everything you need to know about using N1 for private file exchange, collaborative study
-          whiteboards, competitive quiz duels, and offline developer utilities.
+          Everything you need to know about using N1 for temporary file sharing, collaborative study
+          whiteboards, live 1v1 quiz duels, and browser-local tools &amp; studios.
         </p>
       </div>
 
@@ -136,7 +136,10 @@ export default function HelpPage() {
                   {BOARD_TEMPLATES.map(t => t.name).join(', ')}.
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Host walkthrough:</strong> Open <em>Share</em> to invite people with the regular link, code, or QR. Open <em>Host</em> to lock or unlock editing, turn on <em>Follow my view</em>, lower raised hands, promote or remove people, or recover host access with your private key. Boards expire automatically after your chosen duration (1 hour to 7 days).
+                  <strong className="text-n1-text-primary">Host walkthrough:</strong> Open <em>Share</em> to invite people with the regular link, code, or QR. Open <em>People</em> to view participants, lock or unlock editing, turn on <em>Follow my view</em>, lower raised hands, promote or remove people, or recover host access with your private key. Boards expire automatically after your chosen duration (1 hour to 7 days).
+                </li>
+                <li>
+                  <strong className="text-n1-text-primary">Live Voice Chat (up to 5 people):</strong> Click <em>Join Voice</em> in the board header for optional audio-only peer-to-peer WebRTC voice. Both hosts and listen-only participants count toward the 5-person voice limit (Study Board itself has no 5-person cap). Microphones always start muted, never activate automatically on board join, and cannot be remotely unmuted by hosts. Use <em>Listen only</em> when you have no mic, or toggle <em>Push-to-talk</em> (<kbd className="font-mono text-xs px-1 py-0.5 rounded bg-n1-surface-recessed border border-n1-border">Alt+V</kbd> on desktop or <em>Hold to speak</em> on mobile).
                 </li>
                 <li>
                   <strong className="text-n1-text-primary">Export options:</strong> Download as PNG, SVG, or JSON, or send a snapshot to Image Studio, PDF Studio, or Drop.
@@ -170,7 +173,8 @@ export default function HelpPage() {
               </p>
               <ul className="list-disc pl-5 space-y-2">
                 <li>
-                  <strong className="text-n1-text-primary">10 Categories:</strong> JavaScript, Python, SQL, React, Web Security, Git &amp; Linux, Algorithms, CS Fundamentals, CSS &amp; HTML, and DevOps.
+                  <strong className="text-n1-text-primary">{DUEL_CATEGORIES.length} Categories:</strong>{' '}
+                  {DUEL_CATEGORIES.map(c => c.name).join(', ')}.
                 </li>
                 <li>
                   <strong className="text-n1-text-primary">Synchronized Clock:</strong> Both rivals answer simultaneous questions with an authoritative server clock.
@@ -199,8 +203,8 @@ export default function HelpPage() {
                 🛠️
               </div>
               <div>
-                <h2 className="text-xl font-bold text-n1-text-primary">4. Developer Toolbox — {TOOLS.length} Offline Utilities</h2>
-                <p className="text-xs text-n1-text-secondary">100% Client-side browser execution</p>
+                <h2 className="text-xl font-bold text-n1-text-primary">4. Toolbox &amp; Studios — {TOOLS.length} Browser-Local Utilities</h2>
+                <p className="text-xs text-n1-text-secondary">Runs locally in your browser (except API Studio requests &amp; first-time OCR packs)</p>
               </div>
             </div>
 
@@ -216,13 +220,13 @@ export default function HelpPage() {
                   <strong className="text-n1-text-primary">Text &amp; Calculators:</strong> Markdown Previewer, Word/Char Counter, Diff Checker, Case Converter, GST, EMI, Percentage, Discount, and Age calculators.
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Dedicated Studios &amp; Flow:</strong> Image Studio, PDF Studio, Developer Studio (with SQLite WASM), File Studio (with client-side AES-256-GCM encryption), Local OCR Studio (initial WASM/language-pack fetch then local/conditional offline), Audio &amp; Video Studio, and N1 Flow.
+                  <strong className="text-n1-text-primary">Dedicated Studios &amp; Flow (6 Studios + Flow):</strong> Image Studio, PDF Studio, Developer Studio (local SQLite WASM + optional network API Studio), File Studio (client-side AES-256-GCM encryption), Local OCR Studio (fetches WASM/language packs once online, then recognizes locally when cached), Audio &amp; Video Studio (browser codec support varies), and N1 Flow.
                 </li>
                 <li>
                   <strong className="text-n1-text-primary">Global Command Center Shortcut:</strong> Press <kbd className="font-mono text-xs px-1.5 py-0.5 rounded bg-n1-surface-recessed border border-n1-border">Ctrl+K</kbd> on Windows/Linux or <kbd className="font-mono text-xs px-1.5 py-0.5 rounded bg-n1-surface-recessed border border-n1-border">Cmd+K (⌘K)</kbd> on macOS anywhere in N1.
                 </li>
                 <li>
-                  <strong className="text-n1-text-primary">Local Privacy:</strong> Tools and studios process your files in local Workers, Canvas, and Web Crypto without uploading inputs to N1 servers.
+                  <strong className="text-n1-text-primary">Local Processing Scope:</strong> Tools and local studio features run in browser Workers, Canvas, and Web Crypto without uploading inputs to N1 servers. API Studio sends requests only to URLs you explicitly enter, and Drop transfers files through temporary N1 server storage.
                 </li>
               </ul>
               <div className="pt-2">
@@ -240,7 +244,7 @@ export default function HelpPage() {
           <div className="space-y-4 divide-y divide-n1-border-subtle text-sm text-n1-text-secondary">
             <div className="pt-3 first:pt-0 space-y-1">
               <h3 className="font-semibold text-n1-text-primary">Do I need to create an account?</h3>
-              <p>No. N1 has zero user accounts, zero passwords to remember, and zero identity tracking.</p>
+              <p>No. N1 requires no accounts, sign-ups, or third-party analytics/ad tracking pixels. Basic rate-limiting and abuse-prevention controls apply on server-mediated routes (Drop, Board, Duel, Pair).</p>
             </div>
             <div className="pt-3 space-y-1">
               <h3 className="font-semibold text-n1-text-primary">Can anyone access my Drop?</h3>
@@ -252,11 +256,11 @@ export default function HelpPage() {
             </div>
             <div className="pt-3 space-y-1">
               <h3 className="font-semibold text-n1-text-primary">How does Session Recovery work?</h3>
-              <p>Workspace tab layouts persist locally by default; unsaved non-secret inputs and IndexedDB file refs require explicit opt-in in Privacy Center. Interrupted jobs are flagged rather than auto-resumed for remote actions. Passwords, tokens, and clipboard items are never persisted.</p>
+              <p>Workspace tab layouts persist locally by default; unsaved non-secret inputs and IndexedDB file refs require explicit opt-in in Privacy Center. Interrupted jobs are flagged rather than auto-resumed for remote actions. Recovery snapshots exclude passwords, tokens, and clipboard items (Recent Drops history is stored separately in your browser).</p>
             </div>
             <div className="pt-3 space-y-1">
               <h3 className="font-semibold text-n1-text-primary">How do I access recent drops on my device?</h3>
-              <p>Click &quot;Recent Drops&quot; in the navigation bar. Your browser keeps an unencrypted client-side list of Drop codes and deletion tokens in localStorage so you can recall or delete drops you created.</p>
+              <p>Click &quot;Recent Drops&quot; in the navigation bar. Your browser keeps an unencrypted client-side list of Drop codes and owner deletion tokens in localStorage so you can recall or delete Drops you created. On a shared or public computer, clear Recent Drops and browser storage in Privacy Center before leaving.</p>
             </div>
           </div>
         </Card>

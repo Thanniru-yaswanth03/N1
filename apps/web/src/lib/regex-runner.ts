@@ -1,7 +1,9 @@
 export interface RegexMatchItem {
   match: string;
   index: number;
-  groups: Record<string, string> | undefined;
+  length: number;
+  captures: Array<string | undefined>;
+  groups: Record<string, string | undefined> | undefined;
 }
 
 export interface RegexExecutionResult {
@@ -76,7 +78,9 @@ export function runRegexSafelySync(
         matches.push({
           match: match[0],
           index: match.index,
-          groups: match.groups,
+          length: match[0].length,
+          captures: match.slice(1),
+          groups: match.groups ? Object.assign({}, match.groups) : undefined,
         });
         if (match[0].length === 0) {
           const nextIdx = advancePastZeroWidth(input, regex.lastIndex, regex.unicode);
@@ -90,7 +94,9 @@ export function runRegexSafelySync(
         matches.push({
           match: match[0],
           index: match.index,
-          groups: match.groups,
+          length: match[0].length,
+          captures: match.slice(1),
+          groups: match.groups ? Object.assign({}, match.groups) : undefined,
         });
       }
     }
@@ -130,6 +136,8 @@ self.onmessage = function(event) {
         matches.push({
           match: match[0],
           index: match.index,
+          length: match[0].length,
+          captures: match.slice(1),
           groups: match.groups ? Object.assign({}, match.groups) : undefined
         });
         if (match[0].length === 0) {
@@ -148,6 +156,8 @@ self.onmessage = function(event) {
         matches.push({
           match: match[0],
           index: match.index,
+          length: match[0].length,
+          captures: match.slice(1),
           groups: match.groups ? Object.assign({}, match.groups) : undefined
         });
       }

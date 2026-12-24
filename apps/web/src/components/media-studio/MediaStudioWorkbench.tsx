@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { useToast } from '../../hooks/use-toast';
+import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
 import { formatBytes } from '../../lib/utils';
 import { sharedAssetStore } from '../../lib/processing/asset-store';
 import { processingEngine } from '../../lib/processing/engine';
@@ -120,6 +121,9 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
   const [recordingKind, setRecordingKind] = useState<'mic' | 'screen' | null>(null);
   const [recordingSec, setRecordingSec] = useState<number>(0);
   const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
+  const mobileSheetRef = useModalFocusTrap<HTMLDivElement>(mobileSheetOpen, () =>
+    setMobileSheetOpen(false)
+  );
 
   const stopActiveStreamAndRecorder = () => {
     if (recordTimerRef.current !== null) {
@@ -1396,14 +1400,16 @@ export function MediaStudioWorkbench({ instanceId }: { instanceId?: string }) {
       {/* Mobile Settings Sheet (< lg) */}
       {mobileSheetOpen && (
         <div
+          ref={mobileSheetRef}
           role="dialog"
           aria-modal="true"
           aria-label="Media Studio Settings and Export"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-2 lg:hidden"
+          tabIndex={-1}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] lg:hidden outline-none"
         >
-          <div className="max-h-[85vh] w-full overflow-y-auto rounded-2xl border border-n1-border bg-n1-surface p-4 space-y-3 shadow-xl">
+          <div className="max-h-[85dvh] w-full overflow-y-auto rounded-2xl border border-n1-border bg-n1-surface p-4 space-y-3 shadow-xl">
             <div className="flex items-center justify-between border-b border-n1-border pb-2">
-              <span className="text-sm font-semibold text-n1-text">Controls &amp; Export</span>
+              <span className="text-sm font-semibold text-n1-text-primary">Controls &amp; Export</span>
               <Button
                 type="button"
                 size="sm"

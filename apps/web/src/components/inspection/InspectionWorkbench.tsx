@@ -701,11 +701,12 @@ export function InspectionWorkbench() {
             </div>
 
             {/* Registry-Driven Compatible Tools */}
-            <div className="rounded-2xl border border-n1-border bg-n1-surface p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
+            <div className="rounded-2xl border border-n1-border bg-n1-surface p-4 space-y-3 min-w-0">
+              <div className="space-y-2.5 min-w-0">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-n1-text-secondary">
-                  Compatible N1 Tools
+                  Open in a Studio
                 </h3>
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
                 {(selectedItem.detection.category === 'image' || selectedItem.detection.formatId === 'aae') && (
                   <Button
                     variant="primary"
@@ -851,39 +852,45 @@ export function InspectionWorkbench() {
                 >
                   Open in File Studio →
                 </Button>
-              </div>
-              {selectedItem.recommendations.length === 0 ? (
-                <p className="text-xs text-n1-text-muted">
-                  No direct N1 tool handoff registered for this file format yet.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {selectedItem.recommendations.map(rec => (
-                    <div
-                      key={rec.slug}
-                      className="p-3 rounded-xl border border-n1-border-subtle bg-n1-surface-recessed flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-n1-text-primary truncate">
-                          {rec.title}
-                        </div>
-                        <div className="text-[11px] text-n1-text-secondary">
-                          {rec.compatible ? rec.reason : rec.unavailableReason}
-                        </div>
-                      </div>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={!rec.compatible}
-                        onClick={() => void handleSendToTool(rec.slug, [selectedItem.id])}
-                        className="shrink-0"
-                      >
-                        Open →
-                      </Button>
-                    </div>
-                  ))}
                 </div>
-              )}
+              </div>
+              <div className="pt-2 border-t border-n1-border-subtle space-y-2 min-w-0">
+                <h4 className="text-[11px] font-semibold uppercase tracking-wider text-n1-text-muted">
+                  Quick Tools
+                </h4>
+                {selectedItem.recommendations.length === 0 ? (
+                  <p className="text-xs text-n1-text-muted">
+                    Use one of the Studios above — no separate quick-tool shortcut is needed for this format.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {selectedItem.recommendations.map(rec => (
+                      <div
+                        key={rec.slug}
+                        className="p-3 rounded-xl border border-n1-border-subtle bg-n1-surface-recessed flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 min-w-0"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-semibold text-n1-text-primary break-words">
+                            {rec.title}
+                          </div>
+                          <div className="text-[11px] text-n1-text-secondary break-words">
+                            {rec.compatible ? rec.reason : rec.unavailableReason}
+                          </div>
+                        </div>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={!rec.compatible}
+                          onClick={() => void handleSendToTool(rec.slug, [selectedItem.id])}
+                          className="shrink-0"
+                        >
+                          Open →
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

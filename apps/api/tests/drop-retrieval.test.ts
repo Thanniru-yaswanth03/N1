@@ -545,15 +545,28 @@ describe('N1 Drop Retrieval and Downloads (Phase 6)', () => {
       const { code } = createRes.body;
       createdDropCodes.push(code);
 
-      // Download file once: succeeds
+      // Open drop once: consumes the single opening and issues a scoped viewToken
       const meta = await request(app).get(`/api/drop/${code}`);
+      expect(meta.status).toBe(200);
       const fileId = meta.body.data.files[0].id;
+      const viewToken = meta.body.data.viewToken as string;
+      expect(viewToken).toBeDefined();
 
-      const dlRes1 = await request(app).get(`/api/drop/${code}/download/${fileId}`);
+      // Untokenized download attempt is blocked (burn_after_reading enforces maxViews=1)
+      const unauthDl = await request(app).get(`/api/drop/${code}/download/${fileId}`);
+      expect(unauthDl.status).toBe(410);
+      expect(unauthDl.body.error.code).toBe('VIEW_LIMIT_REACHED');
+
+      // Authorized download using session viewToken succeeds and burns the drop
+      const dlRes1 = await request(app).get(
+        `/api/drop/${code}/download/${fileId}?token=${encodeURIComponent(viewToken)}`
+      );
       expect(dlRes1.status).toBe(200);
 
-      // Subsequent retrieval or download attempt fails: 410 Gone (DROP_BURNED)
-      const dlRes2 = await request(app).get(`/api/drop/${code}/download/${fileId}`);
+      // Subsequent retrieval or download attempt (with or without token) fails: 410 Gone (DROP_BURNED)
+      const dlRes2 = await request(app).get(
+        `/api/drop/${code}/download/${fileId}?token=${encodeURIComponent(viewToken)}`
+      );
       expect(dlRes2.status).toBe(410);
       expect(dlRes2.body.error.code).toBe('DROP_BURNED');
 

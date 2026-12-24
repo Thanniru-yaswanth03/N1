@@ -248,7 +248,7 @@ export function ApiStudioPanel() {
                 onClick={() => setReqTab(t.id)}
                 className={`min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer ${
                   reqTab === t.id
-                    ? 'bg-n1-accent text-n1-accent-foreground font-semibold'
+                    ? 'bg-n1-accent text-n1-accent-fg font-semibold'
                     : 'text-n1-text-secondary hover:text-n1-text-primary'
                 }`}
               >
@@ -401,7 +401,7 @@ export function ApiStudioPanel() {
                       onClick={() => setDraft(prev => ({ ...prev, bodyMode: bm }))}
                       className={`px-2.5 py-1 rounded text-xs font-mono cursor-pointer ${
                         draft.bodyMode === bm
-                          ? 'bg-n1-accent text-n1-accent-foreground'
+                          ? 'bg-n1-accent text-n1-accent-fg'
                           : 'border border-n1-border bg-n1-surface-recessed text-n1-text-secondary'
                       }`}
                     >
@@ -431,7 +431,7 @@ export function ApiStudioPanel() {
                       onClick={() => setDraft(prev => ({ ...prev, authMode: am }))}
                       className={`px-2.5 py-1 rounded text-xs font-mono uppercase cursor-pointer ${
                         draft.authMode === am
-                          ? 'bg-n1-accent text-n1-accent-foreground'
+                          ? 'bg-n1-accent text-n1-accent-fg'
                           : 'border border-n1-border bg-n1-surface-recessed text-n1-text-secondary'
                       }`}
                     >

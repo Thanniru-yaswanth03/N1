@@ -456,6 +456,20 @@ export const QUESTION_BANK: DuelQuestion[] = [
     explanation: 'const makes the variable binding immutable (cannot be reassigned), whereas properties of a referenced object remain mutable unless frozen.',
   },
   {
+    id: 'js-18',
+    category: 'javascript',
+    difficulty: 'easy',
+    question: 'What does Array.prototype.includes(value) return in JavaScript?',
+    options: [
+      'The index of the first matching element, or -1',
+      'A boolean indicating whether the array contains the value',
+      'A new array containing only matching elements',
+      'The matching element itself, or null',
+    ],
+    correctOption: 1,
+    explanation: 'Array.prototype.includes() returns true if the array contains the target value (using SameValueZero, so it can match NaN) and false otherwise.',
+  },
+  {
     id: 'js-9',
     category: 'javascript',
     difficulty: 'medium',

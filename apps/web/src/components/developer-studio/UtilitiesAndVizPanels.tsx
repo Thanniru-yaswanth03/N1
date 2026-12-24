@@ -146,7 +146,7 @@ export function DeveloperUtilitiesPanel({
             onClick={() => setSubMode(m.id)}
             className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
               subMode === m.id
-                ? 'bg-n1-accent text-n1-accent-foreground font-semibold'
+                ? 'bg-n1-accent text-n1-accent-fg font-semibold'
                 : 'border border-n1-border bg-n1-surface-recessed text-n1-text-secondary hover:text-n1-text-primary'
             }`}
           >
@@ -222,7 +222,7 @@ export function DeveloperUtilitiesPanel({
                 onClick={() => setEncMode(id)}
                 className={`px-2.5 py-1.5 rounded-lg text-xs cursor-pointer ${
                   encMode === id
-                    ? 'bg-n1-accent text-n1-accent-foreground font-semibold'
+                    ? 'bg-n1-accent text-n1-accent-fg font-semibold'
                     : 'border border-n1-border bg-n1-surface text-n1-text-secondary'
                 }`}
               >
@@ -483,7 +483,7 @@ export function DeveloperUtilitiesPanel({
                   onClick={() => setLogLevelFilter(lvl)}
                   className={`px-2.5 py-1 rounded text-xs font-mono cursor-pointer ${
                     logLevelFilter === lvl
-                      ? 'bg-n1-accent text-n1-accent-foreground font-semibold'
+                      ? 'bg-n1-accent text-n1-accent-fg font-semibold'
                       : 'border border-n1-border bg-n1-surface text-n1-text-secondary'
                   }`}
                 >
@@ -612,7 +612,7 @@ export function DeveloperVisualizationPanel() {
             onClick={() => setSubMode(m.id)}
             className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
               subMode === m.id
-                ? 'bg-n1-accent text-n1-accent-foreground font-semibold'
+                ? 'bg-n1-accent text-n1-accent-fg font-semibold'
                 : 'border border-n1-border bg-n1-surface-recessed text-n1-text-secondary'
             }`}
           >
@@ -687,7 +687,7 @@ export function DeveloperVisualizationPanel() {
                   onClick={() => setGradType(t)}
                   className={`px-3 py-1 rounded text-xs font-mono uppercase cursor-pointer ${
                     gradType === t
-                      ? 'bg-n1-accent text-n1-accent-foreground font-semibold'
+                      ? 'bg-n1-accent text-n1-accent-fg font-semibold'
                       : 'border border-n1-border bg-n1-surface-recessed text-n1-text-secondary'
                   }`}
                 >

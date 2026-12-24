@@ -302,7 +302,12 @@ export function SqliteStudioPanel({
               )}
               {execution && (
                 <span className="text-xs font-mono text-n1-text-muted">
-                  {execution.elapsedMs} ms · rowsModified: {execution.rowsModified}
+                  {execution.elapsedMs} ms ·{' '}
+                  {execution.hasRollback && execution.rowsModified > 0
+                    ? `${execution.rowsModified} row change(s) executed (ROLLBACK ran — rolled-back writes were not committed)`
+                    : execution.rowsModified > 0
+                    ? `${execution.rowsModified} row(s) modified`
+                    : '0 rows modified'}
                 </span>
               )}
             </div>

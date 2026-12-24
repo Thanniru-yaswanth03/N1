@@ -105,6 +105,45 @@ export interface BoardChatMessage {
   status?: 'sending' | 'sent' | 'failed';
 }
 
+export const MAX_BOARD_VOICE_PARTICIPANTS = 5;
+
+export interface BoardVoiceParticipantState {
+  userId: string;
+  name: string;
+  color: string;
+  role: 'admin' | 'participant';
+  joinedAt: number;
+  muted: boolean;
+  listenOnly: boolean;
+  speakRestricted: boolean;
+  handRaised?: boolean;
+  speakRequested?: boolean;
+}
+
+export interface BoardVoiceRoomState {
+  enabled: boolean;
+  maxParticipants: number;
+  participants: BoardVoiceParticipantState[];
+}
+
+export type BoardVoiceSignalType = 'offer' | 'answer' | 'ice-candidate';
+
+export interface BoardVoiceIceCandidatePayload {
+  candidate: string;
+  sdpMid?: string | null;
+  sdpMLineIndex?: number | null;
+  usernameFragment?: string | null;
+}
+
+export type BoardVoiceRejectReason =
+  | 'ROOM_FULL'
+  | 'VOICE_DISABLED'
+  | 'ALREADY_JOINED'
+  | 'NOT_IN_VOICE'
+  | 'RESTRICTED'
+  | 'UNAUTHORIZED'
+  | 'RATE_LIMITED';
+
 export interface ConnectedBoardUser {
   id: string;
   name: string;
@@ -126,6 +165,7 @@ export type BoardSocketClientMessage =
       creatorToken?: string;
       clientId?: string;
       participantToken?: string;
+      voiceState?: BoardVoiceRoomState;
     }
   | { type: 'CURSOR_MOVE'; x: number; y: number }
   | { type: 'ELEMENTS_UPDATE'; elements: BoardElement[] }
@@ -153,6 +193,22 @@ export type BoardSocketClientMessage =
   | { type: 'START_PRESENTING' }
   | { type: 'STOP_PRESENTING' }
   | { type: 'CLAIM_HOST'; token: string }
+  | { type: 'VOICE_JOIN'; listenOnly?: boolean; muted?: boolean }
+  | { type: 'VOICE_LEAVE' }
+  | { type: 'VOICE_SET_SELF_STATE'; muted: boolean; listenOnly?: boolean }
+  | { type: 'VOICE_REQUEST_SPEAK'; requested: boolean }
+  | {
+      type: 'VOICE_SIGNAL';
+      targetUserId: string;
+      signalType: BoardVoiceSignalType;
+      sdp?: string;
+      candidate?: BoardVoiceIceCandidatePayload;
+    }
+  | { type: 'VOICE_HOST_MUTE'; targetUserId: string }
+  | { type: 'VOICE_HOST_MUTE_ALL' }
+  | { type: 'VOICE_HOST_SET_RESTRICT'; targetUserId: string; restricted: boolean }
+  | { type: 'VOICE_HOST_REMOVE'; targetUserId: string }
+  | { type: 'VOICE_HOST_SET_ENABLED'; enabled: boolean }
   | { type: 'PING' };
 
 export type BoardSocketServerMessage =
@@ -169,6 +225,7 @@ export type BoardSocketServerMessage =
       recentMessages?: BoardChatMessage[];
       messages?: BoardChatMessage[];
       participantToken?: string;
+      voiceState?: BoardVoiceRoomState;
     }
   | { type: 'USER_JOINED'; user: ConnectedBoardUser }
   | { type: 'USER_LEFT'; userId: string }
@@ -235,5 +292,29 @@ export type BoardSocketServerMessage =
       type: 'PRESENTATION_STATE';
       presenterUserId: string | null;
       presenterName?: string;
+    }
+  | {
+      type: 'VOICE_STATE';
+      voiceState: BoardVoiceRoomState;
+    }
+  | {
+      type: 'VOICE_SIGNAL';
+      fromUserId: string;
+      signalType: BoardVoiceSignalType;
+      sdp?: string;
+      candidate?: BoardVoiceIceCandidatePayload;
+    }
+  | {
+      type: 'VOICE_REJECTED';
+      reason: BoardVoiceRejectReason;
+      message: string;
+    }
+  | {
+      type: 'VOICE_REMOVED';
+      reason: string;
+    }
+  | {
+      type: 'VOICE_HOST_MUTED';
+      byUserName: string;
     }
   | { type: 'PONG' };

@@ -194,7 +194,7 @@ export function DeveloperStudioWorkbench() {
   const activeMeta = SECTIONS.find(s => s.id === section) ?? SECTIONS[0]!;
 
   return (
-    <div className="space-y-4 pb-16 lg:pb-6">
+    <div className="space-y-4 pb-24 lg:pb-6">
       {/* Precision Workspace Header */}
       <header className="rounded-2xl border border-n1-border bg-n1-surface px-4 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -263,7 +263,7 @@ export function DeveloperStudioWorkbench() {
                 onClick={() => setSection(item.id)}
                 className={`w-full text-left p-2.5 rounded-xl transition-colors cursor-pointer ${
                   active
-                    ? 'bg-n1-accent text-n1-accent-foreground'
+                    ? 'bg-n1-accent text-n1-accent-fg'
                     : 'hover:bg-n1-surface-hover text-n1-text-secondary'
                 }`}
               >
@@ -272,7 +272,7 @@ export function DeveloperStudioWorkbench() {
                   <span
                     className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
                       active
-                        ? 'bg-n1-surface/20 text-n1-accent-foreground'
+                        ? 'bg-n1-surface/20 text-n1-accent-fg'
                         : 'bg-n1-surface-recessed text-n1-text-muted'
                     }`}
                   >
@@ -320,7 +320,7 @@ export function DeveloperStudioWorkbench() {
             onClick={() => setSection(item.id)}
             className={`min-h-[42px] px-1 py-1 rounded-lg text-[10px] font-medium truncate cursor-pointer ${
               section === item.id
-                ? 'bg-n1-accent text-n1-accent-foreground font-semibold'
+                ? 'bg-n1-accent text-n1-accent-fg font-semibold'
                 : 'text-n1-text-secondary'
             }`}
           >

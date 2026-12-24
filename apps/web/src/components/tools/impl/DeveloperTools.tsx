@@ -10,6 +10,8 @@ import {
 import { useIncomingToolHandoff } from '../../../lib/handoff/handoff-store';
 import { clipboardStore } from '../../../lib/clipboard/clipboard-store';
 import { formatJsonLossless } from '../../../lib/developer-studio/lossless-json';
+import { formatSqlSafely } from '../../../lib/sql-formatter';
+import { HTTP_STATUS_CODES } from '../../../lib/http-statuses';
 import {
   formatDateToLocalDatetimeInput,
   getBrowserTimezoneLabel,
@@ -1110,7 +1112,7 @@ export function TimestampConverterTool() {
 export function SqlFormatterTool() {
   const [input, setInput] = useWorkspaceScopedState<string>(
     'sql_input',
-    'SELECT users.id, users.email, orders.total_amount, orders.created_at FROM users INNER JOIN orders ON users.id = orders.user_id WHERE orders.status = "completed" AND orders.total_amount > 100 ORDER BY orders.created_at DESC LIMIT 50;'
+    "SELECT users.id, users.email, orders.total_amount, orders.created_at FROM users INNER JOIN orders ON users.id = orders.user_id WHERE orders.status = 'completed' AND orders.total_amount > 100 ORDER BY orders.created_at DESC LIMIT 50;"
   );
   const [copied, setCopied] = useState(false);
 
@@ -1120,42 +1122,45 @@ export function SqlFormatterTool() {
     }
   });
 
-  const formatted = useMemo(() => {
-    if (!input.trim()) return '';
-    let sql = input.trim();
-    // Keywords to uppercase and format with newlines
-    const keywords = [
-      'SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'ORDER BY', 'GROUP BY', 'HAVING',
-      'LIMIT', 'OFFSET', 'JOIN', 'LEFT JOIN', 'RIGHT JOIN', 'INNER JOIN', 'OUTER JOIN',
-      'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM', 'UNION ALL', 'UNION'
-    ];
-
-    keywords.forEach(kw => {
-      const regex = new RegExp(`\\b${kw}\\b`, 'gi');
-      sql = sql.replace(regex, `\n${kw.toUpperCase()} `);
-    });
-
-    return sql
-      .split('\n')
-      .map(line => line.trim())
-      .filter(Boolean)
-      .join('\n');
-  }, [input]);
+  const formatResult = useMemo(() => formatSqlSafely(input), [input]);
+  const formatted = formatResult.ok ? formatResult.formatted : '';
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(formatted);
+    if (!formatResult.ok || !formatted) return;
+    void navigator.clipboard.writeText(formatted);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)]">
-        <span className="text-xs text-[var(--color-text-secondary)]">SQL Beautifier & Keyword Capitalizer</span>
-        <Button variant="primary" size="sm" onClick={handleCopy} disabled={!formatted}>
-          {copied ? 'Copied!' : 'Copy Formatted SQL'}
-        </Button>
+      <div className="flex flex-wrap items-center justify-between gap-2 p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)]">
+        <span className="text-xs text-[var(--color-text-secondary)]">
+          Safe SQL Tokenizer &amp; Formatter (preserves strings, quoted identifiers &amp; comments verbatim)
+        </span>
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="sm" onClick={() => setInput('')} disabled={!input}>
+            Clear
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={handleCopy}
+            disabled={!formatResult.ok || !formatted}
+          >
+            {copied ? 'Copied!' : 'Copy Formatted SQL'}
+          </Button>
+        </div>
       </div>
+
+      {!formatResult.ok && formatResult.error && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-xl border border-n1-error-border bg-n1-error-soft text-xs font-mono text-n1-error-text"
+        >
+          Unable to format safely: {formatResult.error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="flex flex-col rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] overflow-hidden">
@@ -1163,6 +1168,7 @@ export function SqlFormatterTool() {
             INPUT RAW SQL
           </div>
           <textarea
+            aria-label="Raw SQL input"
             value={input}
             onChange={e => setInput(e.target.value)}
             className="w-full h-80 p-4 bg-transparent text-xs font-mono text-[var(--color-text-primary)] resize-none focus:outline-none"
@@ -1174,8 +1180,11 @@ export function SqlFormatterTool() {
           <div className="px-4 py-2.5 bg-[var(--color-surface-raised)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-[var(--color-text-secondary)]">
             FORMATTED SQL
           </div>
-          <pre className="w-full h-80 p-4 overflow-auto text-xs font-mono text-n1-accent-text">
-            {formatted || '...'}
+          <pre
+            aria-label="Formatted SQL output"
+            className="w-full h-80 p-4 overflow-auto text-xs font-mono text-n1-accent-text whitespace-pre"
+          >
+            {formatResult.ok ? (formatted || '...') : '— Fix the syntax issue above to format safely —'}
           </pre>
         </div>
       </div>
@@ -1188,34 +1197,16 @@ export function HttpStatusTool() {
   const [query, setQuery] = useWorkspaceScopedState<string>('http_query', '');
   const [filterClass, setFilterClass] = useWorkspaceScopedState<string>('http_class', 'all');
 
-  const httpCodes = [
-    { code: 200, name: 'OK', desc: 'Standard response for successful HTTP requests.' },
-    { code: 201, name: 'Created', desc: 'Request fulfilled, resulting in the creation of a new resource.' },
-    { code: 204, name: 'No Content', desc: 'Server successfully processed request and is not returning any content.' },
-    { code: 301, name: 'Moved Permanently', desc: 'Target resource has been assigned a new permanent URI.' },
-    { code: 304, name: 'Not Modified', desc: 'Resource has not been modified since the version specified by request headers.' },
-    { code: 400, name: 'Bad Request', desc: 'Server cannot process request due to a client error (e.g. malformed syntax).' },
-    { code: 401, name: 'Unauthorized', desc: 'Authentication is required and has failed or has not yet been provided.' },
-    { code: 403, name: 'Forbidden', desc: 'Server understood request but refuses to authorize it.' },
-    { code: 404, name: 'Not Found', desc: 'Requested resource could not be found but may be available in the future.' },
-    { code: 405, name: 'Method Not Allowed', desc: 'Request method is not supported for the requested resource.' },
-    { code: 408, name: 'Request Timeout', desc: 'Server timed out waiting for the request.' },
-    { code: 409, name: 'Conflict', desc: 'Request could not be processed because of conflict in request state.' },
-    { code: 410, name: 'Gone', desc: 'Target resource is no longer available at the origin server and no forwarding address is known.' },
-    { code: 413, name: 'Payload Too Large', desc: 'Request entity is larger than limits defined by server.' },
-    { code: 429, name: 'Too Many Requests', desc: 'User has sent too many requests in a given amount of time (rate limited).' },
-    { code: 500, name: 'Internal Server Error', desc: 'Generic error message when an unexpected condition was encountered on the server.' },
-    { code: 502, name: 'Bad Gateway', desc: 'Server, while acting as a gateway or proxy, received an invalid response.' },
-    { code: 503, name: 'Service Unavailable', desc: 'Server cannot handle request because it is overloaded or down for maintenance.' },
-    { code: 504, name: 'Gateway Timeout', desc: 'Server, acting as a gateway or proxy, did not receive a timely response.' },
-  ];
-
   const filtered = useMemo(() => {
-    return httpCodes.filter(c => {
+    const q = query.trim().toLowerCase();
+    return HTTP_STATUS_CODES.filter(c => {
       const matchQuery =
-        String(c.code).includes(query) ||
-        c.name.toLowerCase().includes(query.toLowerCase()) ||
-        c.desc.toLowerCase().includes(query.toLowerCase());
+        !q ||
+        String(c.code).includes(q) ||
+        c.name.toLowerCase().includes(q) ||
+        c.desc.toLowerCase().includes(q) ||
+        c.rfc.toLowerCase().includes(q) ||
+        c.status.toLowerCase().includes(q);
 
       if (filterClass === 'all') return matchQuery;
       return matchQuery && String(c.code).startsWith(filterClass);
@@ -1227,61 +1218,110 @@ export function HttpStatusTool() {
       {/* Search & Filter Bar */}
       <div className="p-5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-4">
         <input
-          type="text"
+          type="search"
+          aria-label="Search HTTP status codes"
           value={query}
           onChange={e => setQuery(e.target.value)}
-          placeholder="Search by code (e.g. 404) or keyword (e.g. timeout, forbidden)..."
+          placeholder="Search by code (e.g. 100, 206, 404) or keyword (e.g. redirect, rate limit, RFC 9110)..."
           className="w-full p-3 rounded-lg border border-n1-border-subtle bg-n1-surface-raised text-base sm:text-sm text-n1-text-primary focus:outline-none focus:border-n1-accent"
         />
 
-        <div className="flex flex-wrap items-center gap-2">
-          {['all', '2', '3', '4', '5'].map(f => (
-            <button
-              key={f}
-              onClick={() => setFilterClass(f)}
-              className={`px-3 py-1 text-xs rounded-lg border transition-colors ${
-                filterClass === f
-                  ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-semibold'
-                  : 'border-n1-border-subtle text-n1-text-secondary hover:bg-n1-surface-raised'
-              }`}
-            >
-              {f === 'all' ? 'All Codes' : `${f}xx Codes`}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {['all', '1', '2', '3', '4', '5'].map(f => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setFilterClass(f)}
+                className={`px-3 py-1.5 text-xs rounded-lg border transition-colors cursor-pointer ${
+                  filterClass === f
+                    ? 'border-n1-accent bg-n1-accent-soft text-n1-accent-text font-semibold'
+                    : 'border-n1-border-subtle text-n1-text-secondary hover:bg-n1-surface-raised'
+                }`}
+              >
+                {f === 'all' ? `All Codes (${HTTP_STATUS_CODES.length})` : `${f}xx Codes`}
+              </button>
+            ))}
+          </div>
+          <span className="text-[11px] font-mono text-n1-text-muted">
+            Showing {filtered.length} of {HTTP_STATUS_CODES.length} (offline IANA-aligned dataset)
+          </span>
         </div>
       </div>
 
-      {/* Codes Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filtered.map(item => {
-          const is2xx = item.code >= 200 && item.code < 300;
-          const is3xx = item.code >= 300 && item.code < 400;
-          const is4xx = item.code >= 400 && item.code < 500;
+      {/* Codes Grid or Empty State */}
+      {filtered.length === 0 ? (
+        <div className="p-8 rounded-xl border border-dashed border-n1-border bg-n1-surface text-center space-y-3">
+          <p className="text-sm font-semibold text-n1-text-primary">
+            No matching HTTP status codes found
+          </p>
+          <p className="text-xs text-n1-text-secondary">
+            Try searching a different code number (100–511), keyword, or switching to All Codes.
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setQuery('');
+              setFilterClass('all');
+            }}
+          >
+            Clear search &amp; filters
+          </Button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filtered.map(item => {
+            const is1xx = item.code >= 100 && item.code < 200;
+            const is2xx = item.code >= 200 && item.code < 300;
+            const is3xx = item.code >= 300 && item.code < 400;
+            const is4xx = item.code >= 400 && item.code < 500;
 
-          const color = is2xx
-            ? 'text-n1-success-text border-n1-success-border'
-            : is3xx
-            ? 'text-n1-info-text border-n1-info-border'
-            : is4xx
-            ? 'text-n1-warning-text border-n1-warning-border'
-            : 'text-n1-error-text border-n1-error-border';
+            const color = is1xx
+              ? 'text-n1-text-primary border-n1-border'
+              : is2xx
+              ? 'text-n1-success-text border-n1-success-border'
+              : is3xx
+              ? 'text-n1-info-text border-n1-info-border'
+              : is4xx
+              ? 'text-n1-warning-text border-n1-warning-border'
+              : 'text-n1-error-text border-n1-error-border';
 
-          return (
-            <div
-              key={item.code}
-              className="p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-2 hover:border-[var(--color-border)] transition-colors"
-            >
-              <div className="flex items-center justify-between">
-                <span className={`text-xl font-bold font-mono ${color}`}>{item.code}</span>
-                <span className="text-xs font-semibold text-[var(--color-text-primary)]">{item.name}</span>
+            return (
+              <div
+                key={item.code}
+                className="p-4 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-2 hover:border-[var(--color-border)] transition-colors"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className={`text-xl font-bold font-mono shrink-0 ${color}`}>{item.code}</span>
+                  <div className="text-right min-w-0">
+                    <div className="text-xs font-semibold text-[var(--color-text-primary)] break-words">
+                      {item.name}
+                    </div>
+                    <div className="text-[10px] font-mono text-n1-text-muted">{item.rfc}</div>
+                  </div>
+                </div>
+                <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
+                  {item.desc}
+                </p>
+                {item.status !== 'standard' && (
+                  <div className="pt-0.5">
+                    <Badge variant={item.status === 'deprecated' ? 'error' : item.status === 'provisional' ? 'primary' : 'muted'}>
+                      {item.status === 'deprecated'
+                        ? 'Deprecated / Historic'
+                        : item.status === 'provisional'
+                        ? 'Temporary / Provisional'
+                        : item.status === 'reserved'
+                        ? 'Reserved / Unused'
+                        : 'Unofficial'}
+                    </Badge>
+                  </div>
+                )}
               </div>
-              <p className="text-xs text-[var(--color-text-secondary)] leading-relaxed">
-                {item.desc}
-              </p>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

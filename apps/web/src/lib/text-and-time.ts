@@ -229,6 +229,118 @@ export function convertMultilingualCases(text: string): Record<string, string> {
   };
 }
 
+const HTML_BLOCK_BREAK_TAGS = new Set([
+  'p',
+  'div',
+  'section',
+  'article',
+  'header',
+  'footer',
+  'nav',
+  'aside',
+  'main',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'li',
+  'ul',
+  'ol',
+  'dl',
+  'dt',
+  'dd',
+  'tr',
+  'table',
+  'thead',
+  'tbody',
+  'tfoot',
+  'blockquote',
+  'pre',
+  'hr',
+  'figure',
+  'figcaption',
+  'address',
+  'fieldset',
+  'form',
+]);
+
+const HTML_NAMED_ENTITIES: Record<string, string> = {
+  nbsp: ' ',
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  ndash: '–',
+  mdash: '—',
+  hellip: '…',
+  copy: '©',
+  reg: '®',
+  trade: '™',
+};
+
+function decodeHtmlEntitiesOnce(input: string): string {
+  return input.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (full, entity: string) => {
+    const lower = entity.toLowerCase();
+    if (lower in HTML_NAMED_ENTITIES) return HTML_NAMED_ENTITIES[lower]!;
+    if (lower.startsWith('#x')) {
+      const cp = parseInt(lower.slice(2), 16);
+      if (Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff) {
+        try {
+          return String.fromCodePoint(cp);
+        } catch {
+          return full;
+        }
+      }
+      return full;
+    }
+    if (lower.startsWith('#')) {
+      const cp = parseInt(lower.slice(1), 10);
+      if (Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff) {
+        try {
+          return String.fromCodePoint(cp);
+        } catch {
+          return full;
+        }
+      }
+      return full;
+    }
+    return full;
+  });
+}
+
+function stripHtmlPreservingBoundaries(input: string): string {
+  // Remove comments & non-visible executable/style blocks without parsing via innerHTML
+  let s = input
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '\n');
+
+  // Replace tags while preserving structural line/cell separators
+  s = s.replace(/<\s*(\/?)\s*([a-zA-Z][a-zA-Z0-9]*)\b[^>]*?(\/?)\s*>/g, (_m, _close: string, rawTag: string) => {
+    const tag = rawTag.toLowerCase();
+    if (tag === 'br') return '\n';
+    if (tag === 'td' || tag === 'th') return ' ';
+    if (HTML_BLOCK_BREAK_TAGS.has(tag)) return '\n';
+    return '';
+  });
+
+  // Decode standard HTML entities in a single non-recursive pass
+  s = decodeHtmlEntitiesOnce(s);
+
+  // Clean line boundaries introduced by adjacent open/close block tags:
+  // e.g. "<p>One</p><p>Two</p>" -> "One\n\nTwo" (or "One\nTwo" if removeBlankLines is enabled)
+  s = s.replace(/\r\n?/g, '\n');
+  s = s
+    .split('\n')
+    .map(line => line.replace(/^[ \t]+|[ \t]+$/g, ''))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/^\n+|\n+$/g, '');
+  return s;
+}
+
 export function cleanTextMultilingual(
   text: string,
   options: {
@@ -239,22 +351,25 @@ export function cleanTextMultilingual(
     straightQuotes: boolean;
   }
 ): string {
-  let res = text;
+  let res = text.replace(/\r\n?/g, '\n');
   if (options.stripHtml) {
-    res = res.replace(/<[^>]*>?/gm, '');
+    res = stripHtmlPreservingBoundaries(res);
   }
   if (options.straightQuotes) {
-    res = res.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
+    res = res.replace(/[“”„‟]/g, '"').replace(/[‘’‚‛]/g, "'");
   }
   if (options.removeEmojis) {
     res = res.replace(/(?:\p{Extended_Pictographic}(?:\u200D\p{Extended_Pictographic})*|\uFE0F)/gu, '');
   }
   if (options.normalizeSpaces) {
-    res = res.replace(/[ \t]+/g, ' ');
+    res = res
+      .split('\n')
+      .map(line => line.replace(/[ \t]+/g, ' ').trim())
+      .join('\n');
   }
   if (options.removeBlankLines) {
     res = res
-      .split(/\r?\n/)
+      .split('\n')
       .filter(l => l.trim().length > 0)
       .join('\n');
   }

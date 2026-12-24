@@ -259,6 +259,32 @@ export async function digestTextSha(input: string, algo: 'SHA-256' | 'SHA-512'):
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
 }
 
+export interface StructuredDiffRow {
+  type: 'same' | 'added' | 'removed';
+  origNum: number | null;
+  modNum: number | null;
+  text: string;
+}
+
+export interface StructuredDiffResult {
+  rows: StructuredDiffRow[];
+  addedLines: number;
+  removedLines: number;
+  unchangedLines: number;
+}
+
+function splitDiffHunkLines(value: string): string[] {
+  if (!value) return [];
+  const normalized = value.replace(/\r\n?/g, '\n');
+  const lines = normalized.split('\n');
+  if (lines[lines.length - 1] === '') lines.pop();
+  return lines;
+}
+
+function normalizeDiffInput(value: string): string {
+  return value.replace(/\r\n?/g, '\n');
+}
+
 export function computeLineDiff(
   original: string,
   modified: string
@@ -276,17 +302,47 @@ export function computeLineDiff(
       `Diff inputs exceed ${DEV_STUDIO_LIMITS.maxDiffInputChars.toLocaleString()} characters.`
     );
   }
-  const hunks = diffLines(original, modified);
+  const normOrig = normalizeDiffInput(original);
+  const normMod = normalizeDiffInput(modified);
+  if (!normOrig && !normMod) {
+    return { hunks: [], addedLines: 0, removedLines: 0, unchangedLines: 0 };
+  }
+  const hunks = diffLines(normOrig, normMod);
   let addedLines = 0;
   let removedLines = 0;
   let unchangedLines = 0;
   for (const h of hunks) {
-    const count = h.count ?? h.value.split('\n').length;
+    const count = splitDiffHunkLines(h.value).length;
     if (h.added) addedLines += count;
     else if (h.removed) removedLines += count;
     else unchangedLines += count;
   }
   return { hunks, addedLines, removedLines, unchangedLines };
+}
+
+export function computeStructuredLineDiff(
+  original: string,
+  modified: string
+): StructuredDiffResult {
+  const { hunks, addedLines, removedLines, unchangedLines } = computeLineDiff(original, modified);
+  const rows: StructuredDiffRow[] = [];
+  let origNum = 1;
+  let modNum = 1;
+
+  for (const h of hunks) {
+    const lines = splitDiffHunkLines(h.value);
+    for (const text of lines) {
+      if (h.added) {
+        rows.push({ type: 'added', origNum: null, modNum: modNum++, text });
+      } else if (h.removed) {
+        rows.push({ type: 'removed', origNum: origNum++, modNum: null, text });
+      } else {
+        rows.push({ type: 'same', origNum: origNum++, modNum: modNum++, text });
+      }
+    }
+  }
+
+  return { rows, addedLines, removedLines, unchangedLines };
 }
 
 const SENSITIVE_ENV_KEY_RE =

@@ -140,6 +140,7 @@ export interface SqliteQueryResultSet {
 export interface SqliteExecutionResponse {
   results: SqliteQueryResultSet[];
   rowsModified: number;
+  hasRollback?: boolean;
   elapsedMs: number;
 }
 
