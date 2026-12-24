@@ -64,6 +64,8 @@ export interface PdfPagePlanItem {
   sourcePageNumber: number;
   widthPt: number;
   heightPt: number;
+  /** Intrinsic PDF /Rotate angle (0 | 90 | 180 | 270) stored in the source file */
+  intrinsicRotationDeg?: PdfRotationDeg;
   /** Relative added rotation on top of any innate source rotation */
   addedRotationDeg: PdfRotationDeg;
   selected: boolean;

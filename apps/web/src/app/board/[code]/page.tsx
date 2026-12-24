@@ -7,10 +7,16 @@ import {
   BoardElement,
   BoardShapeType,
   BoardTemplate,
+  BoardVoiceRoomState,
   ConnectedBoardUser,
   BoardChatMessage,
+  MAX_BOARD_VOICE_PARTICIPANTS,
   getTemplateElements,
 } from '@n1/shared';
+import type {
+  BoardVoiceManager,
+  PeerVoiceConnectionState,
+} from '../../../lib/board-voice/voice-manager';
 import {
   classifyBoardLoadError,
   fetchBoardRoom,
@@ -121,6 +127,260 @@ export default function StudyBoardRoomPage() {
   const [peerUsers, setPeerUsers] = useState<ConnectedBoardUser[]>([]);
   const [currentUser, setCurrentUser] = useState<ConnectedBoardUser | null>(null);
   const socketRef = useRef<ReturnType<typeof connectBoardSocket> | null>(null);
+  const voiceManagerRef = useRef<BoardVoiceManager | null>(null);
+  const [voiceState, setVoiceState] = useState<BoardVoiceRoomState>({
+    enabled: true,
+    maxParticipants: MAX_BOARD_VOICE_PARTICIPANTS,
+    participants: [],
+  });
+  const [voiceJoined, setVoiceJoined] = useState(false);
+  const [voiceListenOnly, setVoiceListenOnly] = useState(false);
+  const [voiceMuted, setVoiceMuted] = useState(true);
+  const [voicePttEnabled, setVoicePttEnabled] = useState(false);
+  const [voicePttActive, setVoicePttActive] = useState(false);
+  const [voiceAutoplayBlocked, setVoiceAutoplayBlocked] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [voicePeerStates, setVoicePeerStates] = useState<Record<string, PeerVoiceConnectionState>>({});
+  const [voiceSpeakingIds, setVoiceSpeakingIds] = useState<Record<string, boolean>>({});
+  const [voicePeerVolumes, setVoicePeerVolumes] = useState<Record<string, number>>({});
+  const [voiceAudioDevices, setVoiceAudioDevices] = useState<MediaDeviceInfo[]>([]);
+  const [voiceSelectedDeviceId, setVoiceSelectedDeviceId] = useState('');
+  const voiceJoinedRef = useRef(false);
+  const voiceMutedRef = useRef(true);
+  const voiceListenOnlyRef = useRef(false);
+  const voicePttEnabledRef = useRef(false);
+  const voicePttActiveRef = useRef(false);
+  const voiceRestrictedRef = useRef(false);
+
+  useEffect(() => {
+    voiceJoinedRef.current = voiceJoined;
+    voiceMutedRef.current = voiceMuted;
+    voiceListenOnlyRef.current = voiceListenOnly;
+    voicePttEnabledRef.current = voicePttEnabled;
+    voicePttActiveRef.current = voicePttActive;
+  }, [voiceJoined, voiceMuted, voiceListenOnly, voicePttEnabled, voicePttActive]);
+
+  const disposeVoiceSession = useCallback(() => {
+    if (voiceManagerRef.current) {
+      voiceManagerRef.current.dispose();
+      voiceManagerRef.current = null;
+    }
+    setVoiceJoined(false);
+    setVoiceListenOnly(false);
+    setVoiceMuted(true);
+    setVoicePttActive(false);
+    setVoiceAutoplayBlocked(false);
+    setVoicePeerStates({});
+    setVoiceSpeakingIds({});
+    voiceRestrictedRef.current = false;
+  }, []);
+
+  const ensureVoiceManager = useCallback(async (selfUserId: string) => {
+    if (voiceManagerRef.current) return voiceManagerRef.current;
+    const mod = await import('../../../lib/board-voice/voice-manager');
+    if (!mod.isWebRtcVoiceSupported()) {
+      throw new Error('This browser does not support WebRTC voice chat.');
+    }
+    const mgr = new mod.BoardVoiceManager(selfUserId, {
+      onSendSignal: (targetUserId, signalType, payload) => {
+        socketRef.current?.sendVoiceSignal(targetUserId, signalType, payload);
+      },
+      onPeerStateChange: (peerUserId, state) => {
+        setVoicePeerStates(prev => ({ ...prev, [peerUserId]: state }));
+      },
+      onSpeakingChange: (userId, speaking) => {
+        setVoiceSpeakingIds(prev => (prev[userId] === speaking ? prev : { ...prev, [userId]: speaking }));
+      },
+      onAutoplayBlocked: blocked => setVoiceAutoplayBlocked(blocked),
+      onError: message => {
+        setVoiceError(message);
+        setVoiceMuted(true);
+        socketRef.current?.sendVoiceSetSelfState(true);
+      },
+    });
+    voiceManagerRef.current = mgr;
+    return mgr;
+  }, []);
+
+  const handleJoinVoice = useCallback(
+    async (listenOnly: boolean) => {
+      const me = currentUserRef.current;
+      if (!me) {
+        setVoiceError('Wait until the board finishes connecting before joining voice.');
+        return;
+      }
+      setVoiceError(null);
+      try {
+        const mgr = await ensureVoiceManager(me.id);
+        let actualListenOnly = listenOnly;
+        if (!listenOnly) {
+          try {
+            await mgr.acquireMicrophone(voiceSelectedDeviceId || undefined);
+            const devices = await mgr.listAudioInputs();
+            setVoiceAudioDevices(devices);
+          } catch (micErr) {
+            const mod = await import('../../../lib/board-voice/voice-manager');
+            setVoiceError(mod.mapMicrophoneErrorMessage(micErr));
+            actualListenOnly = true;
+          }
+        }
+        setVoiceJoined(true);
+        setVoiceListenOnly(actualListenOnly);
+        setVoiceMuted(true);
+        socketRef.current?.sendVoiceJoin(actualListenOnly, true);
+        setActivePane('voice');
+      } catch (err) {
+        setVoiceError(err instanceof Error ? err.message : 'Unable to start voice chat.');
+      }
+    },
+    [ensureVoiceManager, voiceSelectedDeviceId]
+  );
+
+  const handleLeaveVoice = useCallback(() => {
+    socketRef.current?.sendVoiceLeave();
+    disposeVoiceSession();
+  }, [disposeVoiceSession]);
+
+  const handleToggleVoiceMute = useCallback(async () => {
+    if (!voiceJoinedRef.current || voiceListenOnlyRef.current) return;
+    if (voiceRestrictedRef.current) {
+      setVoiceError('Speaking is currently restricted by the host.');
+      return;
+    }
+    const nextMuted = !voiceMutedRef.current;
+    if (!nextMuted && voiceManagerRef.current && !voiceManagerRef.current.getHasLocalMicTrack()) {
+      try {
+        await voiceManagerRef.current.acquireMicrophone(voiceSelectedDeviceId || undefined);
+        const devices = await voiceManagerRef.current.listAudioInputs();
+        setVoiceAudioDevices(devices);
+      } catch (micErr) {
+        const mod = await import('../../../lib/board-voice/voice-manager');
+        setVoiceError(mod.mapMicrophoneErrorMessage(micErr));
+        return;
+      }
+    }
+    voiceManagerRef.current?.setLocalMuted(nextMuted);
+    setVoiceMuted(nextMuted);
+    socketRef.current?.sendVoiceSetSelfState(nextMuted, false);
+  }, [voiceSelectedDeviceId]);
+
+  const handleSwitchToListenOnly = useCallback(() => {
+    voiceManagerRef.current?.releaseLocalMicrophone();
+    setVoiceListenOnly(true);
+    setVoiceMuted(true);
+    setVoicePttActive(false);
+    socketRef.current?.sendVoiceSetSelfState(true, true);
+  }, []);
+
+  const handleSwitchToMicMode = useCallback(async () => {
+    const me = currentUserRef.current;
+    if (!me) return;
+    if (voiceRestrictedRef.current) {
+      setVoiceError('Speaking is currently restricted by the host.');
+      return;
+    }
+    setVoiceError(null);
+    try {
+      const mgr = await ensureVoiceManager(me.id);
+      await mgr.acquireMicrophone(voiceSelectedDeviceId || undefined);
+      const devices = await mgr.listAudioInputs();
+      setVoiceAudioDevices(devices);
+      setVoiceListenOnly(false);
+      setVoiceMuted(true); // Always starts muted when switching on mic
+      socketRef.current?.sendVoiceSetSelfState(true, false);
+    } catch (micErr) {
+      const mod = await import('../../../lib/board-voice/voice-manager');
+      setVoiceError(mod.mapMicrophoneErrorMessage(micErr));
+    }
+  }, [ensureVoiceManager, voiceSelectedDeviceId]);
+
+  const handlePttStart = useCallback(() => {
+    if (!voiceJoinedRef.current || voiceListenOnlyRef.current || voiceRestrictedRef.current || !voicePttEnabledRef.current) {
+      return;
+    }
+    if (!voiceManagerRef.current?.getHasLocalMicTrack()) return;
+    voiceManagerRef.current.setLocalMuted(false);
+    setVoicePttActive(true);
+    setVoiceMuted(false);
+    socketRef.current?.sendVoiceSetSelfState(false, false);
+  }, []);
+
+  const handlePttEnd = useCallback(() => {
+    if (!voicePttActiveRef.current && voiceMutedRef.current) return;
+    voiceManagerRef.current?.setLocalMuted(true);
+    setVoicePttActive(false);
+    setVoiceMuted(true);
+    socketRef.current?.sendVoiceSetSelfState(true);
+  }, []);
+
+  const handleToggleVoicePtt = useCallback((enabled: boolean) => {
+    setVoicePttEnabled(enabled);
+    if (enabled && !voiceMutedRef.current) {
+      voiceManagerRef.current?.setLocalMuted(true);
+      setVoiceMuted(true);
+      setVoicePttActive(false);
+      socketRef.current?.sendVoiceSetSelfState(true);
+    }
+  }, []);
+
+  const handleSelectVoiceDevice = useCallback(
+    async (deviceId: string) => {
+      setVoiceSelectedDeviceId(deviceId);
+      if (voiceJoinedRef.current && !voiceListenOnlyRef.current && voiceManagerRef.current) {
+        try {
+          await voiceManagerRef.current.acquireMicrophone(deviceId || undefined);
+          voiceManagerRef.current.setLocalMuted(voiceMutedRef.current);
+        } catch (micErr) {
+          const mod = await import('../../../lib/board-voice/voice-manager');
+          setVoiceError(mod.mapMicrophoneErrorMessage(micErr));
+        }
+      }
+    },
+    []
+  );
+
+  // Push-to-talk keyboard shortcut (Alt+V) + automatic safety mute on blur / visibility change
+  useEffect(() => {
+    const isTypingTarget = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!voicePttEnabledRef.current || !voiceJoinedRef.current || voiceListenOnlyRef.current) return;
+      if (e.repeat || !e.altKey || e.key.toLowerCase() !== 'v') return;
+      if (isTypingTarget(e.target)) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      e.preventDefault();
+      handlePttStart();
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'v' || e.key === 'Alt') {
+        if (voicePttActiveRef.current) handlePttEnd();
+      }
+    };
+
+    const onSafetyMute = () => {
+      if (voicePttActiveRef.current) handlePttEnd();
+    };
+
+    const onVisibility = () => {
+      if (document.hidden && voicePttActiveRef.current) handlePttEnd();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onSafetyMute);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onSafetyMute);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [handlePttStart, handlePttEnd]);
 
   // Unified right side panel ('people' | 'share' | 'chat' | 'templates' | null)
   const [activePane, setActivePane] = useState<BoardSidePane | null>(null);
@@ -280,7 +540,11 @@ export default function StudyBoardRoomPage() {
     const socket = connectBoardSocket(
       roomCode,
       {
-        onRoomState: (_roomData, initialElements, users, me, isCreatorFlag, allowEditing, role, presenterId, recentMessages) => {
+        onRoomState: (_roomData, initialElements, users, me, isCreatorFlag, allowEditing, role, presenterId, recentMessages, initialVoiceState) => {
+          if (initialVoiceState) {
+            setVoiceState(initialVoiceState);
+            voiceManagerRef.current?.syncParticipants(initialVoiceState.participants);
+          }
           setElements(prev => {
             if (prev.length === 0) return initialElements;
             // Smart reconciliation: never wipe local work if server state is empty or stale on reconnect
@@ -527,6 +791,7 @@ export default function StudyBoardRoomPage() {
       },
       onKicked: reason => {
         const kickMsg = reason || 'You have been removed from this study session by an admin.';
+        disposeVoiceSession();
         setKickedModalReason(kickMsg);
         markUserKicked(roomCode);
         socketRef.current?.disconnect();
@@ -542,7 +807,50 @@ export default function StudyBoardRoomPage() {
         historyRef.current = [[]];
       },
       onRoomExpired: () => {
+        disposeVoiceSession();
         setIsExpired(true);
+      },
+      onVoiceState: nextVoice => {
+        setVoiceState(nextVoice);
+        const meId = currentUserRef.current?.id;
+        const selfInVoice = meId ? nextVoice.participants.find(p => p.userId === meId) : undefined;
+        if (selfInVoice) {
+          voiceRestrictedRef.current = Boolean(selfInVoice.speakRestricted);
+          if (selfInVoice.speakRestricted || selfInVoice.muted) {
+            voiceManagerRef.current?.setLocalMuted(true);
+            setVoiceMuted(true);
+            setVoicePttActive(false);
+          }
+          voiceManagerRef.current?.syncParticipants(nextVoice.participants);
+        } else if (voiceJoinedRef.current) {
+          disposeVoiceSession();
+        }
+      },
+      onVoiceSignal: sig => {
+        void voiceManagerRef.current?.handleSignal(sig.fromUserId, sig.signalType, {
+          sdp: sig.sdp,
+          candidate: sig.candidate,
+        });
+      },
+      onVoiceRejected: evt => {
+        setVoiceError(evt.message);
+        if (evt.reason === 'ROOM_FULL' || evt.reason === 'VOICE_DISABLED') {
+          disposeVoiceSession();
+        } else if (evt.reason === 'RESTRICTED') {
+          voiceManagerRef.current?.setLocalMuted(true);
+          setVoiceMuted(true);
+          setVoicePttActive(false);
+        }
+      },
+      onVoiceRemoved: evt => {
+        disposeVoiceSession();
+        setVoiceError(evt.reason);
+      },
+      onVoiceHostMuted: evt => {
+        voiceManagerRef.current?.setLocalMuted(true);
+        setVoiceMuted(true);
+        setVoicePttActive(false);
+        showBoardToast(`Muted by ${evt.byUserName}`);
       },
       onHostClaimed: token => {
         if (token) saveCreatorToken(roomCode, token);
@@ -579,6 +887,7 @@ export default function StudyBoardRoomPage() {
     socketRef.current = socket;
 
     return () => {
+      disposeVoiceSession();
       socket.disconnect();
       if (activityTimerRef.current) clearTimeout(activityTimerRef.current);
       if (userExploringTimerRef.current) clearTimeout(userExploringTimerRef.current);
@@ -1206,6 +1515,11 @@ export default function StudyBoardRoomPage() {
         unreadMessageCount={unreadMessageCount}
         handRaised={handRaised}
         onToggleRaiseHand={handleToggleRaiseHand}
+        voiceCount={voiceState.participants.length}
+        voiceMax={voiceState.maxParticipants || MAX_BOARD_VOICE_PARTICIPANTS}
+        voiceJoined={voiceJoined}
+        voiceMuted={voiceMuted}
+        voiceListenOnly={voiceListenOnly}
         onExportPng={async () => {
           const exported = await exportBoardAsPng(elements, room?.title || roomCode);
           if (!exported) showBoardToast('Board is empty. Add drawings or notes before exporting.');
@@ -1474,6 +1788,44 @@ export default function StudyBoardRoomPage() {
           handRaised={handRaised}
           onToggleRaiseHand={handleToggleRaiseHand}
           onSelectTemplate={handleSelectTemplate}
+          voiceProps={{
+            voiceState,
+            joined: voiceJoined,
+            listenOnly: voiceListenOnly,
+            muted: voiceMuted,
+            pttEnabled: voicePttEnabled,
+            pttActive: voicePttActive,
+            autoplayBlocked: voiceAutoplayBlocked,
+            voiceError,
+            peerStates: voicePeerStates,
+            speakingUserIds: voiceSpeakingIds,
+            peerVolumes: voicePeerVolumes,
+            audioDevices: voiceAudioDevices,
+            selectedDeviceId: voiceSelectedDeviceId,
+            onJoinVoice: lo => void handleJoinVoice(lo),
+            onLeaveVoice: handleLeaveVoice,
+            onToggleMute: () => void handleToggleVoiceMute(),
+            onSwitchToListenOnly: handleSwitchToListenOnly,
+            onSwitchToMicMode: () => void handleSwitchToMicMode(),
+            onTogglePtt: handleToggleVoicePtt,
+            onPttStart: handlePttStart,
+            onPttEnd: handlePttEnd,
+            onSelectDevice: id => void handleSelectVoiceDevice(id),
+            onSetPeerVolume: (peerId, vol) => {
+              setVoicePeerVolumes(prev => ({ ...prev, [peerId]: vol }));
+              voiceManagerRef.current?.setPeerVolume(peerId, vol);
+            },
+            onRetryPeer: peerId => voiceManagerRef.current?.retryPeer(peerId),
+            onUnlockAudio: () => voiceManagerRef.current?.unlockAudioPlayback(),
+            onRequestSpeak: req => socketRef.current?.sendVoiceRequestSpeak(req),
+            onHostMute: targetId => socketRef.current?.sendVoiceHostMute(targetId),
+            onHostMuteAll: () => socketRef.current?.sendVoiceHostMuteAll(),
+            onHostSetRestrict: (targetId, restricted) =>
+              socketRef.current?.sendVoiceHostSetRestrict(targetId, restricted),
+            onHostRemove: targetId => socketRef.current?.sendVoiceHostRemove(targetId),
+            onHostSetEnabled: enabled => socketRef.current?.sendVoiceHostSetEnabled(enabled),
+            onClearError: () => setVoiceError(null),
+          }}
         />
       </div>
 

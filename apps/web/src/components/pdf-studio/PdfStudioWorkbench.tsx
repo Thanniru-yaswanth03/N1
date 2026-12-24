@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '../ui/Button';
 import { useToast } from '../../hooks/use-toast';
+import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
 import { sharedAssetStore } from '../../lib/processing/asset-store';
 import {
   handoffStore,
@@ -48,6 +49,26 @@ export function PdfStudioWorkbench({ instanceId }: { instanceId?: string }) {
   const snapshot = usePdfStudio(controller);
 
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const mobileSheetRef = useModalFocusTrap<HTMLDivElement>(mobileSheetOpen, () =>
+    setMobileSheetOpen(false)
+  );
+  const mobileDockScrollRef = useRef<HTMLDivElement | null>(null);
+  const [dockCanScrollRight, setDockCanScrollRight] = useState(false);
+
+  useEffect(() => {
+    const el = mobileDockScrollRef.current;
+    if (!el) return;
+    const sync = () => {
+      setDockCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    };
+    sync();
+    el.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', sync);
+      window.removeEventListener('resize', sync);
+    };
+  }, [snapshot.mode]);
   const [drawModeActive, setDrawModeActive] = useState(false);
   const [drawColor, setDrawColor] = useState('#ff7138');
   const [drawStrokeWidth, setDrawStrokeWidth] = useState(2.5);
@@ -464,38 +485,68 @@ export function PdfStudioWorkbench({ instanceId }: { instanceId?: string }) {
       </div>
 
       {/* Dedicated Mobile Bottom Dock + Sheet Inspector (< 1024px) */}
-      <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-n1-border bg-n1-surface/95 backdrop-blur-md px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
-        <div className="flex items-center gap-1.5 overflow-x-auto">
-          {PDF_MODES.map(m => {
-            const active = snapshot.mode === m.id;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => {
-                  controller.setMode(m.id);
-                  setMobileSheetOpen(true);
-                }}
-                className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold shrink-0 cursor-pointer ${
-                  active && mobileSheetOpen
-                    ? 'bg-n1-accent text-n1-accent-fg'
-                    : 'bg-n1-surface-raised border border-n1-border-subtle text-n1-text-primary'
-                }`}
-              >
-                {m.shortLabel}
-              </button>
-            );
-          })}
+      <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-n1-border bg-n1-surface px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] shadow-lg">
+        <div className="relative">
+          <div
+            ref={mobileDockScrollRef}
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-8 snap-x"
+          >
+            {PDF_MODES.map(m => {
+              const active = snapshot.mode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={e => {
+                    controller.setMode(m.id);
+                    e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+                    setMobileSheetOpen(true);
+                  }}
+                  className={`min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold shrink-0 snap-start cursor-pointer focus-ring ${
+                    active && mobileSheetOpen
+                      ? 'bg-n1-accent text-n1-accent-fg'
+                      : active
+                        ? 'bg-n1-accent-soft border border-n1-accent-border text-n1-accent-text'
+                        : 'bg-n1-surface-raised border border-n1-border-subtle text-n1-text-primary'
+                  }`}
+                >
+                  {m.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+          {dockCanScrollRight && (
+            <button
+              type="button"
+              aria-label="Scroll more PDF tools"
+              onClick={() => {
+                mobileDockScrollRef.current?.scrollBy({ left: 160, behavior: 'smooth' });
+              }}
+              className="absolute right-0 top-0 bottom-0 w-11 flex items-center justify-end pr-1.5 bg-gradient-to-l from-n1-surface from-50% via-n1-surface/90 to-transparent text-n1-text-primary cursor-pointer"
+            >
+              <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          )}
         </div>
       </div>
 
       {mobileSheetOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile PDF Studio Controls"
-          className="lg:hidden fixed inset-x-0 bottom-0 z-40 max-h-[78dvh] flex flex-col rounded-t-2xl border-t border-n1-border bg-n1-surface shadow-n1-lg"
-        >
+        <>
+          <div
+            className="lg:hidden fixed inset-0 z-[39] bg-n1-backdrop"
+            onClick={() => setMobileSheetOpen(false)}
+            aria-hidden="true"
+          />
+          <div
+            ref={mobileSheetRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile PDF Studio Controls"
+            tabIndex={-1}
+            className="lg:hidden fixed inset-x-0 bottom-0 z-40 max-h-[78dvh] flex flex-col rounded-t-2xl border-t border-n1-border bg-n1-surface pb-[env(safe-area-inset-bottom,0px)] shadow-2xl outline-none"
+          >
           <div className="flex items-center justify-between px-4 py-3 border-b border-n1-border-subtle">
             <span className="text-sm font-bold text-n1-text-primary">
               {PDF_MODES.find(m => m.id === snapshot.mode)?.label}
@@ -531,6 +582,7 @@ export function PdfStudioWorkbench({ instanceId }: { instanceId?: string }) {
             />
           </div>
         </div>
+        </>
       )}
     </div>
   );

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { useToast } from '../../hooks/use-toast';
+import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
 import { sharedAssetStore } from '../../lib/processing/asset-store';
 import { processingEngine } from '../../lib/processing/engine';
 import {
@@ -130,6 +131,9 @@ export function OcrStudioWorkbench({ instanceId }: { instanceId?: string }) {
   const [isExportingPdf, setIsExportingPdf] = useState<boolean>(false);
   const [mobileTab, setMobileTab] = useState<'sources' | 'preview' | 'text'>('preview');
   const [mobileConfigOpen, setMobileConfigOpen] = useState<boolean>(false);
+  const mobileConfigRef = useModalFocusTrap<HTMLDivElement>(mobileConfigOpen, () =>
+    setMobileConfigOpen(false)
+  );
 
   const refreshLanguageCache = async () => {
     const statuses = await inspectCachedLanguagePacks();
@@ -1334,14 +1338,16 @@ export function OcrStudioWorkbench({ instanceId }: { instanceId?: string }) {
       {/* Mobile Language & Filter Sheet */}
       {mobileConfigOpen && (
         <div
+          ref={mobileConfigRef}
           role="dialog"
           aria-modal="true"
           aria-label="OCR Languages and Preprocessing"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-2 lg:hidden"
+          tabIndex={-1}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] lg:hidden outline-none"
         >
-          <div className="max-h-[85vh] w-full overflow-y-auto rounded-2xl border border-n1-border bg-n1-surface p-4 space-y-3 shadow-xl">
+          <div className="max-h-[85dvh] w-full overflow-y-auto rounded-2xl border border-n1-border bg-n1-surface p-4 space-y-3 shadow-xl">
             <div className="flex items-center justify-between border-b border-n1-border pb-2">
-              <span className="text-sm font-semibold text-n1-text">Languages &amp; Filters</span>
+              <span className="text-sm font-semibold text-n1-text-primary">Languages &amp; Filters</span>
               <Button
                 type="button"
                 size="sm"

@@ -1,4 +1,5 @@
 import { jsonToCsv } from './data-engine';
+import { tokenizeSql } from '../sql-formatter';
 import {
   DEV_STUDIO_LIMITS,
   type SqliteColumnSchema,
@@ -20,6 +21,12 @@ export function hasValidSqliteHeader(bytes: Uint8Array): boolean {
     if (bytes[i] !== SQLITE_HEADER_BYTES[i]) return false;
   }
   return true;
+}
+
+export function detectRollbackInSql(sql: string): boolean {
+  const lexed = tokenizeSql(sql);
+  if (!lexed.ok) return false;
+  return lexed.tokens.some(t => t.type === 'word' && t.value.toUpperCase() === 'ROLLBACK');
 }
 
 export function validateSqlSafety(sql: string): void {
@@ -160,8 +167,21 @@ export class SqliteStudioWorkerClient {
   ): Promise<SqliteExecutionResponse> {
     validateSqlSafety(sql);
     const t0 = performance.now();
+    // Use SQLite's monotonic total_changes() delta instead of db.getRowsModified()
+    // because sqlite3_changes() retains the previous write count across subsequent SELECTs.
+    const beforeResp = await this.sendRpc({ action: 'exec', sql: 'SELECT total_changes();' }, 3000);
+    const beforeTotal = Number(
+      ((beforeResp.results as RawSqlResult[] | undefined)?.[0]?.values?.[0]?.[0]) ?? 0
+    );
+
     const resp = await this.sendRpc({ action: 'exec', sql }, timeoutMs);
-    const modifiedResp = await this.sendRpc({ action: 'getRowsModified' }, 3000);
+
+    const afterResp = await this.sendRpc({ action: 'exec', sql: 'SELECT total_changes();' }, 3000);
+    const afterTotal = Number(
+      ((afterResp.results as RawSqlResult[] | undefined)?.[0]?.values?.[0]?.[0]) ?? beforeTotal
+    );
+    const rowsModified = Math.max(0, afterTotal - beforeTotal);
+
     const rawResults = (Array.isArray(resp.results) ? resp.results : []) as RawSqlResult[];
 
     const results: SqliteQueryResultSet[] = rawResults.map(rs => {
@@ -177,7 +197,8 @@ export class SqliteStudioWorkerClient {
 
     return {
       results,
-      rowsModified: Number(modifiedResp.rowsModified ?? 0),
+      rowsModified,
+      hasRollback: detectRollbackInSql(sql),
       elapsedMs: Math.round((performance.now() - t0) * 10) / 10,
     };
   }

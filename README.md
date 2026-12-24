@@ -40,7 +40,7 @@ N1 is an anonymous privacy instrument and browser-local creative/developer workb
 | Area | Route | Key Capabilities |
 |---|---|---|
 | **N1 Drop** | `/drop`, `/d/[code]` | Anonymous temporary server sharing (`<= 50 MB`/file, `200 MB` total) & text (`<= 10,000` chars) over HTTPS, `15m–7d` expiry, salted `bcryptjs` passphrases, single-opening view limits, burn-after-reading, streaming ZIP, QR ShareSheet, atomic file unlink & text purge |
-| **Study Board** | `/board`, `/board/[code]` | Real-time multiplayer HTML5 canvas via `/ws/board`, `9` academic templates, host role/kick (`SEC-10`), `allowParticipantEditing`, chat, PNG/SVG/JSON export |
+| **Study Board** | `/board`, `/board/[code]` | Real-time multiplayer HTML5 canvas via `/ws/board`, `9` academic templates, host role/kick (`SEC-10`), `allowParticipantEditing`, chat, PNG/SVG/JSON export, **optional P2P Live Voice Chat** (audio-only, max `5` voice participants, listen-only, Push-to-Talk `Alt+V`) |
 | **Quably Duel** | `/duel`, `/duel/[code]` | Authoritative server-timed 60s 1v1 technical quiz matches (`10` tracks, `53` questions) over `/ws/duel` + post-match Board review handoff |
 | **Developer Toolbox** | `/tools`, `/tools/[slug]` | `32` browser-local utilities (code-split via `ToolRunner`) including Universal Batch Image Converter (`HEIC`/`AAE`/`WebP`/`BMP`), Regex Worker, Cron Parser, JWT Inspector, Diff, Unit & GST Calculators |
 | **N1 Image Studio** | `/studio/image` | Non-destructive `30`-step `EditRecipe`, crop/rotate/adjustments, watermarks, permanent opaque redaction, EXIF GPS strip, target-KB compression, SVG XXE guard, `ICO`/`BMP`, `SHA-256`/`dHash` duplicates, collage, sanitized ZIP |
@@ -111,7 +111,7 @@ pnpm dev:web   # http://localhost:3000
 
 ### Environment Variable Names (No Secret Values Stored)
 - **API (`apps/api`):** `NODE_ENV`, `PORT`, `CLIENT_URL`, `API_URL`, `TRUST_PROXY`, `MONGODB_URI`, `STORAGE_DRIVER`, `LOCAL_STORAGE_PATH`, `MAX_FILE_SIZE_BYTES`, `MAX_TOTAL_DROP_SIZE_BYTES`, `MAX_FILES_PER_DROP`, `MAX_TEXT_CHARACTERS`, `JWT_SECRET`, `PASSWORD_PEPPER`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_API_KEY`, `CLEANUP_INTERVAL_SECONDS`, `TOMBSTONE_RETENTION_SECONDS`, `DISABLE_RATE_LIMITS`, `S3_*` *(declared in `env.ts`; S3 implementation inactive in local driver)*.
-- **Web (`apps/web`):** `NEXT_PUBLIC_API_URL`, `NODE_ENV`.
+- **Web (`apps/web`):** `NEXT_PUBLIC_API_URL`, `NODE_ENV`, optional `NEXT_PUBLIC_VOICE_STUN_URLS` & `NEXT_PUBLIC_VOICE_TURN_URLS` (see [docs/VOICE_TURN_SETUP.md](docs/VOICE_TURN_SETUP.md)).
 
 ### Running Tests & Quality Gates
 
@@ -131,7 +131,7 @@ pnpm exec playwright test --reporter=list   # Runs E2E suite (requires running A
 - **Local vs. Server-Mediated:** All 32 Utilities, 6 Studios, N1 Flow, Lens, Smart Clipboard, Activity, Offline Packs, and Session Recovery execute inside your browser without uploading user files (File Studio provides optional `AES-256-GCM` encryption with `PBKDF2-SHA-256` 600,000 iterations). **Drop**, **Study Board**, **Quably Duel**, **QR Pairing**, **API Client**, and first-time Local OCR runtime/language-pack downloads use HTTPS/WebSockets; Drop payloads sit unencrypted in temporary server storage until expiry, burn, or deletion (minimal status/moderation records and unencrypted `localStorage` Recent Drops may remain).
 - **Command Palette Shortcut:** `Ctrl+K` on Windows/Linux and `Cmd+K` (`⌘K`) on macOS.
 - **Supported Browsers (Verified via Headless Emulation):** Latest Chromium, Firefox, and WebKit across `320px–3840px` (`Dark` / `Light` themes and `Reduced Motion`). Physical iOS Safari / Android Chrome hardware testing remains external to CI.
-- **Known Platform Boundaries ([KNOWN_LIMITATIONS.md](docs/n1-v2/KNOWN_LIMITATIONS.md)):** Render free tier uses ephemeral local container disk (`STORAGE_DRIVER=local`); WebSocket rooms & P2P `/pair` signaling are single-process without TURN relay servers; Hindi/Telugu OCR outputs preserve full Unicode in `.TXT`/`.JSON` while Searchable PDF skips non-WinAnsi glyphs; Media codecs depend on native WebCodecs/Web Audio availability per browser.
+- **Known Platform Boundaries ([KNOWN_LIMITATIONS.md](docs/n1-v2/KNOWN_LIMITATIONS.md)):** Render free tier uses ephemeral local container disk (`STORAGE_DRIVER=local`); WebSocket rooms & P2P `/pair` / Study Board voice signaling are single-process without a default TURN relay server (strict corporate/symmetric NATs may require optional TURN per [docs/VOICE_TURN_SETUP.md](docs/VOICE_TURN_SETUP.md)); Hindi/Telugu OCR outputs preserve full Unicode in `.TXT`/`.JSON` while Searchable PDF skips non-WinAnsi glyphs; Media codecs depend on native WebCodecs/Web Audio availability per browser.
 
 ---
 

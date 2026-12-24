@@ -277,6 +277,8 @@ describe('N1 Phase 15: Critical Lifecycle & Integration Scenarios', () => {
 
       const recipientRes = await request(app).get(`/api/drop/${code}`).expect(200);
       const fileId = recipientRes.body.data.files[0].id;
+      const viewToken = recipientRes.body.data.viewToken as string;
+      expect(viewToken).toBeDefined();
 
       const dbFile = await DropFile.findById(fileId);
       const physicalPath = path.isAbsolute(dbFile!.filePath)
@@ -284,13 +286,22 @@ describe('N1 Phase 15: Critical Lifecycle & Integration Scenarios', () => {
         : path.join(storageService.getStorageRoot(), dbFile!.filePath);
       expect(fs.existsSync(physicalPath)).toBe(true);
 
-      // First download succeeds
-      await request(app)
+      // Untokenized second opening is blocked because burn_after_reading enforces maxViews=1
+      const unauthDl = await request(app)
         .get(`/api/drop/${code}/download/${fileId}`)
+        .expect(410);
+      expect(unauthDl.body.error.code).toBe('VIEW_LIMIT_REACHED');
+
+      // Authorized first download with session viewToken succeeds and burns the drop
+      await request(app)
+        .get(`/api/drop/${code}/download/${fileId}?token=${encodeURIComponent(viewToken)}`)
         .expect(200);
 
-      // Immediate subsequent retrieval rejected with 410 DROP_BURNED
-      const burnedRes = await request(app).get(`/api/drop/${code}`).expect(410);
+      // Immediate subsequent retrieval (even with prior viewToken) rejected with 410 DROP_BURNED
+      const burnedRes = await request(app)
+        .get(`/api/drop/${code}`)
+        .set('Authorization', `Bearer ${viewToken}`)
+        .expect(410);
       expect(burnedRes.body.error.code).toBe('DROP_BURNED');
 
       // Verify physical disk file is already deleted!

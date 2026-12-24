@@ -868,7 +868,7 @@ export function OrganizePanel({
               onClick={() => setStrategy(id)}
               className={`min-h-[36px] px-3 py-1 rounded-lg cursor-pointer ${
                 strategy === id
-                  ? 'bg-n1-accent text-n1-accent-foreground font-semibold'
+                  ? 'bg-n1-accent text-n1-accent-fg font-semibold'
                   : 'border border-n1-border bg-n1-surface-recessed text-n1-text-secondary'
               }`}
             >
@@ -1096,7 +1096,7 @@ export function CryptoFilePanel({ files }: { files: readonly StagedStudioFile[] 
             }}
             className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
               mode === 'encrypt'
-                ? 'bg-n1-accent text-n1-accent-foreground'
+                ? 'bg-n1-accent text-n1-accent-fg'
                 : 'border border-n1-border bg-n1-surface-recessed text-n1-text-secondary'
             }`}
           >
@@ -1110,7 +1110,7 @@ export function CryptoFilePanel({ files }: { files: readonly StagedStudioFile[] 
             }}
             className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
               mode === 'decrypt'
-                ? 'bg-n1-accent text-n1-accent-foreground'
+                ? 'bg-n1-accent text-n1-accent-fg'
                 : 'border border-n1-border bg-n1-surface-recessed text-n1-text-secondary'
             }`}
           >

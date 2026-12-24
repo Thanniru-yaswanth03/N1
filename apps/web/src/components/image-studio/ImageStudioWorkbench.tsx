@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '../ui/Button';
 import { useToast } from '../../hooks/use-toast';
+import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
 import {
   N1ImageStudioController,
   defaultImageStudioController,
@@ -61,6 +62,9 @@ export function ImageStudioWorkbench({
   const folderInputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const mobileSheetRef = useModalFocusTrap<HTMLDivElement>(mobileSheetOpen, () =>
+    setMobileSheetOpen(false)
+  );
   const [boardHandoffOpen, setBoardHandoffOpen] = useState(false);
   const [boardCodeDraft, setBoardCodeDraft] = useState('');
   const [sampledColor, setSampledColor] = useState<{
@@ -669,8 +673,8 @@ export function ImageStudioWorkbench({
       </div>
 
       {/* Dedicated Mobile Bottom Mode Dock + Slide-Up Inspector Bottom Sheet (< 1024px) */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-n1-border bg-n1-surface/95 backdrop-blur-md px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
-        <div className="flex items-center gap-1.5 overflow-x-auto">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-n1-border bg-n1-surface px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x">
           {STUDIO_MODES.map(m => {
             const active = snapshot.mode === m.id;
             return (
@@ -696,10 +700,12 @@ export function ImageStudioWorkbench({
 
       {mobileSheetOpen && (
         <div
+          ref={mobileSheetRef}
           role="dialog"
           aria-modal="true"
           aria-label="Mobile Image Studio Controls"
-          className="lg:hidden fixed inset-x-0 bottom-0 z-40 max-h-[78dvh] flex flex-col rounded-t-2xl border-t border-n1-border bg-n1-surface shadow-n1-lg"
+          tabIndex={-1}
+          className="lg:hidden fixed inset-x-0 bottom-0 z-40 max-h-[78dvh] flex flex-col rounded-t-2xl border-t border-n1-border bg-n1-surface pb-[env(safe-area-inset-bottom,0px)] shadow-2xl outline-none"
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-n1-border-subtle">
             <span className="text-sm font-bold text-n1-text-primary">

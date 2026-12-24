@@ -233,7 +233,7 @@ export function CodePlaygroundPanel({
                   onClick={() => setActiveEditorTab(tab)}
                   className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-mono uppercase cursor-pointer ${
                     activeEditorTab === tab
-                      ? 'bg-n1-accent text-n1-accent-foreground font-semibold'
+                      ? 'bg-n1-accent text-n1-accent-fg font-semibold'
                       : 'border border-n1-border bg-n1-surface-recessed text-n1-text-secondary'
                   }`}
                 >

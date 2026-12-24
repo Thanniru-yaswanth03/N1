@@ -428,9 +428,11 @@ export default function CreateDropPage() {
         {stagedHandoffNotice && (
           <div
             role="status"
-            className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-n1-drop-border bg-n1-drop-soft px-3.5 py-2.5 text-xs text-n1-text-primary"
+            className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-n1-drop-border bg-n1-drop-soft px-3.5 py-2.5 text-xs text-n1-text-primary min-w-0"
           >
-            <span>{stagedHandoffNotice}</span>
+            <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
+              {stagedHandoffNotice}
+            </span>
             <button
               type="button"
               onClick={() => setStagedHandoffNotice(null)}
@@ -449,15 +451,16 @@ export default function CreateDropPage() {
               setErrorMessage(null);
             }}
           >
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-4">
               <span className="text-xs font-semibold uppercase tracking-wider text-n1-text-muted">
                 Content Type
               </span>
-              <TabsList className="bg-n1-surface">
+              <TabsList className="bg-n1-surface w-full sm:w-auto grid grid-cols-2 sm:inline-flex">
                 <TabsTrigger
                   value="files"
+                  className="whitespace-nowrap justify-center"
                   icon={
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                     </svg>
                   }
@@ -466,8 +469,9 @@ export default function CreateDropPage() {
                 </TabsTrigger>
                 <TabsTrigger
                   value="text"
+                  className="whitespace-nowrap justify-center"
                   icon={
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
                   }

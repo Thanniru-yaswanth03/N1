@@ -539,16 +539,14 @@ body::after {
 @keyframes n1RouteEnter {
   from {
     opacity: 0.92;
-    transform: translateY(5px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 .n1-route-enter {
-  animation: n1RouteEnter var(--motion-fast) var(--ease-standard) both;
+  animation: n1RouteEnter var(--motion-fast) var(--ease-standard) backwards;
 }
 
 .animate-reaction-float {

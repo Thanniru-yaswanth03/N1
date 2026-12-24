@@ -36,6 +36,7 @@ import {
 import {
   dispatchFilesToDropStaging,
   dispatchToPairQueue,
+  DROP_ALLOWED_EXTS,
 } from '../../lib/handoff/cross-pillar';
 import {
   FLOW_NODE_CATALOG,
@@ -1057,14 +1058,33 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
                       >
                         Clipboard
                       </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setPendingDropArtifact(art)}
-                      >
-                        Drop
-                      </Button>
+                      {(() => {
+                        const ext = art.name.split('.').pop()?.toLowerCase() ?? '';
+                        const dropSupported = DROP_ALLOWED_EXTS.has(ext);
+                        return (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              disabled={!dropSupported}
+                              title={
+                                dropSupported
+                                  ? 'Stage this output for N1 Drop'
+                                  : `".${ext || 'file'}" files are not accepted by Drop. ZIP in File Studio or use Pair.`
+                              }
+                              onClick={() => setPendingDropArtifact(art)}
+                            >
+                              {dropSupported ? 'Drop' : 'Drop N/A'}
+                            </Button>
+                            {!dropSupported && (
+                              <span className="text-[11px] text-n1-text-muted">
+                                Drop doesn&apos;t accept .{ext || 'file'} — use Pair or ZIP
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
                       <Button
                         type="button"
                         size="sm"
@@ -1098,15 +1118,15 @@ export function FlowWorkbench({ instanceId }: { instanceId?: string }) {
             <div
               role="dialog"
               aria-label="Confirm Flow Output to Drop"
-              className="rounded-xl border border-n1-drop-border bg-n1-surface-raised p-3 space-y-2 text-xs"
+              className="rounded-xl border border-n1-drop-border bg-n1-surface-raised p-3 space-y-2 text-xs min-w-0 overflow-hidden"
             >
-              <div className="font-semibold text-n1-text">
+              <div className="font-semibold text-n1-text-primary break-words [overflow-wrap:anywhere] min-w-0">
                 Stage &quot;{pendingDropArtifact.name}&quot; to N1 Drop?
               </div>
-              <p className="text-[11px] text-n1-text-muted">
+              <p className="text-[11px] text-n1-text-muted break-words">
                 Local output stays on your device until you explicitly submit the Drop upload form on /drop.
               </p>
-              <div className="flex gap-2 justify-end">
+              <div className="flex flex-wrap gap-2 justify-end">
                 <Button
                   type="button"
                   size="sm"

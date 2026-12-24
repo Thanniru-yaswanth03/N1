@@ -11,6 +11,8 @@ import { registerPdfStudioOperations } from './operations';
 import {
   clonePdfSnapshot,
   exportEditedPdfDocument,
+  getEffectivePageGeometry,
+  normalizePdfRotation,
   PdfHistoryStack,
 } from './processor';
 import {
@@ -437,6 +439,7 @@ export class N1PdfStudioController {
               sourcePageNumber: i + 1,
               widthPt: dim.widthPt,
               heightPt: dim.heightPt,
+              intrinsicRotationDeg: normalizePdfRotation(dim.rotationDeg),
               addedRotationDeg: 0,
               selected: true,
             });
@@ -491,7 +494,8 @@ export class N1PdfStudioController {
       const newPages: PdfPagePlanItem[] = [];
       for (let i = 1; i <= pdfDoc.numPages; i++) {
         const p = await pdfDoc.getPage(i);
-        const vp = p.getViewport({ scale: 1 });
+        const vp = p.getViewport({ scale: 1, rotation: 0 });
+        const intrinsicRotationDeg = normalizePdfRotation(p.rotate || 0);
         p.cleanup();
         newPages.push({
           id: `pg_${docId}_${i - 1}_${Math.random().toString(36).slice(2, 6)}`,
@@ -502,6 +506,7 @@ export class N1PdfStudioController {
           sourcePageNumber: i,
           widthPt: Math.round(vp.width * 100) / 100,
           heightPt: Math.round(vp.height * 100) / 100,
+          intrinsicRotationDeg,
           addedRotationDeg: 0,
           selected: true,
         });
@@ -655,8 +660,9 @@ export class N1PdfStudioController {
         w = 612;
         h = 792;
       } else if (preset === 'match' && refPage) {
-        w = refPage.widthPt;
-        h = refPage.heightPt;
+        const geom = getEffectivePageGeometry(refPage);
+        w = geom.widthPt;
+        h = geom.heightPt;
       }
       const blank: PdfPagePlanItem = {
         id: `pg_blank_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -666,6 +672,7 @@ export class N1PdfStudioController {
         sourcePageNumber: 1,
         widthPt: w,
         heightPt: h,
+        intrinsicRotationDeg: 0,
         addedRotationDeg: 0,
         selected: true,
         blankBackgroundHex: '#FFFFFF',

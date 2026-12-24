@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { getEffectivePageGeometry } from '../../lib/pdf-studio/processor';
 import { renderPdfJsPageToBlob } from '../../lib/pdf-studio/renderer';
 import type { N1PdfStudioController } from '../../lib/pdf-studio/studio-store';
 import type {
@@ -179,14 +180,9 @@ export function PdfStageViewer({
     );
   }
 
-  const effWidth =
-    activePage.addedRotationDeg === 90 || activePage.addedRotationDeg === 270
-      ? activePage.heightPt
-      : activePage.widthPt;
-  const effHeight =
-    activePage.addedRotationDeg === 90 || activePage.addedRotationDeg === 270
-      ? activePage.widthPt
-      : activePage.heightPt;
+  const pageGeom = getEffectivePageGeometry(activePage);
+  const effWidth = pageGeom.widthPt;
+  const effHeight = pageGeom.heightPt;
 
   const pageAnnotations = annotations.filter(
     a => a.targetPageId === 'all' || a.targetPageId === activePage.id
@@ -467,7 +463,8 @@ export function PdfStageViewer({
         </span>
         <span>
           Size: <strong className="text-n1-accent-text">{Math.round(effWidth)}×{Math.round(effHeight)} pt</strong> ·{' '}
-          {effWidth > effHeight ? 'Landscape' : 'Portrait'} · Rot {activePage.addedRotationDeg}°
+          {pageGeom.orientation === 'landscape' ? 'Landscape' : 'Portrait'} · Rot {pageGeom.totalRotationDeg}°
+          {activePage.addedRotationDeg !== 0 ? ` (+${activePage.addedRotationDeg}° pending)` : ''}
         </span>
       </div>
     </div>

@@ -53,7 +53,7 @@ export default function PrivacyCenterPage() {
             </h3>
             <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-n1-text-secondary leading-relaxed">
               <li>
-                <strong className="text-n1-text-primary">Browser-Local Tools &amp; Studios:</strong> All 32 tools and 6 studios process inputs inside your browser. File Studio supports genuine client-side <code className="font-mono text-xs">AES-256-GCM</code> encryption (<code className="font-mono text-xs">PBKDF2-HMAC-SHA-256</code>, 600,000 iterations). Local OCR fetches WASM and language packs once online, then recognizes locally.
+                <strong className="text-n1-text-primary">Browser-Local Tools &amp; Studios:</strong> All 32 tools and local modules across the 6 studios process inputs inside your browser. File Studio supports client-side <code className="font-mono text-xs">AES-256-GCM</code> encryption (<code className="font-mono text-xs">PBKDF2-HMAC-SHA-256</code>, 600,000 iterations). Local OCR fetches WASM and language packs once online, then recognizes locally when cached. Developer Studio&rsquo;s API Studio is network-dependent and sends requests directly to URLs you enter.
               </li>
               <li>
                 <strong className="text-n1-text-primary">Drop Server Storage:</strong> Drop transfers travel over HTTPS and are stored temporarily on N1 servers (15 minutes to 7 days), unencrypted at rest unless you encrypt files beforehand (e.g., via File Studio). View limits enforce single-opening session semantics; expiry, burn-after-reading, or deletion unlinks disk files and clears text payloads while minimal status and moderation records may remain.
@@ -62,7 +62,7 @@ export default function PrivacyCenterPage() {
                 <strong className="text-n1-text-primary">Passphrases &amp; Recent Drops:</strong> Optional Drop passphrases are hashed server-side using 12-round salted <code className="font-mono text-xs">bcryptjs</code> with scoped HMAC tokens. Browser &ldquo;Recent Drops&rdquo; stores codes and owner deletion tokens in plain <code className="font-mono text-xs">localStorage</code> on your device only.
               </li>
               <li>
-                <strong className="text-n1-text-primary">Real-Time Rooms:</strong> Study Board and Quably Duel state lives temporarily on N1 servers/memory for active room sessions until expiration.
+                <strong className="text-n1-text-primary">Real-Time Rooms &amp; Voice Chat:</strong> Study Board and Quably Duel state lives temporarily on N1 servers/memory until expiration. Optional Study Board Live Voice (max 5 participants) uses peer-to-peer WebRTC audio that travels directly between connected browsers—never recorded, transcribed, or stored—and never routes audio through the Node.js server. Because connections are peer-to-peer, participants who join the same voice room may see each other&rsquo;s network IP address.
               </li>
             </ul>
           </Card>
@@ -78,10 +78,10 @@ export default function PrivacyCenterPage() {
 
           <Card variant="raised" className="p-5 space-y-3">
             <h3 className="text-base font-bold flex items-center gap-2">
-              <span className="text-n1-accent-text">4.</span> Shared Link Caveat
+              <span className="text-n1-accent-text">4.</span> Shared Links &amp; Shared Devices
             </h3>
             <p className="text-xs sm:text-sm text-n1-text-secondary leading-relaxed">
-              Temporary links do not make transfers anonymous at the network level, and anyone with an active 6-character code (and password if set) can open the link until expiry or its view limit. Set a password and single-opening removal for sensitive transfers.
+              Temporary links do not make transfers anonymous at the network level, and anyone with an active 6-character code (and password if set) can open the link until expiry or its view limit. On a shared computer, clear Recent Drops, Workspace snapshots, and Clipboard data above before closing the browser, since owner deletion tokens in <code className="font-mono text-xs">localStorage</code> are not encrypted.
             </p>
           </Card>
         </div>
@@ -94,7 +94,7 @@ export default function PrivacyCenterPage() {
             Terms of Service
           </Link>
           <Link href="/tools" className="hover:text-n1-text-primary transition-colors">
-            Offline Tools
+            All Tools
           </Link>
           <Link href="/drop" className="text-n1-accent-text font-semibold hover:underline">
             Create a Drop →

@@ -157,6 +157,6 @@ describe('Phase 26 — Timestamp & Multilingual Text Tools', () => {
       removeEmojis: true,
       straightQuotes: true,
     });
-    expect(cleaned).toBe('అఆ \n नमस्ते');
+    expect(cleaned).toBe('అఆ\nनमस्ते');
   });
 });

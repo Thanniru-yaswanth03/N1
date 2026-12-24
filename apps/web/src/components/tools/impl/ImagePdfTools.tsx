@@ -342,10 +342,10 @@ export function ImageResizerTool() {
           </label>
         </div>
       ) : (
-        <div className="p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div>
+        <div className="p-4 sm:p-6 rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface)] space-y-6">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end justify-between gap-4">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:flex sm:items-center gap-3 min-w-0">
+              <div className="min-w-0">
                 <label className="block text-[11px] font-semibold text-n1-text-muted mb-1">
                   Width (px)
                 </label>
@@ -353,11 +353,11 @@ export function ImageResizerTool() {
                   type="number"
                   value={width}
                   onChange={e => handleWidthChange(Number(e.target.value))}
-                  className="w-28 p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
+                  className="w-full sm:w-28 min-w-0 p-2 min-h-[44px] rounded-lg bg-n1-surface-raised border border-n1-border text-sm sm:text-xs font-mono text-n1-text-primary focus-ring"
                 />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label className="block text-[11px] font-semibold text-n1-text-muted mb-1">
                   Height (px)
                 </label>
@@ -365,11 +365,11 @@ export function ImageResizerTool() {
                   type="number"
                   value={height}
                   onChange={e => handleHeightChange(Number(e.target.value))}
-                  className="w-28 p-2 rounded-lg bg-n1-surface-raised border border-n1-border text-xs font-mono text-n1-text-primary"
+                  className="w-full sm:w-28 min-w-0 p-2 min-h-[44px] rounded-lg bg-n1-surface-raised border border-n1-border text-sm sm:text-xs font-mono text-n1-text-primary focus-ring"
                 />
               </div>
 
-              <label className="flex items-center gap-2 text-xs text-n1-text-secondary mt-4 cursor-pointer select-none">
+              <label className="flex items-center gap-2 text-xs text-n1-text-secondary col-span-full sm:mt-4 cursor-pointer select-none min-h-[36px]">
                 <input
                   type="checkbox"
                   checked={lockAspect}
@@ -380,7 +380,7 @@ export function ImageResizerTool() {
               </label>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {[25, 50, 75, 100].map(p => (
                 <button
                   key={p}

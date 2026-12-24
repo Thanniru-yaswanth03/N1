@@ -13,10 +13,13 @@ import { boardSocketClientMessageSchema } from '@n1/validation';
 import {
   BoardElement,
   BoardTemplate,
+  BoardVoiceParticipantState,
+  BoardVoiceRoomState,
   ConnectedBoardUser,
   BoardSocketClientMessage,
   BoardSocketServerMessage,
   BoardChatMessage,
+  MAX_BOARD_VOICE_PARTICIPANTS,
 } from '@n1/shared';
 
 const ANONYMOUS_NAMES = [
@@ -61,8 +64,15 @@ interface ClientSession {
   isAlive: boolean;
   messageCount: number;
   windowStart: number;
+  voiceSignalCount: number;
+  voiceSignalWindowStart: number;
   handRaised?: boolean;
   joinPromise?: Promise<void> | null;
+}
+
+interface RoomVoiceState {
+  enabled: boolean;
+  participants: Map<string, BoardVoiceParticipantState>;
 }
 
 interface SessionWebSocket extends WebSocket {
@@ -78,6 +88,7 @@ export class BoardWebSocketManager {
   private roomPresenters = new Map<string, string | null>();
   private roomMessages = new Map<string, BoardChatMessage[]>();
   private roomKickedUsers = new Map<string, Set<string>>();
+  private roomVoice = new Map<string, RoomVoiceState>();
   private saveDebounceTimers = new Map<string, NodeJS.Timeout>();
   private pendingElements = new Map<string, BoardElement[]>();
 
@@ -158,6 +169,8 @@ export class BoardWebSocketManager {
       isAlive: true,
       messageCount: 0,
       windowStart: Date.now(),
+      voiceSignalCount: 0,
+      voiceSignalWindowStart: Date.now(),
       joinPromise: null,
     };
 
@@ -454,6 +467,7 @@ export class BoardWebSocketManager {
       recentMessages: this.roomMessages.get(roomCode) || [],
       messages: this.roomMessages.get(roomCode) || [],
       participantToken: session.participantToken || undefined,
+      voiceState: this.buildVoiceRoomSnapshot(roomCode),
     });
 
     // Notify other peers in this room (send isSameDevice only to matching owner sessions)
@@ -484,6 +498,11 @@ export class BoardWebSocketManager {
       }
 
       clients.delete(session);
+      const voice = this.roomVoice.get(roomCode);
+      if (voice && voice.participants.delete(session.userId)) {
+        this.broadcastVoiceState(roomCode);
+      }
+
       if (clients.size === 0) {
         this.roomClients.delete(roomCode);
         this.roomPermissions.delete(roomCode);
@@ -491,6 +510,7 @@ export class BoardWebSocketManager {
         this.roomPresenters.delete(roomCode);
         this.roomMessages.delete(roomCode);
         this.roomKickedUsers.delete(roomCode);
+        this.roomVoice.delete(roomCode);
         // Flush any pending elements to database
         this.flushPendingElements(roomCode);
       } else {
@@ -1187,6 +1207,284 @@ export class BoardWebSocketManager {
         break;
       }
 
+      case 'VOICE_JOIN': {
+        if (!roomCode) return;
+        const voice = this.ensureRoomVoiceState(roomCode);
+        if (!voice.enabled) {
+          this.send(session.ws, {
+            type: 'VOICE_REJECTED',
+            reason: 'VOICE_DISABLED',
+            message: 'Voice chat is currently turned off by the host.',
+          });
+          return;
+        }
+
+        const existing = voice.participants.get(session.userId);
+        if (existing) {
+          // Idempotent rejoin: never consumes a second slot; never auto-unmutes
+          existing.listenOnly = Boolean(msg.listenOnly);
+          existing.muted = true;
+          existing.role = session.isCreator || session.role === 'admin' ? 'admin' : 'participant';
+          existing.handRaised = Boolean(session.handRaised);
+          this.broadcastVoiceState(roomCode);
+          return;
+        }
+
+        if (voice.participants.size >= MAX_BOARD_VOICE_PARTICIPANTS) {
+          this.send(session.ws, {
+            type: 'VOICE_REJECTED',
+            reason: 'ROOM_FULL',
+            message: `Voice chat is full (${MAX_BOARD_VOICE_PARTICIPANTS}/${MAX_BOARD_VOICE_PARTICIPANTS}). You can still use the Study Board.`,
+          });
+          return;
+        }
+
+        const participant: BoardVoiceParticipantState = {
+          userId: session.userId,
+          name: session.userName,
+          color: session.userColor,
+          role: session.isCreator || session.role === 'admin' ? 'admin' : 'participant',
+          joinedAt: Date.now(),
+          muted: true, // Microphone is always OFF by default on join
+          listenOnly: Boolean(msg.listenOnly),
+          speakRestricted: false,
+          handRaised: Boolean(session.handRaised),
+          speakRequested: false,
+        };
+        voice.participants.set(session.userId, participant);
+        this.broadcastVoiceState(roomCode);
+        break;
+      }
+
+      case 'VOICE_LEAVE': {
+        if (!roomCode) return;
+        const voice = this.roomVoice.get(roomCode);
+        if (voice && voice.participants.delete(session.userId)) {
+          this.broadcastVoiceState(roomCode);
+        }
+        break;
+      }
+
+      case 'VOICE_SET_SELF_STATE': {
+        if (!roomCode) return;
+        const voice = this.roomVoice.get(roomCode);
+        const self = voice?.participants.get(session.userId);
+        if (!voice || !self) {
+          this.send(session.ws, {
+            type: 'VOICE_REJECTED',
+            reason: 'NOT_IN_VOICE',
+            message: 'Join voice chat first before changing microphone state.',
+          });
+          return;
+        }
+        const nextListenOnly = msg.listenOnly !== undefined ? Boolean(msg.listenOnly) : self.listenOnly;
+        self.listenOnly = nextListenOnly;
+        if (nextListenOnly) {
+          self.muted = true;
+        } else if (self.speakRestricted && msg.muted === false) {
+          self.muted = true;
+          this.send(session.ws, {
+            type: 'VOICE_REJECTED',
+            reason: 'RESTRICTED',
+            message: 'Speaking is currently restricted by the host.',
+          });
+        } else {
+          self.muted = Boolean(msg.muted);
+          if (!self.muted) {
+            self.speakRequested = false;
+          }
+        }
+        this.broadcastVoiceState(roomCode);
+        break;
+      }
+
+      case 'VOICE_REQUEST_SPEAK': {
+        if (!roomCode) return;
+        const voice = this.roomVoice.get(roomCode);
+        const self = voice?.participants.get(session.userId);
+        if (!voice || !self) return;
+        self.speakRequested = Boolean(msg.requested);
+        this.broadcastVoiceState(roomCode);
+        break;
+      }
+
+      case 'VOICE_SIGNAL': {
+        if (!roomCode) return;
+        const now = Date.now();
+        if (now - session.voiceSignalWindowStart > 1000) {
+          session.voiceSignalWindowStart = now;
+          session.voiceSignalCount = 1;
+        } else {
+          session.voiceSignalCount++;
+          if (session.voiceSignalCount > 45) {
+            this.send(session.ws, {
+              type: 'VOICE_REJECTED',
+              reason: 'RATE_LIMITED',
+              message: 'Too many voice signaling messages. Please wait a moment.',
+            });
+            return;
+          }
+        }
+
+        const voice = this.roomVoice.get(roomCode);
+        if (!voice || !voice.enabled) return;
+        if (msg.targetUserId === session.userId) return;
+        if (!voice.participants.has(session.userId) || !voice.participants.has(msg.targetUserId)) {
+          return;
+        }
+
+        const clients = this.roomClients.get(roomCode);
+        const target = clients ? Array.from(clients).find(c => c.userId === msg.targetUserId) : null;
+        if (!target) return;
+
+        this.send(target.ws, {
+          type: 'VOICE_SIGNAL',
+          fromUserId: session.userId,
+          signalType: msg.signalType,
+          sdp: msg.sdp,
+          candidate: msg.candidate,
+        });
+        break;
+      }
+
+      case 'VOICE_HOST_MUTE': {
+        if (!roomCode) return;
+        if (!(session.isCreator || session.role === 'admin')) {
+          this.send(session.ws, {
+            type: 'VOICE_REJECTED',
+            reason: 'UNAUTHORIZED',
+            message: 'Only the host or an admin can mute participants.',
+          });
+          return;
+        }
+        const voice = this.roomVoice.get(roomCode);
+        const targetState = voice?.participants.get(msg.targetUserId);
+        if (!voice || !targetState) return;
+        targetState.muted = true;
+        this.broadcastVoiceState(roomCode);
+        const targetClient = Array.from(this.roomClients.get(roomCode) || []).find(
+          c => c.userId === msg.targetUserId
+        );
+        if (targetClient && targetClient.userId !== session.userId) {
+          this.send(targetClient.ws, { type: 'VOICE_HOST_MUTED', byUserName: session.userName });
+        }
+        break;
+      }
+
+      case 'VOICE_HOST_MUTE_ALL': {
+        if (!roomCode) return;
+        if (!(session.isCreator || session.role === 'admin')) {
+          this.send(session.ws, {
+            type: 'VOICE_REJECTED',
+            reason: 'UNAUTHORIZED',
+            message: 'Only the host or an admin can mute all participants.',
+          });
+          return;
+        }
+        const voice = this.roomVoice.get(roomCode);
+        if (!voice) return;
+        const clients = this.roomClients.get(roomCode) || new Set<ClientSession>();
+        for (const [uid, pState] of voice.participants.entries()) {
+          if (uid === session.userId) continue;
+          if (!pState.muted) {
+            pState.muted = true;
+            const targetClient = Array.from(clients).find(c => c.userId === uid);
+            if (targetClient) {
+              this.send(targetClient.ws, { type: 'VOICE_HOST_MUTED', byUserName: session.userName });
+            }
+          }
+        }
+        this.broadcastVoiceState(roomCode);
+        break;
+      }
+
+      case 'VOICE_HOST_SET_RESTRICT': {
+        if (!roomCode) return;
+        if (!(session.isCreator || session.role === 'admin')) {
+          this.send(session.ws, {
+            type: 'VOICE_REJECTED',
+            reason: 'UNAUTHORIZED',
+            message: 'Only the host or an admin can manage speaking permissions.',
+          });
+          return;
+        }
+        const voice = this.roomVoice.get(roomCode);
+        const targetState = voice?.participants.get(msg.targetUserId);
+        if (!voice || !targetState) return;
+        const restricted = Boolean(msg.restricted);
+        targetState.speakRestricted = restricted;
+        // Restricting forces muted=true. Restoring permission NEVER remotely unmutes!
+        targetState.muted = true;
+        if (!restricted) {
+          targetState.speakRequested = false;
+        }
+        this.broadcastVoiceState(roomCode);
+        if (restricted) {
+          const targetClient = Array.from(this.roomClients.get(roomCode) || []).find(
+            c => c.userId === msg.targetUserId
+          );
+          if (targetClient && targetClient.userId !== session.userId) {
+            this.send(targetClient.ws, { type: 'VOICE_HOST_MUTED', byUserName: session.userName });
+          }
+        }
+        break;
+      }
+
+      case 'VOICE_HOST_REMOVE': {
+        if (!roomCode) return;
+        if (!(session.isCreator || session.role === 'admin')) {
+          this.send(session.ws, {
+            type: 'VOICE_REJECTED',
+            reason: 'UNAUTHORIZED',
+            message: 'Only the host or an admin can remove participants from voice.',
+          });
+          return;
+        }
+        const voice = this.roomVoice.get(roomCode);
+        if (!voice || !voice.participants.delete(msg.targetUserId)) return;
+        const targetClient = Array.from(this.roomClients.get(roomCode) || []).find(
+          c => c.userId === msg.targetUserId
+        );
+        if (targetClient) {
+          this.send(targetClient.ws, {
+            type: 'VOICE_REMOVED',
+            reason: `Removed from voice chat by ${session.userName}. You can still use the Study Board.`,
+          });
+        }
+        this.broadcastVoiceState(roomCode);
+        break;
+      }
+
+      case 'VOICE_HOST_SET_ENABLED': {
+        if (!roomCode) return;
+        if (!(session.isCreator || session.role === 'admin')) {
+          this.send(session.ws, {
+            type: 'VOICE_REJECTED',
+            reason: 'UNAUTHORIZED',
+            message: 'Only the host or an admin can enable or disable voice chat.',
+          });
+          return;
+        }
+        const voice = this.ensureRoomVoiceState(roomCode);
+        voice.enabled = Boolean(msg.enabled);
+        if (!voice.enabled && voice.participants.size > 0) {
+          const removedIds = Array.from(voice.participants.keys());
+          voice.participants.clear();
+          const clients = this.roomClients.get(roomCode) || new Set<ClientSession>();
+          for (const uid of removedIds) {
+            const c = Array.from(clients).find(x => x.userId === uid);
+            if (c) {
+              this.send(c.ws, {
+                type: 'VOICE_REMOVED',
+                reason: `Voice chat was disabled by ${session.userName}.`,
+              });
+            }
+          }
+        }
+        this.broadcastVoiceState(roomCode);
+        break;
+      }
+
       case 'PING': {
         session.isAlive = true;
         this.send(session.ws, {
@@ -1302,7 +1600,50 @@ export class BoardWebSocketManager {
       this.roomPresenters.delete(code);
       this.roomMessages.delete(code);
       this.roomKickedUsers.delete(code);
+      this.roomVoice.delete(code);
     }
+  }
+
+  private ensureRoomVoiceState(roomCode: string): RoomVoiceState {
+    let voice = this.roomVoice.get(roomCode);
+    if (!voice) {
+      voice = { enabled: true, participants: new Map() };
+      this.roomVoice.set(roomCode, voice);
+    }
+    return voice;
+  }
+
+  private buildVoiceRoomSnapshot(roomCode: string): BoardVoiceRoomState {
+    const voice = this.roomVoice.get(roomCode);
+    if (!voice) {
+      return {
+        enabled: true,
+        maxParticipants: MAX_BOARD_VOICE_PARTICIPANTS,
+        participants: [],
+      };
+    }
+    const clients = this.roomClients.get(roomCode);
+    const byId = new Map<string, ClientSession>();
+    clients?.forEach(c => byId.set(c.userId, c));
+    return {
+      enabled: voice.enabled,
+      maxParticipants: MAX_BOARD_VOICE_PARTICIPANTS,
+      participants: Array.from(voice.participants.values()).map(p => {
+        const live = byId.get(p.userId);
+        return {
+          ...p,
+          role: live ? (live.isCreator || live.role === 'admin' ? 'admin' : 'participant') : p.role,
+          handRaised: live ? Boolean(live.handRaised) : p.handRaised,
+        };
+      }),
+    };
+  }
+
+  private broadcastVoiceState(roomCode: string): void {
+    this.broadcastToRoom(roomCode, {
+      type: 'VOICE_STATE',
+      voiceState: this.buildVoiceRoomSnapshot(roomCode),
+    });
   }
 
   public async closeAll(): Promise<void> {

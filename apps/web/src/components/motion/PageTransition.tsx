@@ -25,11 +25,28 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     const el = containerRef.current;
     if (!el || reduced) return;
 
-    // Restart crisp CSS reveal keyframe without creating permanent stacking contexts on overlays
+    // Remove the animation class on completion so no residual `transform` creates
+    // a containing block that traps `position: fixed` mobile docks or drawers.
+    let cleared = false;
+    const clearClass = () => {
+      if (cleared) return;
+      cleared = true;
+      el.classList.remove('n1-route-enter');
+      el.style.transform = '';
+      el.removeEventListener('animationend', clearClass);
+    };
+
     el.classList.remove('n1-route-enter');
-    // Force reflow cleanly inside transition trigger only on pathname navigation
     void el.offsetWidth;
+    el.addEventListener('animationend', clearClass, { once: true });
     el.classList.add('n1-route-enter');
+
+    const fallbackTimer = window.setTimeout(clearClass, 240);
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      el.removeEventListener('animationend', clearClass);
+      el.classList.remove('n1-route-enter');
+    };
   }, [pathname, reduced]);
 
   return (
