@@ -167,7 +167,10 @@ export function BoardCanvas({
   const isLightBoard = resolvedTheme === 'light';
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [viewportTick, setViewportTick] = useState(0);
+  const [toolbarSize, setToolbarSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
 
   // Pan offsets
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -2260,43 +2263,101 @@ export function BoardCanvas({
   // Selected element for contextual action pill
   const selectedElement = elements.find(el => el.id === selectedId);
 
-  // Floating toolbar dynamic positioning clamped inside visible viewport
+  // Recalculate floating toolbar bounds on resize, orientation change, and mobile keyboard (visualViewport)
+  useEffect(() => {
+    const bump = () => setViewportTick(t => t + 1);
+    window.addEventListener('resize', bump);
+    window.addEventListener('orientationchange', bump);
+    const vv = window.visualViewport;
+    if (vv) {
+      vv.addEventListener('resize', bump);
+      vv.addEventListener('scroll', bump);
+    }
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(bump) : null;
+    if (ro && containerRef.current) ro.observe(containerRef.current);
+    return () => {
+      window.removeEventListener('resize', bump);
+      window.removeEventListener('orientationchange', bump);
+      if (vv) {
+        vv.removeEventListener('resize', bump);
+        vv.removeEventListener('scroll', bump);
+      }
+      ro?.disconnect();
+    };
+  }, []);
+
+  // Measure actual rendered contextual toolbar dimensions so clamping never clips on any viewport
+  useEffect(() => {
+    const el = toolbarRef.current;
+    if (!el || !selectedId || isDraggingElement || editingId) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        setToolbarSize(prev =>
+          Math.abs(prev.w - r.width) < 1 && Math.abs(prev.h - r.height) < 1
+            ? prev
+            : { w: Math.ceil(r.width), h: Math.ceil(r.height) }
+        );
+      }
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [selectedId, selectedElement?.type, isDraggingElement, editingId, viewportTick]);
+
+  // Floating toolbar dynamic positioning strictly clamped inside visible viewport (>= 12px gutters)
   const toolbarPos = useMemo(() => {
+    const gutter = 12;
     if (!selectedElement || !containerRef.current) {
-      return { top: '56px', left: '50%', transform: 'translate(-50%, 0)', isPlacedBelow: false };
+      return { top: '68px', left: `${gutter}px`, maxWidth: `calc(100% - ${gutter * 2}px)`, isPlacedBelow: false };
     }
     const rect = containerRef.current.getBoundingClientRect();
     const viewW = rect.width || (typeof window !== 'undefined' ? window.innerWidth : 1200);
     const viewH = rect.height || (typeof window !== 'undefined' ? window.innerHeight : 800);
 
+    // Account for iOS/Android mobile software keyboard shrinking visualViewport
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    const visibleBottom = vv ? Math.min(viewH, vv.height + vv.offsetTop - rect.top) : viewH;
+    const effectiveViewH = Math.max(180, visibleBottom);
+
+    const maxAllowedW = Math.max(200, viewW - gutter * 2);
+    const estW = Math.min(maxAllowedW, toolbarSize.w > 0 ? toolbarSize.w : Math.min(430, maxAllowedW));
+    const estH = toolbarSize.h > 0 ? toolbarSize.h : viewW <= 560 ? 88 : 44;
+
+    // Account for horizontal top drawing palette on narrow phones (<=600px) & short landscape (<=520px)
+    const isTopPalette =
+      (typeof window !== 'undefined' && window.innerWidth <= 600) ||
+      (typeof window !== 'undefined' && window.innerHeight <= 520);
+    const topSafe = isTopPalette ? 68 : 16;
+    const bottomSafe = 72; // clear Undo/Zoom floating bar + safe-area
+
     const centerX = (selectedElement.x + (selectedElement.width || 120) / 2) * zoom + pan.x;
     const topY = selectedElement.y * zoom + pan.y;
     const bottomY = (selectedElement.y + (selectedElement.height || 60)) * zoom + pan.y;
+    const gap = 14;
 
-    // Generous clearance: place toolbar 14px above the bounding box.
-    // If too close to the top header (< 110px), position 14px below the element.
-    const isPlacedBelow = topY - 14 < 110;
-    let y: number;
-    let transform: string;
-
-    if (isPlacedBelow) {
-      y = Math.min(viewH - 64, bottomY + 14);
-      transform = 'translate(-50%, 0)';
-    } else {
-      y = Math.max(76, topY - 14);
-      transform = 'translate(-50%, -100%)';
+    // Prefer placing above the selected element; flip below when too close to top bar
+    let y = topY - gap - estH;
+    let isPlacedBelow = false;
+    if (y < topSafe) {
+      y = bottomY + gap;
+      isPlacedBelow = true;
     }
+    const maxTop = Math.max(topSafe, effectiveViewH - estH - bottomSafe);
+    y = Math.max(topSafe, Math.min(maxTop, y));
 
-    // Clamp horizontally so toolbar never clips off-screen left or right
-    const clampedX = Math.max(190, Math.min(viewW - 190, centerX));
+    // Strictly clamp left edge so toolbar ALWAYS stays inside [12, viewW - estW - 12]
+    const maxLeft = Math.max(gutter, viewW - estW - gutter);
+    const left = Math.max(gutter, Math.min(maxLeft, centerX - estW / 2));
 
     return {
       top: `${Math.round(y)}px`,
-      left: `${Math.round(clampedX)}px`,
-      transform,
+      left: `${Math.round(left)}px`,
+      maxWidth: `${Math.round(maxAllowedW)}px`,
       isPlacedBelow,
     };
-  }, [selectedElement, zoom, pan]);
+  }, [selectedElement, zoom, pan, toolbarSize.w, toolbarSize.h, viewportTick]);
 
   // Dynamic cursor style calculation
   const getCanvasCursor = () => {
@@ -2352,8 +2413,16 @@ export function BoardCanvas({
       {/* Floating Contextual Element Action Toolbar */}
       {selectedId && !isDraggingElement && !editingId && selectedElement && (
         <div
-          style={toolbarPos}
-          className="absolute z-30 pointer-events-auto transition-[top,left] duration-75 select-none"
+          ref={toolbarRef}
+          role="toolbar"
+          aria-label="Selected item actions"
+          style={{
+            top: toolbarPos.top,
+            left: toolbarPos.left,
+            maxWidth: toolbarPos.maxWidth,
+            touchAction: 'manipulation',
+          }}
+          className="absolute z-40 pointer-events-auto select-none"
           onPointerDown={e => e.stopPropagation()}
           onPointerUp={e => e.stopPropagation()}
           onMouseDown={e => e.stopPropagation()}
@@ -2361,16 +2430,17 @@ export function BoardCanvas({
           onTouchStart={e => e.stopPropagation()}
           onTouchEnd={e => e.stopPropagation()}
         >
-          <div className="h-9 sm:h-10 px-2 sm:px-2.5 rounded-full bg-n1-nav-bg border border-n1-border text-n1-text-primary text-xs font-medium backdrop-blur-xl flex items-center gap-1 sm:gap-1.5 shadow-2xl max-w-[calc(100vw-24px)] overflow-x-auto no-scrollbar">
+          <div className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-2xl sm:rounded-full bg-n1-nav-bg border border-n1-border text-n1-text-primary text-xs font-medium backdrop-blur-xl flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 shadow-2xl">
             {/* Quick Edit button for text/sticky/shape */}
             {(selectedElement.type === 'text' || selectedElement.type === 'sticky' || selectedElement.type === 'shape') && (
               <button
                 type="button"
+                aria-label="Edit text"
                 onClick={e => {
                   e.stopPropagation();
                   startEditing(selectedElement);
                 }}
-                className="h-7 px-2 rounded-lg bg-n1-board-soft hover:bg-n1-board/20 active:scale-95 text-n1-board border border-n1-board-border text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer shrink-0"
+                className="min-h-[34px] min-w-[34px] px-2 rounded-lg bg-n1-board-soft hover:bg-n1-board/20 active:scale-95 text-n1-board border border-n1-board-border text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer shrink-0"
                 title="Edit Text (Enter or Double-click)"
               >
                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -2384,6 +2454,7 @@ export function BoardCanvas({
             {selectedElement.content && (selectedElement.content.includes('[ ]') || selectedElement.content.includes('[x]')) && (
               <button
                 type="button"
+                aria-label="Toggle checklist item"
                 onClick={e => {
                   e.stopPropagation();
                   let text = selectedElement.content || '';
@@ -2400,7 +2471,7 @@ export function BoardCanvas({
                     return next;
                   });
                 }}
-                className="h-7 px-2 rounded-lg bg-n1-success-soft hover:bg-n1-success/20 active:scale-95 text-n1-success-text text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer shrink-0"
+                className="min-h-[34px] min-w-[34px] px-2 rounded-lg bg-n1-success-soft hover:bg-n1-success/20 active:scale-95 text-n1-success-text text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer shrink-0"
                 title="Toggle checklist item"
               >
                 <span>✅</span>
@@ -2413,50 +2484,105 @@ export function BoardCanvas({
                 <div className="flex items-center rounded-lg bg-n1-surface-raised border border-n1-border p-0.5 shrink-0">
                   <button
                     type="button"
+                    aria-label="Smaller text"
                     title="Smaller text (A-)"
                     onClick={e => {
                       e.stopPropagation();
                       handleFontSizeAdjust(-2);
                     }}
-                    className="w-6 h-6 rounded hover:bg-n1-surface-overlay active:scale-95 text-n1-text-secondary hover:text-n1-text-primary flex items-center justify-center font-bold text-[11px] transition-colors cursor-pointer"
+                    className="w-8 h-8 sm:w-7 sm:h-7 rounded hover:bg-n1-surface-overlay active:scale-95 text-n1-text-secondary hover:text-n1-text-primary flex items-center justify-center font-bold text-[11px] transition-colors cursor-pointer"
                   >
                     A−
                   </button>
-                  <span className="text-[11px] font-mono font-bold text-n1-board px-1 text-center min-w-[30px] select-none">
+                  <span className="text-[11px] font-mono font-bold text-n1-board px-1 text-center min-w-[28px] select-none">
                     {selectedElement.fontSize || (selectedElement.type === 'sticky' ? 13 : 16)}
                   </span>
                   <button
                     type="button"
+                    aria-label="Larger text"
                     title="Larger text (A+)"
                     onClick={e => {
                       e.stopPropagation();
                       handleFontSizeAdjust(2);
                     }}
-                    className="w-6 h-6 rounded hover:bg-n1-surface-overlay active:scale-95 text-n1-text-secondary hover:text-n1-text-primary flex items-center justify-center font-bold text-[11px] transition-colors cursor-pointer"
+                    className="w-8 h-8 sm:w-7 sm:h-7 rounded hover:bg-n1-surface-overlay active:scale-95 text-n1-text-secondary hover:text-n1-text-primary flex items-center justify-center font-bold text-[11px] transition-colors cursor-pointer"
                   >
                     A+
                   </button>
                 </div>
-                <div className="w-px h-3.5 bg-n1-border mx-0.5 shrink-0" />
+                <div className="hidden sm:block w-px h-4 bg-n1-border mx-0.5 shrink-0" />
               </>
             )}
 
-            {/* Inline Color Palette Dots */}
-            <div className="flex items-center gap-1 shrink-0 px-0.5">
+            {/* Duplicate button */}
+            <button
+              type="button"
+              aria-label="Duplicate item"
+              onClick={e => {
+                e.stopPropagation();
+                handleDuplicateSelected();
+              }}
+              className="min-h-[34px] min-w-[34px] rounded-lg hover:bg-n1-surface-raised active:scale-95 text-n1-text-secondary hover:text-n1-text-primary transition-all flex items-center justify-center cursor-pointer shrink-0"
+              title="Duplicate (Ctrl+D)"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+            </button>
+
+            {/* Delete button */}
+            <button
+              type="button"
+              aria-label="Delete item"
+              onClick={e => {
+                e.stopPropagation();
+                handleDeleteSelected();
+              }}
+              className="min-h-[34px] min-w-[34px] rounded-lg hover:bg-n1-error-soft active:scale-95 text-n1-error-text transition-all flex items-center justify-center cursor-pointer shrink-0"
+              title="Delete (Del or Backspace)"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+
+            {/* Deselect / Close button */}
+            <button
+              type="button"
+              aria-label="Deselect item"
+              onClick={e => {
+                e.stopPropagation();
+                setSelectedId(null);
+                setSelectedIds(new Set());
+              }}
+              className="min-h-[34px] min-w-[34px] rounded-lg hover:bg-n1-surface-raised active:scale-95 text-n1-text-muted hover:text-n1-text-primary flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              title="Deselect (Escape)"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+
+            <div className="hidden sm:block w-px h-4 bg-n1-border mx-0.5 shrink-0" />
+
+            {/* Inline Color Palette Dots (valid Tailwind v3.4 w-6 h-6 — fixes 2x2px bug!) */}
+            <div className="flex flex-wrap items-center justify-center gap-1.5 w-full sm:w-auto px-0.5 pt-1 sm:pt-0 border-t border-n1-border sm:border-t-0">
               {PALETTE_COLORS.map(c => {
                 const isCurrent = (selectedElement.color || '#00f0ff').toLowerCase() === c.toLowerCase();
                 return (
                   <button
                     key={c}
                     type="button"
+                    aria-label={`Color ${c}`}
+                    aria-pressed={isCurrent}
                     onClick={e => {
                       e.stopPropagation();
                       handleColorSelect(c);
                     }}
-                    className={`w-4.5 h-4.5 sm:w-5 sm:h-5 rounded-full border border-n1-border cursor-pointer transition-all duration-150 flex items-center justify-center shrink-0 ${
+                    className={`w-6 h-6 sm:w-5 sm:h-5 rounded-full border border-n1-border cursor-pointer transition-transform duration-150 shrink-0 ${
                       isCurrent
                         ? 'ring-2 ring-n1-board scale-110 shadow-sm'
-                        : 'opacity-85 hover:opacity-100 hover:scale-115'
+                        : 'opacity-90 hover:opacity-100 hover:scale-110'
                     }`}
                     style={{ backgroundColor: c }}
                     title={`Color ${c}`}
@@ -2466,10 +2592,12 @@ export function BoardCanvas({
               {/* Custom Color Wheel */}
               <label
                 title="Custom color wheel"
-                className="w-4.5 h-4.5 sm:w-5 sm:h-5 rounded-full bg-gradient-to-tr from-rose-500 via-amber-400 to-cyan-400 cursor-pointer overflow-hidden ring-1 ring-n1-border hover:scale-115 transition-all relative flex items-center justify-center shrink-0"
+                aria-label="Custom color wheel"
+                className="w-6 h-6 sm:w-5 sm:h-5 rounded-full bg-gradient-to-tr from-rose-500 via-amber-400 to-cyan-400 cursor-pointer overflow-hidden ring-1 ring-n1-border hover:scale-110 transition-transform relative flex items-center justify-center shrink-0"
               >
                 <input
                   type="color"
+                  aria-label="Custom element color"
                   value={
                     selectedElement.color && selectedElement.color.startsWith('#') && selectedElement.color.length === 7
                       ? selectedElement.color
@@ -2482,54 +2610,6 @@ export function BoardCanvas({
                 />
               </label>
             </div>
-
-            <div className="w-px h-3.5 bg-n1-border mx-0.5 shrink-0" />
-
-            {/* Duplicate button */}
-            <button
-              type="button"
-              onClick={e => {
-                e.stopPropagation();
-                handleDuplicateSelected();
-              }}
-              className="h-7 w-7 rounded-lg hover:bg-n1-surface-raised active:scale-95 text-n1-text-secondary hover:text-n1-text-primary transition-all flex items-center justify-center cursor-pointer shrink-0"
-              title="Duplicate (Ctrl+D)"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-              </svg>
-            </button>
-
-            {/* Delete button */}
-            <button
-              type="button"
-              onClick={e => {
-                e.stopPropagation();
-                handleDeleteSelected();
-              }}
-              className="h-7 w-7 rounded-lg hover:bg-n1-error-soft active:scale-95 text-n1-error-text transition-all flex items-center justify-center cursor-pointer shrink-0"
-              title="Delete (Del or Backspace)"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-            </button>
-
-            {/* Deselect / Close button */}
-            <button
-              type="button"
-              onClick={e => {
-                e.stopPropagation();
-                setSelectedId(null);
-                setSelectedIds(new Set());
-              }}
-              className="h-7 w-7 rounded-lg hover:bg-n1-surface-raised active:scale-95 text-n1-text-muted hover:text-n1-text-primary flex items-center justify-center transition-colors cursor-pointer shrink-0"
-              title="Deselect (Escape)"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
           </div>
         </div>
       )}

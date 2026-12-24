@@ -188,7 +188,9 @@ export function BoardToolbar({
 
               {shapeMenuOpen && (
                 <div
-                  className="fixed sm:absolute top-[68px] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:top-0 sm:left-[calc(100%+10px)] w-[176px] p-1.5 rounded-xl shadow-2xl z-[60] space-y-0.5"
+                  role="menu"
+                  aria-label="Shapes and arrows"
+                  className="n1-board-tool-popover n1-board-tool-popover-top w-[184px] max-w-[calc(100vw-24px)] p-1.5 rounded-xl shadow-2xl z-[60] space-y-0.5"
                   style={{
                     backgroundColor: 'var(--n1b-panel)',
                     border: '1px solid var(--n1b-line)',
@@ -280,7 +282,9 @@ export function BoardToolbar({
 
               {colorOpen && (
                 <div
-                  className="fixed sm:absolute top-[68px] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:top-auto sm:bottom-0 sm:left-[calc(100%+10px)] w-[240px] p-3 rounded-xl shadow-2xl z-[60] space-y-3"
+                  role="dialog"
+                  aria-label="Pen color and width"
+                  className="n1-board-tool-popover n1-board-tool-popover-bottom w-[240px] max-w-[calc(100vw-24px)] p-3 rounded-xl shadow-2xl z-[60] space-y-3"
                   style={{
                     backgroundColor: 'var(--n1b-panel)',
                     border: '1px solid var(--n1b-line)',

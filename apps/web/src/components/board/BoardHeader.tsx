@@ -126,7 +126,7 @@ export function BoardHeader({
         className="n1-board-header relative z-[55] flex flex-none items-center justify-between gap-2 select-none"
       >
         {/* Left: N1 silver+orange mark, divider, session menu */}
-        <div className="flex items-center min-w-0">
+        <div className="flex items-center flex-1 min-w-0">
           <Link
             href="/"
             title="N1 home"
@@ -141,7 +141,7 @@ export function BoardHeader({
             style={{ backgroundColor: 'var(--n1b-line)' }}
           />
 
-          <div className="relative min-w-0">
+          <div className="relative min-w-0 flex-1 sm:flex-initial">
             <button
               type="button"
               id="board-session-menu-btn"
@@ -152,11 +152,11 @@ export function BoardHeader({
                 setSessionMenuOpen(prev => !prev);
                 setExportMenuOpen(false);
               }}
-              className="n1-board-btn px-2 max-w-[44vw] sm:max-w-[260px] text-[15px] sm:text-[16px] font-semibold tracking-[-0.03em]"
+              className="n1-board-btn px-2 max-w-full sm:max-w-[260px] min-w-0 text-[15px] sm:text-[16px] font-semibold tracking-[-0.03em] overflow-hidden"
               style={{ color: 'var(--n1b-ink)' }}
             >
-              <span className="truncate">{roomTitle || 'Study session'}</span>
-              <span style={{ color: 'var(--n1b-dim)' }}>
+              <span className="truncate min-w-0">{roomTitle || 'Study session'}</span>
+              <span className="shrink-0" style={{ color: 'var(--n1b-dim)' }}>
                 <BoardIcons.ChevronDown size={15} />
               </span>
             </button>
